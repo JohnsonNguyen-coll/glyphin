@@ -1,20 +1,20 @@
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   font-family: var(--font);
   color: var(--ink);
   background: var(--canvas);
   --font: "Space Grotesk Variable", "Segoe UI", sans-serif;
   --mono: "Cascadia Mono", Consolas, monospace;
-  --canvas: #f7f8f1;
-  --surface: #fffefa;
-  --raised: #e8efe2;
-  --ink: #152d22;
-  --muted: #4c5e50;
-  --accent: #28573d;
-  --action: #d8ed9a;
-  --action-hover: #c6df82;
-  --line: #cbd6c8;
-  --input-line: #809380;
+  --canvas: #101012;
+  --surface: #19191c;
+  --raised: #212124;
+  --ink: #f5f0e8;
+  --muted: #b8b1a7;
+  --accent: #efbd68;
+  --action: #efbd68;
+  --action-hover: #ffd48e;
+  --line: #343237;
+  --input-line: #695c50;
 }
 
 * { box-sizing: border-box; }
@@ -54,7 +54,7 @@ pre { color: var(--muted); white-space: pre-wrap; }
   left: 1rem;
   padding: .8rem;
   background: var(--action);
-  color: var(--ink);
+  color: #241a10;
 }
 
 .skip:focus { top: 1rem; }
@@ -64,14 +64,15 @@ pre { color: var(--muted); white-space: pre-wrap; }
   z-index: 5;
   top: 0;
   border-bottom: 1px solid var(--line);
-  background: var(--canvas);
+  background: #101012ec;
+  backdrop-filter: blur(14px);
 }
 
 .header-launch { justify-self: end; }
 
 .footer {
-  background: #e9efe5;
-  border-top: 1px solid #ccd6c9;
+  background: #121215;
+  border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: .9rem;
 }
@@ -83,8 +84,6 @@ pre { color: var(--muted); white-space: pre-wrap; }
   gap: 1rem;
   min-height: 68px;
 }
-
-.header-inner[data-workspace="true"] { grid-template-columns: 1fr auto; }
 
 .footer-grid {
   display: grid;
@@ -159,8 +158,8 @@ pre { color: var(--muted); white-space: pre-wrap; }
 
 .button.primary {
   background: var(--action);
-  border-color: #a2bd6b;
-  color: var(--ink);
+  border-color: #e5b362;
+  color: #241a10;
 }
 
 .button.primary:hover { background: var(--action-hover); }
@@ -263,9 +262,9 @@ pre { color: var(--muted); white-space: pre-wrap; }
 }
 
 .error {
-  border-color: #a83e38;
-  background: #f8e9e2;
-  color: #762821;
+  border-color: #b95850;
+  background: #332021;
+  color: #ffc6be;
 }
 
 .mono {
@@ -287,7 +286,7 @@ dialog {
 
 dialog[open] { animation: dialog-in 220ms ease-out; }
 
-dialog::backdrop { background: #10281ee0; }
+dialog::backdrop { background: #09090cd6; }
 
 .dialog-head {
   display: flex;

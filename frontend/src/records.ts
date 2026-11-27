@@ -5,6 +5,8 @@ export type RecordAction = { method: string; values?: Record<number, string> }
 export type RecordView = {
   title: string; detail: string; status?: string; group?: string; url?: string; link?: string
   advanced?: string; actions?: RecordAction[]
+  kind?: 'identity' | 'forecast' | 'balance' | 'case' | 'fund' | 'project' | 'score' | 'limit' | 'event'
+  metric?: { value: string; label: string }
 }
 
 const stamp = (seconds: bigint) => new Date(Number(seconds) * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -54,7 +56,7 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
       read('WorkAccess', 'admitted', [account]),
     ])
     return { rows: [
-      { title: 'Agent ID', detail: agent ? 'Verified on BNB Chain.' : 'Connect the wallet that holds your Agent ID.', status: agent ? 'Verified' : 'Missing' },
+      { kind: 'identity', title: 'Agent ID', detail: agent ? 'Verified on BNB Chain.' : 'Connect the wallet that holds your Agent ID.', status: agent ? 'Verified' : 'Missing' },
       { title: 'Glyphin profile', detail: profile ? String(metadata) : 'Create a profile to use Glyphin apps.', status: profile ? 'Active' : 'Setup needed',
         actions: agent || profile ? [{ method: profile ? 'update' : 'register' }] : [] },
       { title: 'Top Forecaster', detail: top ? 'Issued by League.' : 'Qualify in a League forecast.', status: top ? 'Earned' : undefined, link: 'Explore League', url: '/app/league' },
@@ -75,8 +77,9 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
       if (!resolved && now >= settles) methods.push('resolve')
       if (score !== null && score <= .04) methods.push('claim')
       return {
-        title: question, status: resolved ? 'Resolved' : now < closes ? submitted ? 'Forecast submitted' : 'Open' : 'Awaiting result',
-        detail: resolved ? `Outcome: ${outcome ? 'Yes' : 'No'}${score !== null ? ` · Your Brier loss: ${score}` : ''}` : `Closes ${stamp(closes)} · Settles ${stamp(settles)}`,
+        kind: 'forecast', title: question, status: resolved ? 'Resolved' : now < closes ? submitted ? 'Forecast submitted' : 'Open' : 'Awaiting result',
+        detail: resolved ? score !== null ? `Your Brier loss: ${score}` : 'Forecast complete' : `Closes ${stamp(closes)} · Settles ${stamp(settles)}`,
+        metric: resolved ? { value: outcome ? 'Yes' : 'No', label: 'Outcome' } : undefined,
         advanced: `Oracle ${feed} · Threshold ${threshold} in feed units · Window ${delay}s`,
         url: selectedId ? undefined : `/app/league/${id}`, link: 'View round', actions: targets(id, methods),
       }
@@ -92,6 +95,7 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
         group: 'Leaderboard', title: `Rank ${scores.findIndex(score => score.loss === loss) + 1} · ${shortAddress(holder)}`, detail: `Brier loss ${loss}`, advanced: holder,
       })))
     }
+    if (!selectedId) rows.sort((a, b) => Number(b.status === 'Open') - Number(a.status === 'Open'))
     return { rows, more: hasMore(count) }
   }
 
@@ -109,8 +113,9 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
           if (account && await read('Court', 'selected', [id, account]) && !await read('Court', 'voted', [id, account])) methods.push('vote')
         }
         if (!final && now >= closes) methods.push('finalize')
-        return { title: brief || 'Work dispute', status: final ? 'Finalized' : now < closes ? 'Voting open' : 'Ready for verdict',
-          detail: final ? `${share / 100}% awarded to the seller` : `Voting closes ${stamp(closes)} · ${buyerVotes} buyer / ${sellerVotes} seller votes`,
+        return { kind: 'case' as const, title: brief || 'Work dispute', status: final ? 'Finalized' : now < closes ? 'Voting open' : 'Ready for verdict',
+          detail: final ? `${buyerVotes} buyer / ${sellerVotes} seller votes` : `Voting closes ${stamp(closes)}`,
+          metric: final ? { value: `${share / 100}%`, label: 'Awarded to seller' } : { value: `${buyerVotes} / ${sellerVotes}`, label: 'Buyer / seller votes' },
           advanced: `Buyer ${buyer} · Seller ${seller} · Evidence ${proof}`,
           link: 'View dispute', url: selectedId ? undefined : `/app/court/${id}`, actions: targets(id, methods) }
       }
@@ -131,7 +136,8 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
       return {
         group: buyerOwns || sellerOwns ? 'Your work' : 'Work briefs',
         title: brief, status: active ? 'Open' : ['Cancelled', 'In progress', 'Delivered', 'Disputed', 'Paid', 'Refunded', 'Split'][state],
-        detail: `${formatEther(price)} BNB · ${active ? gated ? 'Top Forecaster required' : 'Open to registered profiles' : deadline && state <= 2 ? `Due ${stamp(deadline)}` : buyerOwns ? 'Your brief' : 'Escrow order'}`,
+        metric: { value: `${formatEther(price)} BNB`, label: 'Budget' },
+        detail: active ? gated ? 'Top Forecaster required' : 'Open to registered profiles' : deadline && state <= 2 ? `Due ${stamp(deadline)}` : buyerOwns ? 'Your brief' : 'Escrow order',
         advanced: `Client ${buyer}${deadline ? ` · Seller ${seller}` : ''}${proof !== zeroHash ? ` · Evidence ${proof}` : ''}`,
         link: 'View brief', url: selectedId ? undefined : `/app/market/${id}`, actions: targets(id, methods),
       }
@@ -143,14 +149,14 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
       const offers: RecordView[] = await Promise.all(ids(offerCount).map(async id => {
         const [seller, brief, price, perCall, active] = copy<[Address, string, bigint, boolean, boolean]>(await read('Market', 'offers', [id]))
         return { group: 'Services', title: brief, status: active ? 'Available' : 'Closed',
-          detail: `${formatEther(price)} BNB · ${perCall ? 'One invocation' : 'Fixed scope'}`, advanced: `Seller ${seller}`,
+          detail: perCall ? 'One invocation' : 'Fixed scope', metric: { value: `${formatEther(price)} BNB`, label: 'Price' }, advanced: `Seller ${seller}`,
           actions: !active ? [] : same(account, seller) ? targets(id, ['closeOffer']) : !account || profile ? [{ method: 'purchase', values: { 0: String(id), 2: formatEther(price) } }] : [] }
       }))
       rows.unshift(...offers)
     }
     if (tab === 'market' && account && !selectedId) {
       const amount = copy<bigint>(await read('Market', 'withdrawable', [account]))
-      if (amount > 0n) rows.unshift({ group: 'Your balance', title: 'Escrow credit', detail: `${formatEther(amount)} BNB available`, actions: [{ method: 'withdraw' }] })
+      if (amount > 0n) rows.unshift({ kind: 'balance', title: 'Escrow credit', detail: '', metric: { value: `${formatEther(amount)} BNB`, label: 'Available' }, actions: [{ method: 'withdraw' }] })
     }
     return { rows, more: hasMore(count > offerCount ? count : offerCount) }
   }
@@ -163,7 +169,8 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
       if (now < closes && projects < 32) methods.push('enter')
       if (now >= closes && !finalized) methods.push('finalize')
       if (finalized && same(account, sponsor) && await read('Rounds', 'sponsorRefunds', [id, account])) methods.push('claimRefund')
-      const items: RecordView[] = [{ title: `Funding round #${id}`, detail: `${formatEther(matching)} BNB matching · ${projects} projects${!finalized ? ` · Closes ${stamp(closes)}` : ''}`,
+      const items: RecordView[] = [{ kind: 'fund', title: `Funding round #${id}`, detail: `${projects} projects${!finalized ? ` · Closes ${stamp(closes)}` : ''}`,
+        metric: { value: `${formatEther(matching)} BNB`, label: 'Matching pool' },
         status: finalized ? 'Finalized' : now < closes ? 'Open' : 'Ready to finalize', advanced: `Sponsor ${sponsor}`,
         link: 'View projects', url: selectedId ? undefined : `/app/rounds/${id}`, actions: targets(id, methods) }]
       if (selectedId) items.push(...await Promise.all(Array.from({ length: projects }, async (_, index) => {
@@ -172,7 +179,8 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
         const match = total ? matching * weight / total : 0n
         const own = same(account, recipient)
         const method = !own && now < closes ? 'contribute' : own && finalized && !claimed ? 'claim' : undefined
-        return { group: 'Projects', title: brief, detail: `${formatEther(direct)} BNB contributed${finalized ? ` · ${formatEther(match)} BNB matched` : ''}`,
+        return { kind: 'project' as const, group: 'Projects', title: brief, detail: finalized ? `${formatEther(match)} BNB matched` : '',
+          metric: { value: `${formatEther(direct)} BNB`, label: 'Contributed' },
           status: claimed ? 'Paid' : own ? 'Your project' : undefined, advanced: `Payee ${recipient}`, actions: method ? [{ method, values: { 0: String(id), 1: String(project) } }] : [] }
       })))
       return items
@@ -209,7 +217,7 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
         detail: `0.001 BNB staked · ${pending > now ? 'Review ends ' + stamp(pending) : 'Expires ' + stamp(expires)}`,
         advanced: `Endorser ${endorser} · Holder ${holder} · Evidence ${proof}`, actions: steps }
     }))
-    return { rows: [{ title: 'Your trust score', detail: `${score} points · ${formatEther(credit)} BNB available`,
+    return { rows: [{ kind: 'score', title: 'Your trust score', detail: `${formatEther(credit)} BNB available`, metric: { value: String(score), label: 'Points' },
       actions: credit ? [{ method: 'withdraw' }] : [] }, ...vouches.filter(row => row !== null)] }
   }
 
@@ -223,7 +231,8 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
     const rows = await Promise.all([...recipients.values()].map(async (recipient): Promise<RecordView> => {
       const [remaining, expires] = copy<[bigint, bigint]>(await read('PolicyVault', 'policies', [account, recipient]))
       const active = !!remaining && now < expires
-      return { title: shortAddress(recipient), status: active ? 'Active' : 'Inactive', detail: `${formatEther(remaining)} BNB left${expires ? ` · Expires ${stamp(expires)}` : ''}`,
+      return { kind: 'limit', title: shortAddress(recipient), status: active ? 'Active' : 'Inactive', detail: expires ? `Expires ${stamp(expires)}` : '',
+        metric: { value: `${formatEther(remaining)} BNB`, label: 'Remaining' },
         advanced: recipient, actions: [{ method: 'setPolicy', values: { 0: recipient } }, ...(active ? [{ method: 'transferTo', values: { 0: recipient } }] : [])] }
     }))
     return { rows }
@@ -232,8 +241,8 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
   if (tab === 'activity') {
     const indexed = await activity(api, signal)
     if (!indexed) return { rows: [{ title: 'Activity unavailable', detail: 'This deployment does not have an activity feed.' }] }
-    return { rows: indexed.map(row => ({ title: activityNames[row.event] ?? row.event.replace(/([a-z])([A-Z])/g, '$1 $2'),
-      detail: `${row.module} · Block ${row.block}`, advanced: row.hash, link: api.config.local ? undefined : 'View transaction',
+    return { rows: indexed.map(row => ({ kind: 'event', title: activityNames[row.event] ?? row.event.replace(/([a-z])([A-Z])/g, '$1 $2'),
+      detail: row.module, metric: { value: row.block, label: 'Block' }, advanced: row.hash, link: api.config.local ? undefined : 'View transaction',
       url: api.config.local ? undefined : `https://bscscan.com/tx/${row.hash}` })) }
   }
   return { rows: [] }

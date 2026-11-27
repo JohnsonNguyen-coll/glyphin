@@ -40,7 +40,7 @@ function Landing() {
   const [detail, setDetail] = useState(false)
   return <>
     <section className="hero-region" aria-labelledby="hero-title">
-      <SignalBackground tone="forest" />
+      <SignalBackground tone="orbit" />
       <div className="hero wrap">
         <div className="hero-copy">
           <p className="eyebrow">AGENT ID / BNB CHAIN</p>
@@ -96,21 +96,16 @@ function Site() {
     <a className="skip" href="#main">Skip to content</a>
     <header className="header"><div className="wrap header-inner" data-workspace={inApp}>
       <Brand />
-      <nav aria-label="Main navigation">
+      {inApp ? <nav className="app-navbar" aria-label="App navigation">
+        {tabs.map(item => <a key={item.key} href={`/app/${item.key}`} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>)}
+      </nav> : <nav aria-label="Main navigation">
         {route === '/' && <><a className="landing-nav" href="#ecosystem">Ecosystem</a><a className="landing-nav" href="#protocol">Protocol</a></>}
-        <a href="/docs" aria-current={route === '/docs' ? 'page' : undefined}>{inApp ? 'Help & docs' : 'Docs'}</a>
-      </nav>
+        <a href="/docs" aria-current={route === '/docs' ? 'page' : undefined}>Docs</a>
+      </nav>}
+      {inApp && <a className="app-help" href="/docs">Help</a>}
       {!inApp && <a className="button primary header-launch" href="/app">Launch App</a>}
     </div></header>
     <main id="main" className={inApp ? 'workspace-main' : undefined}>{inApp ? <div className="wrap workspace">
-      <aside className="workspace-sidebar">
-        <nav aria-label="Workspace tools">
-          {workspaceTools.map(item => <a key={item.key} href={`/app/${item.key}`} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>)}
-        </nav>
-        <nav aria-label="Glyphin apps">
-          {apps.map(item => <a key={item.key} href={`/app/${item.key}`} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>)}
-        </nav>
-      </aside>
       {active ? <Suspense fallback={<p role="status">Loading workspace…</p>}><Workspace tab={active.key} /></Suspense> : <section className="panel"><h1>Page unavailable</h1><a href="/app">Open workspace</a></section>}
     </div> : route === '/docs' ? <Docs /> : route === '/' ? <Landing /> : <section className="wrap docs"><h1>Page unavailable</h1><a href="/">Return to Glyphin</a></section>}</main>
     {!inApp && <Footer />}

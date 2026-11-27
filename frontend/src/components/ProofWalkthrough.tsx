@@ -36,7 +36,7 @@ export function ProofWalkthrough() {
   }
 
   return <section className="protocol" id="protocol" aria-labelledby="protocol-title">
-    <SignalBackground tone="paper" />
+    <SignalBackground tone="threads" />
     <div className="wrap protocol-inner">
       <div className="protocol-heading">
         <p className="eyebrow">THE PROTOCOL</p>

@@ -73,47 +73,47 @@ export function Glyph({ paused = false }: { paused?: boolean }) {
 
       ctx.clearRect(0, 0, width, height)
       const glow = ctx.createRadialGradient(centerX, centerY, unit * .22, centerX, centerY, unit * 1.7)
-      glow.addColorStop(0, '#9cda8b36')
-      glow.addColorStop(1, '#9cda8b00')
+      glow.addColorStop(0, '#e1a95838')
+      glow.addColorStop(1, '#e1a95800')
       ctx.fillStyle = glow
       ctx.fillRect(0, 0, width, height)
 
       const metal = ctx.createLinearGradient(centerX - unit, centerY - unit, centerX + unit, centerY + unit)
-      metal.addColorStop(0, '#73a17d')
-      metal.addColorStop(.65, '#295442')
-      metal.addColorStop(1, '#658d69')
+      metal.addColorStop(0, '#776784')
+      metal.addColorStop(.65, '#302139')
+      metal.addColorStop(1, '#665372')
       const enamel = ctx.createLinearGradient(centerX - unit * .64, centerY - unit, centerX + unit * .55, centerY + unit)
-      enamel.addColorStop(0, '#d9f5c8')
-      enamel.addColorStop(.39, '#ecf7de')
-      enamel.addColorStop(.59, '#9cb891')
-      enamel.addColorStop(.8, '#b9dba8')
-      enamel.addColorStop(1, '#80aa79')
-      const lime = ctx.createLinearGradient(centerX - unit, centerY - unit, centerX + unit, centerY)
-      lime.addColorStop(0, '#e3f4aa')
-      lime.addColorStop(.55, '#c4de78')
-      lime.addColorStop(1, '#779546')
-      const sage = ctx.createLinearGradient(centerX - unit, centerY - unit, centerX + unit, centerY + unit)
-      sage.addColorStop(0, '#bce6bd')
-      sage.addColorStop(.55, '#8fbba1')
-      sage.addColorStop(1, '#508771')
+      enamel.addColorStop(0, '#e6d9f7')
+      enamel.addColorStop(.39, '#f9ebff')
+      enamel.addColorStop(.59, '#9982ae')
+      enamel.addColorStop(.8, '#bc9cd1')
+      enamel.addColorStop(1, '#7e6398')
+      const amber = ctx.createLinearGradient(centerX - unit, centerY - unit, centerX + unit, centerY)
+      amber.addColorStop(0, '#ffe4aa')
+      amber.addColorStop(.55, '#e8aa56')
+      amber.addColorStop(1, '#9e5726')
+      const violet = ctx.createLinearGradient(centerX - unit, centerY - unit, centerX + unit, centerY + unit)
+      violet.addColorStop(0, '#e4c1f4')
+      violet.addColorStop(.55, '#b596d0')
+      violet.addColorStop(1, '#6e518d')
       const prism = ctx.createLinearGradient(centerX - unit * .18, centerY, centerX + unit * .18, centerY + unit * .05)
-      prism.addColorStop(0, '#dff3c0')
-      prism.addColorStop(.5, '#eff8dd')
-      prism.addColorStop(.5, '#8db276')
-      prism.addColorStop(1, '#a8cb8e')
-      const frontColors = [lime, enamel, sage, prism]
+      prism.addColorStop(0, '#f9d28c')
+      prism.addColorStop(.5, '#fff5dc')
+      prism.addColorStop(.5, '#c88e53')
+      prism.addColorStop(1, '#e9bc78')
+      const frontColors = [amber, enamel, violet, prism]
       ctx.lineWidth = Math.max(1, unit * .009)
       for (const [contourIndex, contour] of contours.entries()) {
         const front = contour.map(([x, y]) => project([x, y, .12]))
         const back = contour.map(([x, y]) => project([x, y, -.14]))
         const accent = contourIndex === 0
-        shape(back, accent ? '#5a7331' : '#264635')
+        shape(back, accent ? '#754422' : '#432d50')
         const sides = front.map((point, index) => {
           const next = (index + 1) % front.length
           return [point, front[next], back[next], back[index]]
         }).sort((a, b) => a.reduce((depth, point) => depth + point[2], 0) - b.reduce((depth, point) => depth + point[2], 0))
-        for (const side of sides) shape(side, accent ? '#88a24e' : metal)
-        shape(front, frontColors[contourIndex] ?? enamel, accent ? '#e7f6ac' : '#e2f1d5')
+        for (const side of sides) shape(side, accent ? '#ac622e' : metal)
+        shape(front, frontColors[contourIndex] ?? enamel, accent ? '#ffe6b6' : '#e7d4fd')
       }
       if (!rendered) {
         canvas.dataset.rendered = 'true'

@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { keccak256 } from 'viem'
 import type { Action } from './actions'
 import { shortAddress, type RecordAction, type RecordView } from './records'
+import mark from './assets/glyphin-mark.svg'
 
 export const screens: Record<string, { subtitle: string; list: string; empty: string; primary?: string; secondary?: string[] }> = {
   profile: { subtitle: 'Your Agent ID and credentials in one place.', list: 'Your identity', empty: 'Connect your wallet to see your Agent ID and credentials.' },
@@ -30,26 +31,28 @@ export function RecordList({ records, actions, onAction, tab }: {
     {[...groups].map(([group, rows]) => {
       const RecordTitle = group ? 'h4' : 'h3'
       return <div className="record-group" key={group}>
-      {group && <h3 className="record-group-name">{group}</h3>}
-      <div className="record-collection">
-        {rows.map((row, index) => <article className="workspace-record" key={row.url ?? `${row.title}-${index}`}>
-          <div className="record-copy">
-            {row.status && <span className="record-status" data-available={['Open', 'Available', 'Active', 'Verified', 'Earned', 'Voting open'].includes(row.status)}>{row.status}</span>}
-            <RecordTitle>{row.title}</RecordTitle>
-            <p>{row.detail}</p>
-            {row.advanced && <details className="record-technical"><summary>Details</summary><p>{row.advanced}</p></details>}
-          </div>
-          <div className="record-actions">
-            {row.url && <a href={row.url} aria-label={`${row.link}: ${row.title}`}>{row.link}</a>}
-            {row.actions?.map(step => {
-              const action = actions.find(item => item.method === step.method)
-              return action && <button className="workspace-button subtle" type="button" key={step.method}
-                onClick={() => onAction({ ...step, action, subject: row.title })}>{action.title}</button>
-            })}
-          </div>
-        </article>)}
+        {group && <h3 className="record-group-name">{group}</h3>}
+        <div className="record-collection">
+          {rows.map((row, index) => <article className="workspace-record" data-kind={row.kind} key={row.url ?? `${row.title}-${index}`}>
+            {row.kind === 'identity' && <img className="identity-mark" src={mark} alt="" width={72} height={72} />}
+            <div className="record-copy">
+              {row.status && <span className="record-status" data-available={['Open', 'Available', 'Active', 'Verified', 'Earned', 'Voting open'].includes(row.status)}>{row.status}</span>}
+              <RecordTitle>{row.title}</RecordTitle>
+              {row.detail && <p>{row.detail}</p>}
+              {row.advanced && <details className="record-technical"><summary>Details</summary><p>{row.advanced}</p></details>}
+            </div>
+            {row.metric && <div className="record-metric"><small>{row.metric.label}</small><strong>{row.metric.value}</strong></div>}
+            <div className="record-actions">
+              {row.url && <a href={row.url} aria-label={`${row.link}: ${row.title}`}>{row.link}</a>}
+              {row.actions?.map(step => {
+                const action = actions.find(item => item.method === step.method)
+                return action && <button className="workspace-button subtle" type="button" key={step.method}
+                  onClick={() => onAction({ ...step, action, subject: row.title })}>{action.title}</button>
+              })}
+            </div>
+          </article>)}
+        </div>
       </div>
-    </div>
     })}
   </div>
 }
@@ -97,7 +100,7 @@ export function ActionForm({ selection, busy, onSubmit }: {
 }) {
   const { action, values, subject } = selection
   const [probability, setProbability] = useState('50')
-  return <form className="form workspace-form" onSubmit={onSubmit}>
+  return <form className="form workspace-form" data-action={action.method} onSubmit={onSubmit}>
     {subject && <p className="action-subject">{subject}</p>}
     {action.fields.map((field, index) => {
       const value = values?.[index]

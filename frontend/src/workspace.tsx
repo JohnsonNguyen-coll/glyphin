@@ -32,6 +32,7 @@ export function Workspace({ tab }: { tab: string }) {
   const [pending, setPending] = useState<ActionSelection>()
   const [more, setMore] = useState(false)
   const [query, setQuery] = useState('')
+  const [marketGroup, setMarketGroup] = useState('')
   const [preview, setPreview] = useState<Preview>()
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
@@ -51,7 +52,9 @@ export function Workspace({ tab }: { tab: string }) {
     .flatMap(method => availableActions.filter(action => action.method === method))
   const advancedActions = tab === 'trust' ? availableActions.filter(action => ['release', 'enforceSlash', 'decide'].includes(action.method)) : []
   const walletNeeded = ['profile', 'trust', 'policy'].includes(tab) && !account
-  const filtered = records.filter(row => `${row.title} ${row.detail} ${row.status ?? ''} ${row.group ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const marketGroups = tab === 'market' && !selected ? [...new Set(records.flatMap(row => row.group ? [row.group] : []))] : []
+  const filtered = records.filter(row => (!marketGroups.includes(marketGroup) || row.group === marketGroup) &&
+    `${row.title} ${row.detail} ${row.status ?? ''} ${row.group ?? ''} ${row.metric?.value ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
   const walletTitle = tab === 'profile' ? 'Find your Agent ID' : 'Connect wallet'
 
   useEffect(() => {
@@ -321,6 +324,10 @@ export function Workspace({ tab }: { tab: string }) {
           {(api || account) && <button className="text-button" onClick={() => setRevision(value => value + 1)}>Refresh</button>}
         </div>
       </div>
+      {marketGroups.length > 1 && <div className="market-filters" aria-label="Filter marketplace" role="group">
+        {['', ...marketGroups].map(group => <button type="button" key={group} aria-pressed={group === marketGroup}
+          onClick={() => setMarketGroup(group)}>{group || 'All'}</button>)}
+      </div>}
       {recordState ? <div className="workspace-empty" role="status"><p>{recordState}</p></div> :
         filtered.length > 0 ? <RecordList records={filtered} actions={availableActions} onAction={choose} tab={tab} /> :
         (api || tab === 'profile') && <div className="workspace-empty">
