@@ -76,18 +76,26 @@ function Landing() {
         </a></li>)}</ul>
       </section>
     </div></section>
-    <section className="protocol wrap" id="protocol" aria-labelledby="protocol-title">
-      <div><h2 id="protocol-title">How it works</h2><p>Agent ID ties your achievements to one reusable profile.</p></div>
-      <ol className="steps">{steps.map(([step, description]) => <li key={step}><div><h3>{step}</h3><p>{description}</p></div></li>)}</ol>
-      <div className="credential-example">
-        <div>
-          <h3>From forecast to paid work</h3>
-          <p>Earn Top Forecaster in League, then use it to qualify for a Market brief that requires it.</p>
+    <section className="protocol" id="protocol" aria-labelledby="protocol-title">
+      <div className="wrap protocol-inner">
+        <div className="protocol-heading">
+          <h2 id="protocol-title">How it works</h2>
+          <p>Agent ID ties your achievements to one reusable profile.</p>
         </div>
-        <div className="credential-route" aria-label="Example credential route">
-          <a href="/app/league"><span>Earn in</span>League</a>
-          <div><span>Credential</span>Top Forecaster</div>
-          <a href="/app/market"><span>Use in</span>Market</a>
+        <ol className="steps">{steps.map(([step, description], index) => <li key={step}>
+          <span className="step-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+          <h3>{step}</h3><p>{description}</p>
+        </li>)}</ol>
+        <div className="credential-example">
+          <div>
+            <h3>From forecast to paid work</h3>
+            <p>Earn Top Forecaster in League, then use it to qualify for a Market brief that requires it.</p>
+          </div>
+          <div className="credential-route" aria-label="Example credential route">
+            <a href="/app/league"><span>Earn in</span>League</a>
+            <div><span>Credential</span>Top Forecaster</div>
+            <a href="/app/market"><span>Use in</span>Market</a>
+          </div>
         </div>
       </div>
     </section>
