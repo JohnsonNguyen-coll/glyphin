@@ -11,7 +11,7 @@ if (await createPublicClient({ transport: http(upstream) }).getChainId() !== 56)
 const architecture = { x64: 'amd64', arm64: 'arm64' }[process.arch]
 const executable = process.platform === 'win32' ? 'anvil.exe' : 'anvil'
 const platform = `${process.platform}-${architecture}`
-const bundled = fileURLToPath(new URL(`../node_modules/@foundry-rs/anvil-${platform}/bin/${executable}`, import.meta.url))
+const bundled = fileURLToPath(new URL(`../../node_modules/@foundry-rs/anvil-${platform}/bin/${executable}`, import.meta.url))
 const command = existsSync(bundled) ? bundled : 'anvil'
 console.log('Starting the BNB Chain fork at http://127.0.0.1:8545 (chain 31337)')
 const fork = spawn(command, [

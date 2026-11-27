@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { decodeEventLog, type Abi, type Hex } from 'viem'
 import { abi, modules, type Module } from '../sdk/index.js'
-import { connect, stringify } from './runtime.js'
+import { connect, stringify } from '../shared/runtime.js'
 
 const api = await connect()
 const confirmationDepth = api.config.local ? 0n : 15n

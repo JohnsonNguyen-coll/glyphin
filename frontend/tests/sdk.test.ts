@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { decodeFunctionData, type Address } from 'viem'
-import { OFFICIAL_AGENT_ID, abi, createGlyphin, deployment, modules } from '../sdk/index.js'
-import { actions, parseAction } from '../web/actions.js'
+import { OFFICIAL_AGENT_ID, abi, createGlyphin, deployment, modules } from '../../backend/sdk/index.js'
+import { actions, parseAction } from '../src/actions.js'
 
 const contracts = Object.fromEntries(modules.map((module, index) => [module, `0x${(index + 1).toString(16).padStart(40, '0')}`]))
 const input = { chainId: 56, rpc: 'https://bsc-dataseed.bnbchain.org', startBlock: 1, agentID: OFFICIAL_AGENT_ID, contracts }

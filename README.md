@@ -2,13 +2,23 @@
 
 Glyphin is a BNB Chain protocol that lets Agent ID holders earn verifiable credentials and use them to qualify for activity on another app.
 
+## Repository layout
+
+| Directory | Contents |
+|---|---|
+| `frontend/` | Vite entry and configuration, React source under `src/`, and UI integration tests under `tests/`. The production build goes to `frontend/dist/`. |
+| `backend/` | MCP server under `mcp/`, event indexer under `indexer/`, shared connection code under `shared/`, reusable TypeScript SDK under `sdk/`, and agent skills under `skills/`. |
+| `contract/` | Solidity source under `src/`, compile and deployment scripts under `scripts/`, and Anvil fork tests under `tests/`. Generated verification artifacts go to `contract/artifacts/`. |
+
+Run the npm scripts from the repository root. The contract compiler also generates the ABI consumed through the shared SDK, and both the frontend and backend read the local deployment file written by the contract scripts.
+
 ## Run locally
 
 ```powershell
 npm ci
 npm run dev
 npm run build
-npm --prefix sdk run build
+npm --prefix backend/sdk run build
 npm test
 ```
 
@@ -25,13 +35,13 @@ npm run indexer
 npm run dev
 ```
 
-The fork is bound to loopback on port 8545 and has chain ID **31337**. The deployment script checks that chain ID and reads the official Agent ID name before deploying. It writes the ignored `public/deployment.local.json`, which the app validates before enabling transactions. Public upstreams may restrict historical state or rate-limit fork requests, so choose an endpoint with archive support. On the fork, the Agent ID contract and state come from BNB Chain. Browser users still need a wallet with an Agent ID in that state to register. An arbitrary new local account does not automatically qualify.
+The fork is bound to loopback on port 8545 and has chain ID **31337**. The deployment script checks that chain ID and reads the official Agent ID name before deploying. It writes the ignored `frontend/public/deployment.local.json`, which the app validates before enabling transactions. Public upstreams may restrict historical state or rate-limit fork requests, so choose an endpoint with archive support. On the fork, the Agent ID contract and state come from BNB Chain. Browser users still need a wallet with an Agent ID in that state to register. An arbitrary new local account does not automatically qualify.
 
 Run `npm run test:fork` against a fresh Anvil fork. The suite reads real Agent ID balances and a Chainlink price reference, and uses local-only accounts and time changes to cover registration, forecast submission, issuer permissions, work fulfillment, dispute resolution, matching, endorsements and spending limits. If the RPC limits recent event queries, provide five public Agent ID holder addresses in `GLYPHIN_FORK_HOLDERS` as a comma-separated list.
 
 `npm run test:fork -- --preview` keeps the verified test deployment and its confirmed fork events for browser review. It also refreshes the local deployment JSON. Run this mode on a dedicated dev fork. The default test restores its snapshot. Production builds exclude the fork configuration.
 
-Compile with `npm run compile`. This produces contract ABI, bytecode, and `artifacts/standard-input.json` for verification. The configuration is shown in [.env.example](.env.example). Copy just the public values that belong in the browser into a deployment JSON and set `VITE_DEPLOYMENT_URL`. Avoid embedding private RPC URLs or API keys in public frontend configuration.
+Compile with `npm run compile`. This produces contract ABI, bytecode, and `contract/artifacts/standard-input.json` for verification. The configuration is shown in [.env.example](.env.example). Copy just the public values that belong in the browser into a deployment JSON and set `VITE_DEPLOYMENT_URL`. Avoid embedding private RPC URLs or API keys in public frontend configuration.
 
 ## Protocol and applications
 
@@ -63,11 +73,11 @@ const hasAgentID = await api.isAgent(holder)
 const points = await api.trustScore(holder)
 ```
 
-`isAgent` checks the official Agent ID balance through PassportRegistry. Use `isProfile` to check registration plus current eligibility. `hasCredential` always checks an exact issuer, kind, current validity and eligible profile. The Solidity interfaces in `contracts/Core.sol` expose profile and credential checks. `WorkAccess.sol` enforces the permission on-chain. Run `npm pack ./sdk --dry-run` after the SDK build to see the files it would ship.
+`isAgent` checks the official Agent ID balance through PassportRegistry. Use `isProfile` to check registration plus current eligibility. `hasCredential` always checks an exact issuer, kind, current validity and eligible profile. The Solidity interfaces in `contract/src/Core.sol` expose profile and credential checks. `WorkAccess.sol` enforces the permission on-chain. Run `npm pack ./backend/sdk --dry-run` after the SDK build to see the files it would ship.
 
 ### Agent Skill, MCP and wallet
 
-Point a stdio MCP client at `node node_modules/tsx/dist/cli.mjs services/mcp.ts` with the Glyphin root as the working directory. On a fresh checkout, run `npm run compile` first. Provide `GLYPHIN_DEPLOYMENT` in the process environment when using a different deployment file.
+Point a stdio MCP client at `node node_modules/tsx/dist/cli.mjs backend/mcp/server.ts` with the Glyphin root as the working directory. On a fresh checkout, run `npm run compile` first. Provide `GLYPHIN_DEPLOYMENT` in the process environment when using a different deployment file.
 
 | Tool | Request and response |
 |---|---|
@@ -87,8 +97,8 @@ In the browser, connect a compatible wallet for preview and signing, or enter yo
 ### Prepare a BNB Chain deployment
 
 1. Compile and record the exact compiler version and optimization settings. Confirm the registry address `0x60b9262456de011f7d15a54cdd8c48baaa8b022f` on chain 56. [Binance hackathon announcement](https://www.binance.com/en/support/announcement/detail/95f5dbe0ea674a48a739b59e046648bf)
-2. Prepare constructor transactions with `node scripts/prepare-deployment.mjs PassportRegistry`, then the remaining contracts with their prerequisite addresses. See the argument map in that script. It prints unsigned calldata and uses no signer. Mainnet contract creation needs a user-controlled deployer and deliberate signing.
+2. Prepare constructor transactions with `node contract/scripts/prepare-deployment.mjs PassportRegistry`, then the remaining contracts with their prerequisite addresses. See the argument map in that script. It prints unsigned calldata and uses no signer. Mainnet contract creation needs a user-controlled deployer and deliberate signing.
 3. After deployment, configure CredentialHub's two issuer permissions, set Market's Court once, and assign three eligible Court jurors. Review the immutable privileged addresses before signing. Open the first price forecast with a documented price feed, cutoff, settlement interval and threshold in the feed's decimal units.
-4. Verify each source on BscScan with `artifacts/standard-input.json`, the exact compiler, and constructor arguments. Record the confirmed addresses and first deployment block in public configuration. Then run the indexer and verify transaction URLs from the workspace.
+4. Verify each source on BscScan with `contract/artifacts/standard-input.json`, the exact compiler, and constructor arguments. Record the confirmed addresses and first deployment block in public configuration. Then run the indexer and verify transaction URLs from the workspace.
 
 UI references guided the design token structure, keyboard interaction and restrained motion. The glyph is original Canvas geometry. [React Bits](https://github.com/DavidHDev/react-bits) · [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) · [Awesome Design MD](https://github.com/VoltAgent/awesome-design-md)

@@ -1,5 +1,5 @@
 import { formatEther, type Address } from 'viem'
-import { COMPLETED_WORK, TOP_FORECASTER, type Glyphin } from '../sdk/index.js'
+import { COMPLETED_WORK, TOP_FORECASTER, type Glyphin } from '../../backend/sdk/index.js'
 
 export type RecordView = { title: string; detail: string; link?: string; url?: string }
 const stamp = (seconds: bigint) => new Date(Number(seconds) * 1000).toLocaleString()

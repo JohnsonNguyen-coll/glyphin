@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, writeFileSync } from 'node:fs'
 import { createPublicClient, defineChain, getAddress, http, parseAbi, parseAbiItem, parseEther, zeroAddress } from 'viem'
-import { AGENT_ID, artifact, deploy, identityAbi, kind } from '../scripts/deploy.mjs'
+import { AGENT_ID, artifact, deploy, identityAbi, kind, writeLocalDeployment } from '../scripts/deploy.mjs'
 
 const rpc = 'http://127.0.0.1:8545'
 const chain = defineChain({
@@ -144,10 +143,7 @@ try {
   await write('Rounds', 'finalize', [1n], buyer)
   await write('Rounds', 'claim', [1n, 1], seller)
   await assert.rejects(write('Rounds', 'claim', [1n, 1], seller))
-  if (keep) {
-    mkdirSync('public', { recursive: true })
-    writeFileSync('public/deployment.local.json', JSON.stringify({ ...config, rpc, indexer: 'http://127.0.0.1:8787' }, null, 2))
-  }
+  if (keep) writeLocalDeployment(config, rpc)
   console.log('Fork checks passed with real Agent ID balances and a replayed Chainlink observation.')
 } catch (error) {
   console.error(error.shortMessage || error.message)

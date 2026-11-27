@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { formatEther, getAddress, isAddress, numberToHex, type Address, type Hex } from 'viem'
-import { agentIDBalance, createGlyphin, deployment, type Glyphin } from '../sdk/index.js'
+import { agentIDBalance, createGlyphin, deployment, type Glyphin } from '../../backend/sdk/index.js'
 import { actions, parseAction, privileged } from './actions'
 import { apps } from './content'
 import { Modal } from './Modal'

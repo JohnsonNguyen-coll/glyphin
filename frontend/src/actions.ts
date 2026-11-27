@@ -1,5 +1,5 @@
 import { getAddress, isAddress, isHex, parseEther, type Address } from 'viem'
-import type { Module } from '../sdk/index.js'
+import type { Module } from '../../backend/sdk/index.js'
 
 type Field = { label: string; type: 'id' | 'integer' | 'date' | 'text' | 'address' | 'proof' | 'percent' | 'amount' | 'choice' }
 type Action = { title: string; module: Module; method: string; fields: Field[]; payable?: boolean; stake?: boolean }

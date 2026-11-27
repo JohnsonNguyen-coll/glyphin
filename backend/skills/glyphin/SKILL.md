@@ -13,4 +13,4 @@ Use the configured Glyphin MCP server and the wallet address the user provides f
 - Present chain, sending address, target, method, arguments, and native value for review. Metadata and evidence references entered in Glyphin are public. Never request or retain private keys, seed phrases, pairing codes, secrets, or wallet sessions.
 - For BNB Chain Agentic Wallet signing, direct the wallet holder to the official Developer Mode preview using the returned data. The wallet holder reviews the wallet's parsed request and explicitly confirms. Glyphin MCP has no signing or execute tool.
 
-See the [MCP and wallet guide](../../README.md#agent-skill-mcp-and-wallet) for prompts, startup configuration, and wallet handoff.
+See the [MCP and wallet guide](../../../README.md#agent-skill-mcp-and-wallet) for prompts, startup configuration, and wallet handoff.

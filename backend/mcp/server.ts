@@ -3,7 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { getAddress, isAddress } from 'viem'
 import { z } from 'zod'
 import { COMPLETED_WORK, TOP_FORECASTER } from '../sdk/index.js'
-import { connect, stringify } from './runtime.js'
+import { connect, stringify } from '../shared/runtime.js'
 
 const api = await connect()
 const server = new McpServer({ name: 'glyphin', version: '0.1.0' })
