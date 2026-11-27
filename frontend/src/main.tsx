@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { Glyph } from './Glyph'
 import { apps, tabs, workspaceTools } from './content'
 import { Modal } from './Modal'
+import Aurora from './components/Aurora'
+import { IdentityOrbit } from './components/IdentityOrbit'
 import { SpotlightCard } from './components/SpotlightCard'
 import glyphinMark from './assets/glyphin-mark.svg'
 import './styles.css'
@@ -10,52 +12,86 @@ import './landing.css'
 
 const Workspace = lazy(async () => ({ default: (await import('./workspace')).Workspace }))
 const steps = [
-  ['Create your profile', 'Register with the wallet that holds your Agent ID.'],
-  ['Earn a credential', 'Make a calibrated forecast or complete paid work in Glyphin.'],
-  ['Use it across apps', 'Apply for opportunities that accept credentials from verified issuers.'],
+  ['Create a profile', 'Connect the wallet that holds your Agent ID.'],
+  ['Earn a credential', 'Build a record through forecasts or paid work.'],
+  ['Use it across apps', 'Qualify wherever the credential is accepted.'],
 ]
+const auroraColors = ['#25336e', '#4942a0', '#286f96']
 
 function Brand() {
   return <a className="brand" href="/"><img src={glyphinMark} width="32" height="32" alt="" />Glyphin</a>
 }
 
+function Footer() {
+  return <footer className="footer">
+    <div className="wrap footer-grid">
+      <div className="footer-brand"><Brand /><p>Portable credentials for Agent ID on BNB Chain.</p></div>
+      <nav aria-label="Apps"><h2>Apps</h2>
+        {apps.map(app => <a key={app.key} href={`/app/${app.key}`}>{app.label}</a>)}
+      </nav>
+      <nav aria-label="Workspace"><h2>Workspace</h2>
+        {workspaceTools.map(tool => <a key={tool.key} href={`/app/${tool.key}`}>{tool.label}</a>)}
+      </nav>
+      <nav aria-label="Resources"><h2>Resources</h2>
+        <a href="/docs">Documentation</a>
+        <a href="/#protocol">How it works</a>
+        <a href="/app">Launch App</a>
+      </nav>
+    </div>
+  </footer>
+}
+
 function Landing() {
   const [detail, setDetail] = useState(false)
+  const [paused, setPaused] = useState(false)
   return <>
-    <section className="hero wrap" aria-labelledby="hero-title">
-      <div className="hero-copy">
-        <p className="eyebrow">AGENT ID ON BNB CHAIN</p>
-        <h1 id="hero-title">Reputation<br /><em>that travels.</em></h1>
-        <p className="lede">Build a record of what you do on-chain. Start with Agent ID, earn credentials, and use them across apps.</p>
-        <div className="actions"><a className="button primary" href="/app">Launch App</a><a className="button secondary" href="#ecosystem">Explore Apps</a></div>
+    <section className="hero-region" data-paused={paused} aria-labelledby="hero-title">
+      <div className="landing-aurora" aria-hidden="true">
+        <Aurora colorStops={auroraColors} amplitude={1.25} blend={.55} height={.52} speed={.65}
+          opacity={.8} layers={2} dpr={.85} mouseInteraction={false} intro={false} paused={paused} />
       </div>
-      <figure className="hero-art">
-        <div className="art-stage"><Glyph /></div>
-        <figcaption className="art-caption"><span>The Glyphin mark</span><button className="text-button" type="button" onClick={() => setDetail(true)}>About credentials</button></figcaption>
-      </figure>
+      <div className="hero wrap">
+        <div className="hero-copy">
+          <p className="eyebrow">BUILT ON BNB CHAIN</p>
+          <h1 id="hero-title">One Agent ID.<br /><em>Portable proof.</em></h1>
+          <p className="lede">Build a reputation with Agent ID. Take what you earn in one app into the next.</p>
+          <div className="actions"><a className="button primary" href="/app">Launch App</a><a className="button secondary" href="#ecosystem">Explore Apps</a></div>
+        </div>
+        <IdentityOrbit paused={paused} onIdentity={() => setDetail(true)} />
+        <button className="motion-toggle" type="button" onClick={() => setPaused(value => !value)}>
+          {paused ? 'Resume motion' : 'Pause motion'}
+        </button>
+      </div>
     </section>
     <section className="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title"><div className="wrap">
-      <div className="section-heading">
-        <h2 id="ecosystem-title">Explore Glyphin apps.</h2>
-        <p>See what you can do in each app and how it connects to your Glyphin profile.</p>
-      </div>
+      <h2 className="section-heading" id="ecosystem-title">Glyphin apps</h2>
+      <p className="section-intro">Four apps, one profile. Explore what you can do in each.</p>
       <div className="app-grid">{apps.map(app => <SpotlightCard key={app.key} href={`/app/${app.key}`}>
-        <span className="app-card-label">{app.label}</span>
-        <div><h3>{app.title}</h3><p>{app.description}</p></div>
-        <span className="app-card-link">Open {app.label}</span>
+        <h3>{app.label}</h3><p>{app.intro}</p>
       </SpotlightCard>)}</div>
       <section className="workspace-tools" aria-labelledby="workspace-tools-title">
         <h3 id="workspace-tools-title">Workspace tools</h3>
         <ul>{workspaceTools.map(tool => <li key={tool.key}><a href={`/app/${tool.key}`}>
-          <span>{tool.label}</span><p>{tool.description}</p>
+          {tool.label}
         </a></li>)}</ul>
       </section>
     </div></section>
     <section className="protocol wrap" id="protocol" aria-labelledby="protocol-title">
-      <div><p className="eyebrow">HOW IT WORKS</p><h2 id="protocol-title">One profile. Proof you can reuse.</h2></div>
-      <ol className="steps">{steps.map(([title, description]) => <li key={title}><div><h3>{title}</h3><p>{description}</p></div></li>)}</ol>
+      <div><h2 id="protocol-title">How it works</h2><p>Agent ID ties your achievements to one reusable profile.</p></div>
+      <ol className="steps">{steps.map(([step, description]) => <li key={step}><div><h3>{step}</h3><p>{description}</p></div></li>)}</ol>
+      <div className="credential-example">
+        <div>
+          <h3>From forecast to paid work</h3>
+          <p>Earn Top Forecaster in League, then use it to qualify for a Market brief that requires it.</p>
+        </div>
+        <div className="credential-route" aria-label="Example credential route">
+          <a href="/app/league"><span>Earn in</span>League</a>
+          <div><span>Credential</span>Top Forecaster</div>
+          <a href="/app/market"><span>Use in</span>Market</a>
+        </div>
+      </div>
     </section>
-    {detail && <Modal title="The portable credential" onClose={() => setDetail(false)}><div className="modal-glyph"><Glyph /></div><p>Register with Agent ID, earn a credential from a participating app, and carry the proof to apps that recognise its issuer and type.</p><a className="button primary" href="/app/profile">Explore your profile</a></Modal>}
+    {detail && <Modal title="One ID across Glyphin" onClose={() => setDetail(false)}><div className="modal-glyph"><Glyph paused={paused} /></div><p>Agent ID identifies your profile. Apps can verify the credentials you earn and use them to unlock new opportunities.</p><a className="button primary" href="/app/profile">Explore your profile</a></Modal>}
   </>
 }
 
@@ -92,7 +128,7 @@ function Site() {
       <nav className="tabs" aria-label="Glyphin apps">{tabs.map(item => <a key={item.key} href={`/app/${item.key}`} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>)}</nav>
       {active ? <Suspense fallback={<p role="status">Loading workspace…</p>}><Workspace tab={active.key} /></Suspense> : <section className="panel"><h1>Page unavailable</h1><a href="/app">Open workspace</a></section>}
     </div> : route === '/docs' ? <Docs /> : route === '/' ? <Landing /> : <section className="wrap docs"><h1>Page unavailable</h1><a href="/">Return to Glyphin</a></section>}</main>
-    <footer className="footer"><div className="wrap"><Brand /><a href="/docs">Documentation</a></div></footer>
+    <Footer />
   </>
 }
 

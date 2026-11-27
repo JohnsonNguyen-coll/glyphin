@@ -1,25 +1,35 @@
 import { useEffect, useRef } from 'react'
 import glyphinMark from './assets/glyphin-mark.svg'
+import glyphinSource from './assets/glyphin-mark.svg?raw'
 
 type Point = [number, number, number]
 
-// Use the logo outline for the two faces of the 3D cast.
-const outline = [
-  [24, 3], [42, 13.4], [42, 19], [34.8, 19], [34.8, 17.5], [24, 11.2],
-  [13.2, 17.5], [13.2, 30.5], [24, 36.8], [34.8, 30.5], [34.8, 27.6],
-  [24, 27.6], [24, 21], [42, 21], [42, 34.6], [24, 45], [6, 34.6], [6, 13.4],
-]
-const face = (depth: number): Point[] => outline.map(([x, y]) => [(x - 24) / 24, (y - 24) / 24, depth])
-const frontFace = face(.16)
-const backFace = face(-.16)
+function sampleMark() {
+  const logo = new DOMParser().parseFromString(glyphinSource, 'image/svg+xml')
+  const viewBox = logo.querySelector<SVGSVGElement>('svg')?.viewBox.baseVal
+  if (!viewBox?.width || !viewBox.height) throw new Error('Glyphin mark has no viewBox')
+  const centerX = viewBox.x + viewBox.width / 2
+  const centerY = viewBox.y + viewBox.height / 2
+  const scale = Math.max(viewBox.width, viewBox.height) / 2
+  return [...logo.querySelectorAll<SVGPathElement>('path')].map(path => {
+    const length = path.getTotalLength()
+    const count = Math.max(16, Math.ceil(length / 1.2))
+    return Array.from({ length: count }, (_, index) => {
+      const { x, y } = path.getPointAtLength(index * length / count)
+      return [(x - centerX) / scale, (y - centerY) / scale] as const
+    })
+  })
+}
 
-export function Glyph() {
+export function Glyph({ paused = false }: { paused?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const canvas = ref.current
     const context = canvas?.getContext('2d')
     if (!canvas || !context) return
+    let contours
+    try { contours = sampleMark() } catch { return }
 
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
     let visible = true
@@ -34,7 +44,7 @@ export function Glyph() {
       const { width, height } = canvas
       const centerX = width * .51
       const centerY = height * .49
-      const unit = Math.min(width, height) * .33
+      const unit = Math.min(width, height) * .38
       turn += (pointerX - turn) * .08
       tilt += (pointerY - tilt) * .08
       const yaw = -.43 + (media.matches ? 0 : Math.sin(time * .00075) * .115 + turn)
@@ -63,38 +73,53 @@ export function Glyph() {
 
       ctx.clearRect(0, 0, width, height)
       const glow = ctx.createRadialGradient(centerX, centerY, unit * .22, centerX, centerY, unit * 1.7)
-      glow.addColorStop(0, '#a574201f')
-      glow.addColorStop(1, '#a5742000')
+      glow.addColorStop(0, '#7f91ff31')
+      glow.addColorStop(1, '#7f91ff00')
       ctx.fillStyle = glow
       ctx.fillRect(0, 0, width, height)
 
-      const back = backFace.map(project)
-      const front = frontFace.map(project)
-      ctx.lineWidth = Math.max(1, unit * .008)
-      shape(back, '#483015', '#91672d')
-      const sides = front.map((point, index) => {
-        const next = (index + 1) % front.length
-        return [point, front[next], back[next], back[index]]
-      }).sort((a, b) => a.reduce((depth, point) => depth + point[2], 0) - b.reduce((depth, point) => depth + point[2], 0))
       const metal = ctx.createLinearGradient(centerX - unit, centerY - unit, centerX + unit, centerY + unit)
-      metal.addColorStop(0, '#ac7431')
-      metal.addColorStop(.45, '#d79637')
-      metal.addColorStop(.7, '#754714')
-      metal.addColorStop(1, '#b57d36')
-      for (const side of sides) shape(side, metal, '#d6993e80')
-
-      const gold = ctx.createLinearGradient(centerX - unit * .64, centerY - unit, centerX + unit * .5, centerY + unit)
-      gold.addColorStop(0, '#f2c571')
-      gold.addColorStop(.26, '#fde7b0')
-      gold.addColorStop(.51, '#d8a33e')
-      gold.addColorStop(.72, '#ffda80')
-      gold.addColorStop(1, '#bf8028')
-      shape(front, gold, '#ffe7a9')
+      metal.addColorStop(0, '#7b8dbb')
+      metal.addColorStop(.65, '#35407c')
+      metal.addColorStop(1, '#8c9bdb')
+      const enamel = ctx.createLinearGradient(centerX - unit * .64, centerY - unit, centerX + unit * .55, centerY + unit)
+      enamel.addColorStop(0, '#dce4ff')
+      enamel.addColorStop(.39, '#f1efff')
+      enamel.addColorStop(.59, '#929ed5')
+      enamel.addColorStop(.8, '#bbc9ff')
+      enamel.addColorStop(1, '#8798db')
+      const gold = ctx.createLinearGradient(centerX - unit, centerY - unit, centerX + unit, centerY)
+      gold.addColorStop(0, '#fff1c0')
+      gold.addColorStop(.55, '#e4b957')
+      gold.addColorStop(1, '#a86b2f')
+      const violet = ctx.createLinearGradient(centerX - unit, centerY - unit, centerX + unit, centerY + unit)
+      violet.addColorStop(0, '#d7caff')
+      violet.addColorStop(.55, '#a1a2f3')
+      violet.addColorStop(1, '#6872bd')
+      const prism = ctx.createLinearGradient(centerX - unit * .18, centerY, centerX + unit * .18, centerY + unit * .05)
+      prism.addColorStop(0, '#e1e8ff')
+      prism.addColorStop(.5, '#eef3ff')
+      prism.addColorStop(.5, '#8392e4')
+      prism.addColorStop(1, '#a2b4ff')
+      const frontColors = [gold, enamel, violet, prism]
+      ctx.lineWidth = Math.max(1, unit * .009)
+      for (const [contourIndex, contour] of contours.entries()) {
+        const front = contour.map(([x, y]) => project([x, y, .12]))
+        const back = contour.map(([x, y]) => project([x, y, -.14]))
+        const accent = contourIndex === 0
+        shape(back, accent ? '#87591c' : '#303962')
+        const sides = front.map((point, index) => {
+          const next = (index + 1) % front.length
+          return [point, front[next], back[next], back[index]]
+        }).sort((a, b) => a.reduce((depth, point) => depth + point[2], 0) - b.reduce((depth, point) => depth + point[2], 0))
+        for (const side of sides) shape(side, accent ? '#bd8f42' : metal)
+        shape(front, frontColors[contourIndex] ?? enamel, accent ? '#ffe1a0' : '#e4e9ff')
+      }
       if (!rendered) {
         canvas.dataset.rendered = 'true'
         rendered = true
       }
-      if (visible && !media.matches && !document.hidden) frame = requestAnimationFrame(draw)
+      if (visible && !paused && !media.matches && !document.hidden) frame = requestAnimationFrame(draw)
     }
 
     function render() {
@@ -130,7 +155,7 @@ export function Glyph() {
       media.removeEventListener('change', render)
       document.removeEventListener('visibilitychange', render)
     }
-  }, [])
+  }, [paused])
 
   return <div className="glyph" aria-hidden="true"><canvas ref={ref} /><img src={glyphinMark} alt="" /></div>
 }
