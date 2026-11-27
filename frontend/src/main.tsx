@@ -5,7 +5,7 @@ import { apps, tabs, workspaceTools } from './content'
 import { Modal } from './Modal'
 import { IdentityOrbit } from './components/IdentityOrbit'
 import { ProofWalkthrough } from './components/ProofWalkthrough'
-import { MotionControl, SignalBackground } from './components/SignalBackground'
+import { SignalBackground } from './components/SignalBackground'
 import glyphinMark from './assets/glyphin-mark.svg'
 import '@fontsource-variable/space-grotesk'
 import './styles.css'
@@ -37,11 +37,9 @@ function Footer() {
 
 function Landing() {
   const [detail, setDetail] = useState(false)
-  const [paused, setPaused] = useState(false)
-  const toggleMotion = () => setPaused(value => !value)
   return <>
     <section className="hero-region" aria-labelledby="hero-title">
-      <SignalBackground tone="forest" paused={paused} />
+      <SignalBackground tone="forest" />
       <div className="hero wrap">
         <div className="hero-copy">
           <p className="eyebrow">AGENT ID / BNB CHAIN</p>
@@ -49,8 +47,7 @@ function Landing() {
           <p className="lede">Earn credentials for what you do on-chain. Use them across Glyphin to qualify for work and other opportunities.</p>
           <div className="actions"><a className="button primary" href="/app">Launch App</a><a className="button secondary" href="#ecosystem">Explore Apps</a></div>
         </div>
-        <IdentityOrbit paused={paused} onIdentity={() => setDetail(true)} />
-        <MotionControl paused={paused} onToggle={toggleMotion} />
+        <IdentityOrbit onIdentity={() => setDetail(true)} />
       </div>
     </section>
     <section className="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title">
@@ -70,8 +67,8 @@ function Landing() {
         </ul>
       </div>
     </section>
-    <ProofWalkthrough paused={paused} onToggleMotion={toggleMotion} />
-    {detail && <Modal title="One ID across Glyphin" onClose={() => setDetail(false)}><div className="modal-glyph"><Glyph paused={paused} /></div><p>Agent ID identifies your profile. Apps can verify the credentials you earn and use them to unlock new opportunities.</p><a className="button primary" href="/app/profile">Explore your profile</a></Modal>}
+    <ProofWalkthrough />
+    {detail && <Modal title="One ID across Glyphin" onClose={() => setDetail(false)}><div className="modal-glyph"><Glyph /></div><p>Agent ID identifies your profile. Apps can verify the credentials you earn and use them to unlock new opportunities.</p><a className="button primary" href="/app/profile">Explore your profile</a></Modal>}
   </>
 }
 

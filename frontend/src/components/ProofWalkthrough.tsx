@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { MotionControl, SignalBackground } from './SignalBackground'
+import { SignalBackground } from './SignalBackground'
 
 const stages = [
   {
@@ -19,7 +19,7 @@ const stages = [
   },
 ] as const
 
-export function ProofWalkthrough({ paused, onToggleMotion }: { paused: boolean; onToggleMotion: () => void }) {
+export function ProofWalkthrough() {
   const [active, setActive] = useState(0)
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
   const stage = stages[active]
@@ -35,8 +35,8 @@ export function ProofWalkthrough({ paused, onToggleMotion }: { paused: boolean; 
     buttons.current[next]?.focus()
   }
 
-  return <section className="protocol" id="protocol" aria-labelledby="protocol-title" data-paused={paused}>
-    <SignalBackground tone="paper" paused={paused} />
+  return <section className="protocol" id="protocol" aria-labelledby="protocol-title">
+    <SignalBackground tone="paper" />
     <div className="wrap protocol-inner">
       <div className="protocol-heading">
         <p className="eyebrow">THE PROTOCOL</p>
@@ -65,7 +65,6 @@ export function ProofWalkthrough({ paused, onToggleMotion }: { paused: boolean; 
           <a href={stage.href}>{stage.destination}</a>
         </div>
       </div>
-      <MotionControl paused={paused} onToggle={onToggleMotion} />
     </div>
   </section>
 }
