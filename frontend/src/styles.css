@@ -433,7 +433,7 @@ dialog::backdrop { background: #10281ee0; }
   .details dd { margin-bottom: .5rem; }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 410px) {
   .header .landing-nav[href="#ecosystem"] { display: none; }
 }
 

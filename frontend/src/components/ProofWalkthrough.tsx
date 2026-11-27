@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import mark from '../assets/glyphin-mark.svg'
+import { MotionControl, SignalBackground } from './SignalBackground'
 
 const stages = [
   {
@@ -19,7 +19,7 @@ const stages = [
   },
 ] as const
 
-export function ProofWalkthrough({ paused }: { paused: boolean }) {
+export function ProofWalkthrough({ paused, onToggleMotion }: { paused: boolean; onToggleMotion: () => void }) {
   const [active, setActive] = useState(0)
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
   const stage = stages[active]
@@ -36,6 +36,7 @@ export function ProofWalkthrough({ paused }: { paused: boolean }) {
   }
 
   return <section className="protocol" id="protocol" aria-labelledby="protocol-title" data-paused={paused}>
+    <SignalBackground tone="paper" paused={paused} />
     <div className="wrap protocol-inner">
       <div className="protocol-heading">
         <p className="eyebrow">THE PROTOCOL</p>
@@ -57,7 +58,6 @@ export function ProofWalkthrough({ paused }: { paused: boolean }) {
         </div>
       </div>
       <div id="proof-panel" className="proof-panel" data-stage={stage.key} role="tabpanel" aria-labelledby={`proof-tab-${stage.key}`}>
-        <div className="proof-art" aria-hidden="true"><img src={mark} alt="" /></div>
         <div className="proof-details" key={stage.key}>
           <p className="eyebrow">{stage.category}</p>
           <h3>{stage.title}</h3>
@@ -65,6 +65,7 @@ export function ProofWalkthrough({ paused }: { paused: boolean }) {
           <a href={stage.href}>{stage.destination}</a>
         </div>
       </div>
+      <MotionControl paused={paused} onToggle={onToggleMotion} />
     </div>
   </section>
 }

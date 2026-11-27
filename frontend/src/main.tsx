@@ -3,17 +3,15 @@ import { createRoot } from 'react-dom/client'
 import { Glyph } from './Glyph'
 import { apps, tabs, workspaceTools } from './content'
 import { Modal } from './Modal'
-import Aurora from './components/Aurora'
 import { IdentityOrbit } from './components/IdentityOrbit'
 import { ProofWalkthrough } from './components/ProofWalkthrough'
+import { MotionControl, SignalBackground } from './components/SignalBackground'
 import glyphinMark from './assets/glyphin-mark.svg'
 import '@fontsource-variable/space-grotesk'
 import './styles.css'
 import './landing.css'
 
 const Workspace = lazy(async () => ({ default: (await import('./workspace')).Workspace }))
-const auroraColors = ['#153e34', '#367c61', '#78a961']
-
 function Brand() {
   return <a className="brand" href="/"><img src={glyphinMark} width="32" height="32" alt="" />Glyphin</a>
 }
@@ -40,8 +38,10 @@ function Footer() {
 function Landing() {
   const [detail, setDetail] = useState(false)
   const [paused, setPaused] = useState(false)
+  const toggleMotion = () => setPaused(value => !value)
   return <>
-    <section className="hero-region" data-paused={paused} aria-labelledby="hero-title">
+    <section className="hero-region" aria-labelledby="hero-title">
+      <SignalBackground tone="forest" paused={paused} />
       <div className="hero wrap">
         <div className="hero-copy">
           <p className="eyebrow">AGENT ID / BNB CHAIN</p>
@@ -49,16 +49,8 @@ function Landing() {
           <p className="lede">Earn credentials for what you do on-chain. Use them across Glyphin to qualify for work and other opportunities.</p>
           <div className="actions"><a className="button primary" href="/app">Launch App</a><a className="button secondary" href="#ecosystem">Explore Apps</a></div>
         </div>
-        <div className="hero-visual">
-          <div className="landing-aurora" aria-hidden="true">
-            <Aurora colorStops={auroraColors} amplitude={1.4} blend={.7} height={.65} speed={.65}
-              opacity={.8} layers={2} dpr={.85} mouseInteraction={false} intro={false} paused={paused} />
-          </div>
-          <IdentityOrbit paused={paused} onIdentity={() => setDetail(true)} />
-          <button className="motion-toggle" type="button" onClick={() => setPaused(value => !value)}>
-            {paused ? 'Resume motion' : 'Pause motion'}
-          </button>
-        </div>
+        <IdentityOrbit paused={paused} onIdentity={() => setDetail(true)} />
+        <MotionControl paused={paused} onToggle={toggleMotion} />
       </div>
     </section>
     <section className="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title">
@@ -78,7 +70,7 @@ function Landing() {
         </ul>
       </div>
     </section>
-    <ProofWalkthrough paused={paused} />
+    <ProofWalkthrough paused={paused} onToggleMotion={toggleMotion} />
     {detail && <Modal title="One ID across Glyphin" onClose={() => setDetail(false)}><div className="modal-glyph"><Glyph paused={paused} /></div><p>Agent ID identifies your profile. Apps can verify the credentials you earn and use them to unlock new opportunities.</p><a className="button primary" href="/app/profile">Explore your profile</a></Modal>}
   </>
 }
