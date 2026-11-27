@@ -1,0 +1,34 @@
+{
+  "name": "glyphin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "compile": "node scripts/compile.mjs",
+    "test": "node --test",
+    "chain": "ganache --chain.chainId 31337 --wallet.totalAccounts 12 --server.host 127.0.0.1",
+    "deploy:local": "node scripts/deploy.mjs",
+    "mcp": "tsx services/mcp.ts",
+    "indexer": "tsx services/indexer.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.25.1",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "viem": "2.43.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "@types/react": "19.1.10",
+    "@types/react-dom": "19.1.7",
+    "ganache": "7.9.2",
+    "solc": "0.8.30",
+    "tsx": "4.20.6",
+    "typescript": "5.9.2",
+    "vite": "6.4.1"
+  },
+  "engines": { "node": ">=22" }
+}
