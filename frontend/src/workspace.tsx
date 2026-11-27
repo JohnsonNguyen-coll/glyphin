@@ -1,38 +1,37 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { formatEther, getAddress, isAddress, numberToHex, type Address, type Hex } from 'viem'
 import { agentIDBalance, createGlyphin, deployment, type Glyphin } from '../../backend/sdk/index.js'
-import { actions, parseAction, privileged } from './actions'
-import { apps } from './content'
+import { actions, parseAction, privileged, type Action } from './actions'
 import { Modal } from './Modal'
 import { loadRecords, type RecordView } from './records'
+import { ActionForm, RecordList, WalletLabel, screens, type ActionSelection } from './workspace-ui'
 
 type Provider = {
   request(args: { method: string; params?: unknown[] }): Promise<unknown>
   on?(event: string, handler: (data: unknown) => void): void
   removeListener?(event: string, handler: (data: unknown) => void): void
 }
-type Preview = ReturnType<Glyphin['prepare']> & { title: string; args: readonly unknown[]; payout?: string }
+type Preview = ReturnType<Glyphin['prepare']> & {
+  title: string; subject?: string; args: readonly unknown[]; payout?: string; fields: [string, string][]
+}
 const copy = <T,>(value: unknown) => value as T
 const error = (value: unknown) => value instanceof Error ? (copy<{ shortMessage?: string }>(value).shortMessage ?? value.message) : String(value)
 const provider = () => copy<{ ethereum?: Provider }>(window).ethereum
 
-const descriptions: Record<string, string> = {
-  profile: 'Register a profile using the wallet that holds your Agent ID. Check credentials before carrying them into another app.',
-  trust: 'Review staked endorsements and the points they contribute as they age.',
-  policy: 'Set recipient-specific limits with an expiry. Those limits apply to transfers through Policy Vault.',
-  activity: 'Review confirmed events from Glyphin contracts.',
-}
-for (const app of apps) descriptions[app.key] = app.description
-
 export function Workspace({ tab }: { tab: string }) {
   const [api, setApi] = useState<Glyphin>()
-  const [configState, setConfigState] = useState('Checking deployment configuration…')
+  const [configState, setConfigState] = useState('')
+  const [checking, setChecking] = useState(true)
   const [account, setAccount] = useState<Address>()
   const [injected, setInjected] = useState(false)
   const [addressInput, setAddressInput] = useState('')
   const [records, setRecords] = useState<RecordView[]>([])
   const [recordState, setRecordState] = useState('')
-  const [actionIndex, setAction] = useState(0)
+  const [selection, setSelection] = useState<ActionSelection>()
+  const [walletOpen, setWalletOpen] = useState(false)
+  const [pending, setPending] = useState<ActionSelection>()
+  const [more, setMore] = useState(false)
+  const [query, setQuery] = useState('')
   const [preview, setPreview] = useState<Preview>()
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
@@ -40,15 +39,23 @@ export function Workspace({ tab }: { tab: string }) {
   const [hash, setHash] = useState<Hex>()
   const [revision, setRevision] = useState(0)
   const [operator, setOperator] = useState(false)
+  const walletVersion = useRef(0)
   const selected = window.location.pathname.split('/')[3] ?? ''
+  const pageParam = Number(new URLSearchParams(window.location.search).get('page'))
+  const page = Number.isSafeInteger(pageParam) && pageParam > 0 ? pageParam : 1
   const title = tab[0].toUpperCase() + tab.slice(1)
+  const screen = screens[tab]
   const role = privileged[tab]
   const availableActions = [...(actions[tab] ?? []), ...(operator && role ? role.actions : [])]
-  const action = availableActions[actionIndex] ?? availableActions[0]
+  const quickActions = [screen.primary, ...(screen.secondary ?? [])]
+    .flatMap(method => availableActions.filter(action => action.method === method))
+  const advancedActions = tab === 'trust' ? availableActions.filter(action => ['release', 'enforceSlash', 'decide'].includes(action.method)) : []
+  const walletNeeded = ['profile', 'trust', 'policy'].includes(tab) && !account
+  const filtered = records.filter(row => `${row.title} ${row.detail} ${row.status ?? ''} ${row.group ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const walletTitle = tab === 'profile' ? 'Find your Agent ID' : 'Connect wallet'
 
   useEffect(() => {
     setOperator(false)
-    setAction(0)
     if (!api || !account || !role) return
     let active = true
     api.read(role.module, role.role).then(owner => {
@@ -82,18 +89,18 @@ export function Workspace({ tab }: { tab: string }) {
       try {
         const response = await fetch(endpoint, { signal: controller.signal, cache: 'no-store' })
         if (!response.ok || !response.headers.get('content-type')?.includes('json')) {
-          setConfigState('No deployment configured. Set VITE_DEPLOYMENT_URL or configure a local BNB Chain fork.')
+          setConfigState('No Glyphin deployment configured.')
           return
         }
         const glyphin = createGlyphin(deployment(await response.json()))
         await glyphin.verify()
         if (!controller.signal.aborted) {
           setApi(glyphin)
-          setConfigState(glyphin.config.local ? 'BNB Chain local fork · no mainnet transactions' : 'BNB Smart Chain · chain 56')
+          setConfigState(glyphin.config.local ? 'Local BNB Chain fork' : 'BNB Smart Chain')
         }
       } catch (problem) {
-        if (!controller.signal.aborted) setConfigState(`Deployment check failed: ${error(problem)}`)
-      }
+        if (!controller.signal.aborted) setConfigState(`Cannot reach Glyphin: ${error(problem)}`)
+      } finally { if (!controller.signal.aborted) setChecking(false) }
     }
     void check()
     return () => controller.abort()
@@ -106,9 +113,11 @@ export function Workspace({ tab }: { tab: string }) {
       const addresses = copy<string[]>(data)
       const first = addresses[0]
       setAccount(first && isAddress(first) ? getAddress(first) : undefined)
+      walletVersion.current++
       setPreview(undefined)
+      setSelection(undefined)
     }
-    const chainChanged = () => setPreview(undefined)
+    const chainChanged = () => { walletVersion.current++; setPreview(undefined) }
     wallet.on?.('accountsChanged', changed)
     wallet.on?.('chainChanged', chainChanged)
     return () => {
@@ -118,47 +127,74 @@ export function Workspace({ tab }: { tab: string }) {
   }, [injected])
 
   useEffect(() => {
-    if (!api && tab !== 'profile') return
-    if (['profile', 'trust'].includes(tab) && !account) {
+    if (checking || !api && tab !== 'profile') return
+    if (walletNeeded) {
       setRecords([])
-      setRecordState('Connect your wallet or enter your own Agentic Wallet address.')
+      setRecordState('')
       return
     }
     const controller = new AbortController()
-    setRecordState(api ? 'Reading deployment…' : 'Reading Agent ID on BNB Chain…')
+    setRecordState('Loading from BNB Chain…')
     setRecords([])
-    const result = api ? loadRecords(api, tab, account, selected, controller.signal) :
-      agentIDBalance(account!).then(balance => [{
-        title: 'Agent ID · BNB Smart Chain',
-        detail: balance > 0n ? 'Verified on-chain for this address' : 'This address does not hold Agent ID',
-      }])
+    const result = api ? loadRecords(api, tab, account, selected, controller.signal, page) :
+      agentIDBalance(account!).then(balance => ({ more: false, rows: [{
+        title: 'Agent ID', status: balance > 0n ? 'Verified' : 'Missing',
+        detail: balance > 0n ? 'Verified on BNB Smart Chain.' : 'This wallet does not hold Agent ID.',
+      }] }))
     result
-      .then(rows => {
+      .then(({ rows, more }) => {
         if (controller.signal.aborted) return
         setRecords(rows)
-        setRecordState(rows.length ? '' : 'No records yet.')
+        setMore(!!more)
+        setRecordState('')
       })
       .catch(problem => {
         if (!controller.signal.aborted) setRecordState(`Could not load records: ${error(problem)}`)
       })
     return () => controller.abort()
-  }, [api, account, selected, tab, revision])
+  }, [api, account, selected, tab, revision, page, walletNeeded, checking])
 
   function notice(message: string, failed = false) {
     setStatus(message)
     setFailure(failed)
   }
 
+  function openWallet() {
+    notice('')
+    setWalletOpen(true)
+  }
+
+  function choose(selection: ActionSelection) {
+    if (!api) return
+    notice('')
+    if (account) setSelection(selection)
+    else {
+      setPending(selection)
+      setWalletOpen(true)
+    }
+  }
+
+  function closeWallet() {
+    setWalletOpen(false)
+    setPending(undefined)
+    notice('')
+  }
+
+  function walletReady() {
+    if (pending) setSelection(pending)
+    closeWallet()
+  }
+
   async function connect() {
     try {
       const wallet = provider()
-      if (!wallet) throw new Error('No browser wallet found. You can prepare a request for Agentic Wallet using your own address.')
+      if (!wallet) throw new Error('No browser wallet found. You can continue with your Binance Agentic Wallet address below.')
       const [first] = copy<string[]>(await wallet.request({ method: 'eth_requestAccounts' }))
       if (!first || !isAddress(first)) throw new Error('Wallet did not return an account')
       setAccount(getAddress(first))
       setInjected(true)
       try { sessionStorage.setItem('glyphin-wallet', 'injected') } catch { /* Optional UI preference. */ }
-      notice('')
+      walletReady()
     } catch (problem) { notice(error(problem), true) }
   }
 
@@ -168,17 +204,20 @@ export function Workspace({ tab }: { tab: string }) {
     setAccount(getAddress(addressInput.trim()))
     setInjected(false)
     try { sessionStorage.setItem('glyphin-wallet', addressInput.trim()) } catch { /* Optional UI preference. */ }
-    notice('')
+    walletReady()
   }
 
   async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!api || !account || !action || busy) return
+    if (!api || !account || !selection || busy) return
+    const { action, subject } = selection
+    const walletAtStart = walletVersion.current
+    const form = new FormData(event.currentTarget)
     setBusy(true)
     setHash(undefined)
-    notice('Simulating transaction…')
+    notice('Checking transaction…')
     try {
-      const { args, value } = parseAction(action, new FormData(event.currentTarget))
+      const { args, value } = parseAction(action, form)
       const call = api.prepare(action.module, action.method, args, account, value)
       await api.client.call({ account, to: call.to, data: call.data, value })
       let payout: string | undefined
@@ -199,8 +238,21 @@ export function Workspace({ tab }: { tab: string }) {
         const amount = await api.read('Rounds', 'sponsorRefunds', args) as bigint
         payout = `${formatEther(amount)} BNB to ${account}`
       }
-      setPreview({ ...call, title: action.title, args, payout })
-      notice('Simulation succeeded. Review the transaction.')
+      if (walletAtStart !== walletVersion.current) {
+        notice('Wallet changed. Review the transaction again.', true)
+        return
+      }
+      const fields = action.fields.flatMap((field, index) => {
+        const input = String(form.get(String(index)) ?? '')
+        if (['id', 'proof', 'integer'].includes(field.type)) return []
+        if (field.type === 'date') return [[field.label, new Date(input).toLocaleString()] as [string, string]]
+        if (field.type === 'choice') return [[field.label, action.method === 'vote' ? input === 'yes' ? 'Seller' : 'Buyer' : input === 'yes' ? 'Yes' : 'No'] as [string, string]]
+        if (field.type === 'amount' && action.payable) return []
+        return [[field.label, field.type === 'percent' ? `${input}%` : field.type === 'amount' ? `${input} BNB` : input] as [string, string]]
+      })
+      setSelection(undefined)
+      setPreview({ ...call, title: action.title, subject, args, payout, fields })
+      notice('')
     } catch (problem) { notice(error(problem), true) }
     finally { setBusy(false) }
   }
@@ -232,63 +284,109 @@ export function Workspace({ tab }: { tab: string }) {
     finally { setBusy(false) }
   }
 
-  return <section aria-labelledby="workspace-title">
-    <div className="workspace-heading"><h1 id="workspace-title">{title}</h1><p>{descriptions[tab]}</p></div>
-    <div className="workspace-controls">
-      <div className="toolbar network-toolbar">
-        <p className="notice" role="status">{configState}</p>
-        {(api || tab === 'profile') && <div className="actions">
-          <button className="button secondary" onClick={connect}>{injected && account ? 'Change wallet' : 'Connect browser wallet'}</button>
-          <button className="button secondary" onClick={() => setRevision(value => value + 1)}>Refresh data</button>
+  const openAction = (action: Action) => choose({ method: action.method, action })
+  const closeAction = () => { if (!busy) { setSelection(undefined); notice('') } }
+  return <section className="workspace-page" aria-labelledby="workspace-title" data-screen={tab}>
+    <div className="workspace-hero">
+      <div className="workspace-hero-copy">
+        {selected && <a className="workspace-back" href={`/app/${tab}`}>All {screen.list.toLowerCase()}</a>}
+        <h1 id="workspace-title">{title}</h1>
+        <p>{screen.subtitle}</p>
+        {api && quickActions.length > 0 && <div className="workspace-hero-actions">
+          {quickActions.map((action, index) => <button key={action.method} className={`workspace-button ${index ? 'outline' : 'solid'}`} onClick={() => openAction(action)}>{action.title}</button>)}
         </div>}
       </div>
-      {(api || tab === 'profile') && <form className="toolbar wallet-toolbar" onSubmit={useAddress}>
-        <label htmlFor="wallet-address">Your Agentic Wallet address</label>
-        <input id="wallet-address" className="wallet-address" value={addressInput} onChange={event => setAddressInput(event.target.value)} placeholder="0x…" required />
-        <button className="button secondary">Use address</button>
-      </form>}
-      {account && <p className="mono">{account}</p>}
+      <div className="workspace-session">
+        <span className="network-label" data-ready={!!api} role="status">{checking ? 'Checking network' : api ? configState : 'Network unavailable'}</span>
+        {(api || tab === 'profile') && <button className="workspace-button wallet-control" onClick={openWallet}>
+          {account ? <WalletLabel account={account} injected={injected} /> : walletTitle}
+        </button>}
+      </div>
     </div>
-    {status && <p className={`notice workspace-status ${failure ? 'error' : ''}`} role={failure ? 'alert' : 'status'}>{status} {hash && api && (api.config.local ? <code>{hash}</code> : <a className="inline-link" href={`https://bscscan.com/tx/${hash}`}>View on BscScan</a>)}</p>}
-    <div className="workspace-grid">
-      <section className="panel"><h2>{tab === 'activity' ? 'Confirmed events' : 'On-chain records'}</h2>
-        {selected && <a className="inline-link" href={`/app/${tab}`}>Back to {title}</a>}
-        <p role="status">{api || tab === 'profile' ? recordState : 'Connect a verified deployment to see records.'}</p>
-        <div className="record-list">{records.map((record, index) => <article key={`${record.title}-${index}`} className="record">
-          <h3>{record.title}</h3><p>{record.detail}</p>{record.url && <a href={record.url}>{record.link}</a>}
-        </article>)}</div>
-      </section>
-      {action && <section className="panel"><h2>Actions</h2>
-        {api && account ? <>
-          <div className="form"><label>Choose an action<select value={actionIndex} onChange={event => setAction(Number(event.target.value))}>
-            {availableActions.map((item, index) => <option key={item.method} value={index}>{item.title}</option>)}
-          </select></label></div>
-          <form className="form" key={action.method} onSubmit={prepare}>
-            {action.fields.map((field, index) => <label key={index}>{field.label}
-              {field.type === 'choice' ? <select name={String(index)} defaultValue="yes"><option value="yes">Yes</option><option value="no">No</option></select> :
-                <input name={String(index)} type={field.type === 'date' ? 'datetime-local' : 'text'} defaultValue={field.type === 'id' && index === 0 ? selected : undefined} inputMode={['amount', 'percent'].includes(field.type) ? 'decimal' : undefined} required />}
-            </label>)}
-            {action.stake && <p>Stake 0.001 BNB.</p>}
-            <button className="button primary" disabled={busy}>Preview transaction</button>
+
+    {!api && !checking && <div className="workspace-alert" role="status">
+      <p>{configState}</p>
+      <button className="text-button" onClick={() => window.location.reload()}>Retry</button>
+    </div>}
+    {status && !selection && !walletOpen && !preview && <div className={`notice workspace-status ${failure ? 'error' : ''}`} role={failure ? 'alert' : 'status'}>
+      {status} {hash && api && (api.config.local ? <details><summary>Transaction hash</summary><code>{hash}</code></details> :
+        <a className="inline-link" href={`https://bscscan.com/tx/${hash}`}>View on BscScan</a>)}
+    </div>}
+
+    <section className="workspace-content" aria-labelledby="workspace-list-title">
+      <div className="workspace-list-head">
+        <h2 id="workspace-list-title">{selected ? screen.list === 'Funding rounds' ? 'Round and projects' : 'Overview' : screen.list}</h2>
+        <div className="workspace-list-tools">
+          {records.length > 3 && <input type="search" aria-label={`Search ${screen.list.toLowerCase()} on this page`} value={query} onChange={event => setQuery(event.target.value)} placeholder="Search this page" />}
+          {(api || account) && <button className="text-button" onClick={() => setRevision(value => value + 1)}>Refresh</button>}
+        </div>
+      </div>
+      {recordState ? <div className="workspace-empty" role="status"><p>{recordState}</p></div> :
+        filtered.length > 0 ? <RecordList records={filtered} actions={availableActions} onAction={choose} tab={tab} /> :
+        (api || tab === 'profile') && <div className="workspace-empty">
+          <p>{walletNeeded ? tab === 'policy' ? 'Connect your wallet to see your recipient limits.' : screen.empty :
+            records.length ? 'No matches on this page.' : selected ? 'This item could not be found.' : screen.empty}</p>
+          {walletNeeded && <button className="workspace-button subtle" onClick={openWallet}>{walletTitle}</button>}
+        </div>}
+      {!selected && (page > 1 || more) && <nav className="workspace-pagination" aria-label="Record pages">
+        {page > 1 && <a className="workspace-button subtle" href={`/app/${tab}?page=${page - 1}`}>Newer</a>}
+        {more && <a className="workspace-button subtle" href={`/app/${tab}?page=${page + 1}`}>Older</a>}
+      </nav>}
+      {advancedActions.length > 0 && api && account && <details className="workspace-advanced">
+        <summary>Manage a vouch by wallet address</summary>
+        <div className="record-actions">{advancedActions.map(action =>
+          <button className="workspace-button subtle" key={action.method} onClick={() => openAction(action)}>{action.title}</button>)}</div>
+      </details>}
+    </section>
+
+    {walletOpen && <Modal title={account ? 'Your wallet' : walletTitle} onClose={closeWallet}>
+      <div className="workspace-wallet-dialog">
+        {pending && <p>Choose a wallet to continue with {pending.action.title.toLowerCase()}.</p>}
+        {account ? <p className="mono">{account}</p> : <p>Use the wallet address that holds your Agent ID on BNB Chain.</p>}
+        <details className="workspace-advanced" open={tab === 'profile' || !provider()}>
+          <summary>Binance Agentic Wallet</summary>
+          <form className="form workspace-form" onSubmit={useAddress}>
+            <label>BNB Chain wallet address<input value={addressInput} onChange={event => setAddressInput(event.target.value)} placeholder="0x…" required /></label>
+            <p className="field-help">Copy your BNB Chain address from Agentic Wallet to check your Agent ID and prepare requests.</p>
+            <button className="workspace-button solid">{tab === 'profile' ? 'Check Agent ID' : 'Use this address'}</button>
           </form>
-        </> : <p>Connect a verified deployment and your wallet to prepare a transaction.</p>}
-      </section>}
-    </div>
-    {preview && api && <Modal title={preview.title} onClose={() => setPreview(undefined)}>
-      <dl className="details">
-        <dt>Network</dt><dd>{api.chain.name} ({preview.chainId})</dd>
-        <dt>Sender</dt><dd>{preview.from}</dd>
-        <dt>Contract</dt><dd>{preview.to}</dd>
-        <dt>Native value</dt><dd>{formatEther(preview.value)} BNB</dd>
-        {preview.payout && <><dt>Resulting payout</dt><dd>{preview.payout}</dd></>}
-        <dt>Arguments</dt><dd>{preview.args.map(value => String(value)).join(', ') || 'None'}</dd>
-        <dt>Calldata</dt><dd className="mono">{preview.data}</dd>
-      </dl>
-      {injected ? <button className="button primary" onClick={sign}>Review in browser wallet</button> : <p>
-        {api.config.local ? 'Use a browser wallet connected to your local fork to sign this request.' :
-          <>Use the reviewed sender and calldata with <a className="inline-link" href="https://web3.binance.com/en/dev-docs/products/agentic-wallet/use-cases/developer-mode">Agentic Wallet Developer Mode</a>, then confirm in Binance App.</>}
-      </p>}
-      {!injected && !api.config.local && <pre aria-label="Agentic Wallet preview command">{`baw contract-call preview --binanceChainId 56 --from ${preview.from} --to ${preview.to} --value ${preview.value} --inputData ${preview.data} --json`}</pre>}
+        </details>
+        <button className="workspace-button subtle" onClick={connect}>{injected && account ? 'Choose browser account' : 'Connect browser wallet'}</button>
+        {status && <p className="notice error" role="alert">{status}</p>}
+      </div>
+    </Modal>}
+    {selection && !walletOpen && <Modal key={selection.action.method} title={selection.action.title} onClose={closeAction}>
+      <div className="workspace-wallet-dialog">
+        <ActionForm selection={selection} busy={busy} onSubmit={prepare} />
+        {failure && status && <p className="notice error" role="alert">{status}</p>}
+      </div>
+    </Modal>}
+    {preview && api && <Modal title="Review transaction" onClose={() => setPreview(undefined)}>
+      <div className="workspace-wallet-dialog">
+        <div className="transaction-summary"><strong>{preview.title}</strong>{preview.subject && <p>{preview.subject}</p>}</div>
+        <dl className="details transaction-details">
+          <dt>Network</dt><dd>{configState}</dd>
+          <dt>Amount sent</dt><dd>{formatEther(preview.value)} BNB</dd>
+          {preview.fields.map(([label, value]) => <Fragment key={label}><dt>{label}</dt><dd>{value}</dd></Fragment>)}
+          {preview.payout && <><dt>Resulting payout</dt><dd>{preview.payout}</dd></>}
+        </dl>
+        <details className="workspace-advanced">
+          <summary>Transaction details</summary>
+          <dl className="details">
+            <dt>Sender</dt><dd>{preview.from}</dd>
+            <dt>Contract</dt><dd>{preview.to}</dd>
+            <dt>Arguments</dt><dd>{preview.args.map(value => String(value)).join(', ') || 'None'}</dd>
+            <dt>Calldata</dt><dd className="mono">{preview.data}</dd>
+          </dl>
+        </details>
+        {injected ? <button className="workspace-button solid" onClick={sign}>Continue to wallet</button> : <p>
+          {api.config.local ? 'Connect a browser wallet to your local fork to sign this request.' :
+            <>Use the reviewed call with <a className="inline-link" href="https://web3.binance.com/en/dev-docs/products/agentic-wallet/use-cases/developer-mode">Agentic Wallet Developer Mode</a> and confirm in Binance App.</>}
+        </p>}
+        {!injected && !api.config.local && <details className="workspace-advanced"><summary>Agentic Wallet command</summary>
+          <pre>{`baw contract-call preview --binanceChainId 56 --from ${preview.from} --to ${preview.to} --value ${preview.value} --inputData ${preview.data} --json`}</pre>
+        </details>}
+      </div>
     </Modal>}
   </section>
 }

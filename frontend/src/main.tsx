@@ -10,6 +10,7 @@ import glyphinMark from './assets/glyphin-mark.svg'
 import '@fontsource-variable/space-grotesk'
 import './styles.css'
 import './landing.css'
+import './workspace.css'
 
 const Workspace = lazy(async () => ({ default: (await import('./workspace')).Workspace }))
 function Brand() {
@@ -97,15 +98,22 @@ function Site() {
       <Brand />
       <nav aria-label="Main navigation">
         {route === '/' && <><a className="landing-nav" href="#ecosystem">Ecosystem</a><a className="landing-nav" href="#protocol">Protocol</a></>}
-        <a href="/docs" aria-current={route === '/docs' ? 'page' : undefined}>Docs</a>
+        <a href="/docs" aria-current={route === '/docs' ? 'page' : undefined}>{inApp ? 'Help & docs' : 'Docs'}</a>
       </nav>
       {!inApp && <a className="button primary header-launch" href="/app">Launch App</a>}
     </div></header>
-    <main id="main">{inApp ? <div className="wrap workspace">
-      <nav className="tabs" aria-label="Glyphin apps">{tabs.map(item => <a key={item.key} href={`/app/${item.key}`} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>)}</nav>
+    <main id="main" className={inApp ? 'workspace-main' : undefined}>{inApp ? <div className="wrap workspace">
+      <aside className="workspace-sidebar">
+        <nav aria-label="Workspace tools">
+          {workspaceTools.map(item => <a key={item.key} href={`/app/${item.key}`} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>)}
+        </nav>
+        <nav aria-label="Glyphin apps">
+          {apps.map(item => <a key={item.key} href={`/app/${item.key}`} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>)}
+        </nav>
+      </aside>
       {active ? <Suspense fallback={<p role="status">Loading workspace…</p>}><Workspace tab={active.key} /></Suspense> : <section className="panel"><h1>Page unavailable</h1><a href="/app">Open workspace</a></section>}
     </div> : route === '/docs' ? <Docs /> : route === '/' ? <Landing /> : <section className="wrap docs"><h1>Page unavailable</h1><a href="/">Return to Glyphin</a></section>}</main>
-    <Footer />
+    {!inApp && <Footer />}
   </>
 }
 

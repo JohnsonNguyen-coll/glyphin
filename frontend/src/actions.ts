@@ -1,14 +1,14 @@
-import { getAddress, isAddress, isHex, parseEther, type Address } from 'viem'
+import { getAddress, isAddress, isHex, keccak256, parseEther, stringToHex, type Address } from 'viem'
 import type { Module } from '../../backend/sdk/index.js'
 
 type Field = { label: string; type: 'id' | 'integer' | 'date' | 'text' | 'address' | 'proof' | 'percent' | 'amount' | 'choice' }
-type Action = { title: string; module: Module; method: string; fields: Field[]; payable?: boolean; stake?: boolean }
+export type Action = { title: string; module: Module; method: string; fields: Field[]; payable?: boolean; stake?: boolean }
 const id: Field = { label: 'Record ID', type: 'id' }
 const project: Field = { label: 'Project ID', type: 'id' }
-const proof: Field = { label: 'Evidence hash (bytes32)', type: 'proof' }
-const uri: Field = { label: 'Public metadata URI', type: 'text' }
-const brief: Field = { label: 'Public brief', type: 'text' }
-const date: Field = { label: 'Deadline (local time)', type: 'date' }
+const proof: Field = { label: 'Evidence', type: 'proof' }
+const uri: Field = { label: 'Public profile link', type: 'text' }
+const brief: Field = { label: 'Description', type: 'text' }
+const date: Field = { label: 'Deadline', type: 'date' }
 const address: Field = { label: 'Recipient address', type: 'address' }
 const amount: Field = { label: 'Amount in BNB', type: 'amount' }
 const yesNo = (label: string): Field => ({ label, type: 'choice' })
@@ -24,9 +24,9 @@ export const actions: Record<string, Action[]> = {
     { title: 'Claim Top Forecaster', module: 'League', method: 'claim', fields: [id] },
   ],
   market: [
-    { title: 'Fund a work brief', module: 'Market', method: 'list', fields: [brief, yesNo('Require Top Forecaster'), amount], payable: true },
-    { title: 'List a service', module: 'Market', method: 'offer', fields: [brief, amount, yesNo('Single API or skill invocation per purchase')] },
-    { title: 'Purchase a service', module: 'Market', method: 'purchase', fields: [id, { ...proof, label: 'Service request hash (bytes32)' }, amount], payable: true },
+    { title: 'Post a brief', module: 'Market', method: 'list', fields: [brief, yesNo('Require Top Forecaster?'), { ...amount, label: 'Budget (BNB)' }], payable: true },
+    { title: 'List a service', module: 'Market', method: 'offer', fields: [brief, { ...amount, label: 'Price (BNB)' }, yesNo('Limit each purchase to one invocation?')] },
+    { title: 'Purchase service', module: 'Market', method: 'purchase', fields: [id, { ...proof, label: 'Service request' }, amount], payable: true },
     { title: 'Close a service listing', module: 'Market', method: 'closeOffer', fields: [id] },
     { title: 'Accept work', module: 'Market', method: 'accept', fields: [id] },
     { title: 'Deliver work', module: 'Market', method: 'deliver', fields: [id, proof] },
@@ -38,8 +38,8 @@ export const actions: Record<string, Action[]> = {
     { title: 'Withdraw escrow credit', module: 'Market', method: 'withdraw', fields: [] },
   ],
   court: [
-    { title: 'Add evidence reference', module: 'Court', method: 'evidence', fields: [id, proof] },
-    { title: 'Cast juror vote', module: 'Court', method: 'vote', fields: [id, yesNo('Rule in favor of the seller')] },
+    { title: 'Add evidence', module: 'Court', method: 'evidence', fields: [id, proof] },
+    { title: 'Cast vote', module: 'Court', method: 'vote', fields: [id, yesNo('Who should receive the escrow?')] },
     { title: 'Finalize verdict', module: 'Court', method: 'finalize', fields: [id] },
   ],
   rounds: [
@@ -58,7 +58,7 @@ export const actions: Record<string, Action[]> = {
     { title: 'Withdraw stake credit', module: 'TrustGraph', method: 'withdraw', fields: [] },
   ],
   policy: [
-    { title: 'Set recipient policy', module: 'PolicyVault', method: 'setPolicy', fields: [address, amount, date] },
+    { title: 'Set recipient limit', module: 'PolicyVault', method: 'setPolicy', fields: [address, { ...amount, label: 'Spending limit (BNB)' }, { ...date, label: 'Expires on' }] },
     { title: 'Transfer under policy', module: 'PolicyVault', method: 'transferTo', fields: [address, amount], payable: true },
   ],
 }
@@ -77,7 +77,7 @@ export const privileged: Record<string, { module: Module; role: string; actions:
   ] },
   trust: { module: 'TrustGraph', role: 'adjudicator', actions: [
     { title: 'Publish abuse verdict', module: 'TrustGraph', method: 'decide', fields: [
-      { ...address, label: 'Endorser address' }, address, yesNo('Slash the stake'), { ...proof, label: 'Decision hash (bytes32)' },
+      { ...address, label: 'Endorser address' }, address, yesNo('Slash the stake?'), { ...proof, label: 'Decision evidence' },
     ] },
   ] },
 }
@@ -96,7 +96,9 @@ function parse(field: Field, value: string) {
       if (!isAddress(text) || BigInt(text) === 0n) throw new Error(`Invalid ${field.label.toLowerCase()}`)
       return getAddress(text) as Address
     case 'proof':
-      if (!isHex(text) || text.length !== 66 || BigInt(text) === 0n) throw new Error('Enter a nonzero 32-byte hex hash')
+      if (!text) throw new Error('Add a reference or choose a file')
+      if (!text.startsWith('0x')) return keccak256(stringToHex(text))
+      if (!isHex(text, { strict: true }) || text.length !== 66 || BigInt(text) === 0n) throw new Error('Enter a valid 32-byte hash or a text reference')
       return text
     case 'amount':
       if (!/^\d{1,24}(\.\d{1,18})?$/.test(text)) throw new Error('Use a nonnegative amount with up to 18 decimal places')
@@ -112,7 +114,7 @@ function parse(field: Field, value: string) {
     case 'choice': return text === 'yes'
     default:
       if (!text || new TextEncoder().encode(text).length > 256) throw new Error('Use 1–256 bytes of public text')
-      if (field === uri && !/^(https:\/\/|ipfs:\/\/)/i.test(text)) throw new Error('Use an HTTPS or IPFS metadata URI')
+      if (field === uri && !/^(https:\/\/|ipfs:\/\/)/i.test(text)) throw new Error('Use a link beginning with https:// or ipfs://')
       return text
   }
 }

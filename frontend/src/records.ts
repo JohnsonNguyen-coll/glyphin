@@ -1,126 +1,240 @@
-import { formatEther, type Address } from 'viem'
+import { formatEther, isAddress, zeroHash, type Address } from 'viem'
 import { COMPLETED_WORK, TOP_FORECASTER, type Glyphin } from '../../backend/sdk/index.js'
 
-export type RecordView = { title: string; detail: string; link?: string; url?: string }
-const stamp = (seconds: bigint) => new Date(Number(seconds) * 1000).toLocaleString()
-const copy = <T,>(value: unknown) => value as T
+export type RecordAction = { method: string; values?: Record<number, string> }
+export type RecordView = {
+  title: string; detail: string; status?: string; group?: string; url?: string; link?: string
+  advanced?: string; actions?: RecordAction[]
+}
 
-type EventRow = { event: string; hash: string; block: string; module: string; args?: Record<string, string> }
-async function activity(api: Glyphin, module?: string, limit = 30, signal?: AbortSignal) {
+const stamp = (seconds: bigint) => new Date(Number(seconds) * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const copy = <T,>(value: unknown) => value as T
+export const shortAddress = (address: string) => address.length === 42 ? `${address.slice(0, 6)}…${address.slice(-4)}` : address
+const same = (left?: string, right?: string) => !!left && !!right && left.toLowerCase() === right.toLowerCase()
+const targets = (id: bigint, methods: string[]): RecordAction[] => methods.map(method => ({ method, values: { 0: String(id) } }))
+
+export type EventRow = { event: string; hash: string; block: string; module: string; args?: Record<string, string> }
+async function activity(api: Glyphin, signal: AbortSignal, module?: string, limit = 30) {
   if (!api.config.indexer) return null
   const url = new URL('/events', api.config.indexer)
   url.searchParams.set('limit', String(limit))
   if (module) url.searchParams.set('module', module)
   const response = await fetch(url, { signal })
-  if (!response.ok) throw new Error('Indexer unavailable')
+  if (!response.ok) throw new Error('Activity is temporarily unavailable.')
   return copy<{ events: EventRow[] }>(await response.json()).events
 }
 
-export async function loadRecords(api: Glyphin, tab: string, account: Address | undefined, selectedId: string, signal: AbortSignal): Promise<RecordView[]> {
+const activityNames: Record<string, string> = {
+  Registered: 'Profile created', RoundOpened: 'Forecast opened', ForecastSubmitted: 'Forecast submitted',
+  RoundResolved: 'Forecast resolved', ListingChanged: 'Work brief updated', OfferChanged: 'Service updated',
+  OfferPurchased: 'Service purchased', OrderChanged: 'Order updated', CaseOpened: 'Dispute opened',
+  JurySelected: 'Juror selected', Verdict: 'Verdict finalized', FundingOpened: 'Funding round opened',
+  ProjectEntered: 'Project entered', Contributed: 'Contribution made', FundingFinalized: 'Funding finalized',
+  AllocationClaimed: 'Funding claimed', PolicyUpdated: 'Recipient limit updated', PolicyTransfer: 'Transfer completed',
+}
+
+export async function loadRecords(api: Glyphin, tab: string, account: Address | undefined, selectedId: string, signal: AbortSignal, page = 1): Promise<{ rows: RecordView[]; more?: boolean }> {
   const read = api.read
+  const now = ['league', 'market', 'court', 'rounds', 'trust', 'policy'].includes(tab)
+    ? (await api.client.getBlock()).timestamp : 0n
+  const offset = BigInt(page - 1) * 20n
   const ids = (count: bigint) => {
-    if (selectedId) return /^\d{1,18}$/.test(selectedId) && BigInt(selectedId) > 0n && BigInt(selectedId) <= count ? [BigInt(selectedId)] : []
-    return Array.from({ length: Number(count > 20n ? 20n : count) }, (_, index) => count - BigInt(index))
+    if (selectedId) return /^[1-9]\d{0,17}$/.test(selectedId) && BigInt(selectedId) <= count ? [BigInt(selectedId)] : []
+    const remaining = count > offset ? count - offset : 0n
+    return Array.from({ length: Number(remaining > 20n ? 20n : remaining) }, (_, index) => remaining - BigInt(index))
   }
+  const hasMore = (count: bigint) => !selectedId && count > offset + 20n
+  const recent = (module: string) => activity(api, signal, module, 500).catch(() => null)
+
   if (tab === 'profile' && account) {
-    const [isAgent, profile, metadata, top, completed, admitted] = await Promise.all([
+    const [agent, profile, metadata, top, completed, admitted] = await Promise.all([
       api.isAgent(account), api.isProfile(account), read('PassportRegistry', 'metadata', [account]),
       api.hasCredential(account, TOP_FORECASTER, api.config.contracts.League),
       api.hasCredential(account, COMPLETED_WORK, api.config.contracts.Market),
       read('WorkAccess', 'admitted', [account]),
     ])
-    return [
-      { title: 'Wallet', detail: account },
-      { title: 'Agent ID', detail: isAgent ? 'Verified on-chain' : 'This wallet does not hold Agent ID' },
-      { title: 'Glyphin profile', detail: profile ? String(metadata) : 'No active profile' },
-      { title: 'Top Forecaster', detail: top ? 'Valid · issued by League' : 'No valid League credential' },
-      { title: 'Completed Work', detail: completed ? 'Valid · issued by Market' : 'No valid Market credential' },
-      { title: 'Partner workspace', detail: admitted ? 'Admission recorded' : completed ? 'Eligible to enter' : 'Requires valid Completed Work credential' },
-    ]
+    return { rows: [
+      { title: 'Agent ID', detail: agent ? 'Verified on BNB Chain.' : 'Connect the wallet that holds your Agent ID.', status: agent ? 'Verified' : 'Missing' },
+      { title: 'Glyphin profile', detail: profile ? String(metadata) : 'Create a profile to use Glyphin apps.', status: profile ? 'Active' : 'Setup needed',
+        actions: agent || profile ? [{ method: profile ? 'update' : 'register' }] : [] },
+      { title: 'Top Forecaster', detail: top ? 'Issued by League.' : 'Qualify in a League forecast.', status: top ? 'Earned' : undefined, link: 'Explore League', url: '/app/league' },
+      { title: 'Completed Work', detail: completed ? 'Issued by Market.' : 'Earn this credential on a paid order.', status: completed ? 'Earned' : undefined, link: 'Explore Market', url: '/app/market' },
+      { title: 'Partner workspace', detail: admitted ? 'Your admission is recorded.' : completed ? 'You qualify with Completed Work.' : 'Requires Completed Work.', actions: completed && !admitted ? [{ method: 'enter' }] : [] },
+    ] }
   }
+
   if (tab === 'league') {
-    const recordIds = ids(copy<bigint>(await read('League', 'count')))
-    const records = await Promise.all(recordIds.map(async id => {
+    const count = copy<bigint>(await read('League', 'count'))
+    const roundIds = ids(count)
+    const rows: RecordView[] = await Promise.all(roundIds.map(async id => {
       const [question, closes, settles, delay, feed, threshold, resolved, outcome] = copy<[string, bigint, bigint, bigint, Address, bigint, boolean, boolean]>(await read('League', 'rounds', [id]))
-      const submitted = account && await read('League', 'submitted', [id, account])
+      const submitted = !!account && !!await read('League', 'submitted', [id, account])
       const score = submitted && resolved ? Number(await read('League', 'loss', [id, account])) / 1e8 : null
+      const methods: string[] = []
+      if (!submitted && now < closes && !resolved) methods.push('forecast')
+      if (!resolved && now >= settles) methods.push('resolve')
+      if (score !== null && score <= .04) methods.push('claim')
       return {
-        title: question,
-        detail: `Closes ${stamp(closes)} · settles ${stamp(settles)} · feed ${feed} · threshold ${threshold} (feed units) · window ${delay}s${resolved ? ` · outcome ${outcome ? 'Yes' : 'No'}` : ''}${score !== null ? ` · your Brier loss ${score}` : ''}`,
-        link: `Round ${id}`, url: `/app/league/${id}`,
+        title: question, status: resolved ? 'Resolved' : now < closes ? submitted ? 'Forecast submitted' : 'Open' : 'Awaiting result',
+        detail: resolved ? `Outcome: ${outcome ? 'Yes' : 'No'}${score !== null ? ` · Your Brier loss: ${score}` : ''}` : `Closes ${stamp(closes)} · Settles ${stamp(settles)}`,
+        advanced: `Oracle ${feed} · Threshold ${threshold} in feed units · Window ${delay}s`,
+        url: selectedId ? undefined : `/app/league/${id}`, link: 'View round', actions: targets(id, methods),
       }
     }))
-    if (selectedId && records.length > 0) {
-      const [roundId] = recordIds
-      const scoreRows = (await activity(api, 'League', 500, signal))?.filter(e => e.event === 'ForecastSubmitted' && e.args?.id === String(roundId)) ?? []
-      const unique = [...new Set(scoreRows.map(e => e.args?.holder).filter((holder): holder is Address => Boolean(holder)))]
-      const [,,,,,, resolved] = copy<[string, bigint, bigint, bigint, Address, bigint, boolean]>(await read('League', 'rounds', [roundId]))
-      if (resolved && unique.length) {
-        const latest = await Promise.all(unique.map(async holder => ({ holder, score: Number(await read('League', 'loss', [roundId, holder])) / 1e8 })))
-        latest.sort((a, b) => a.score - b.score || a.holder.localeCompare(b.holder))
-        records.push(...latest.map(({ holder, score }, index) => ({
-          title: `Leaderboard · rank ${latest.findIndex(entry => entry.score === score) + 1}`,
-          detail: `${holder} · Brier loss ${score} · ${index + 1} of ${latest.length} indexed entries`,
-          link: `Round ${roundId}`, url: `/app/league/${roundId}`,
-        })))
-      }
+    if (selectedId && rows[0]?.status === 'Resolved') {
+      const [id] = roundIds
+      const events = await recent('League')
+      const holders = new Set(events?.filter(event => event.event === 'ForecastSubmitted' && event.args?.id === String(id))
+        .map(event => event.args?.holder).filter((holder): holder is Address => !!holder && isAddress(holder)))
+      const scores = await Promise.all([...holders].map(async holder => ({ holder, loss: Number(await read('League', 'loss', [id, holder])) / 1e8 })))
+      scores.sort((a, b) => a.loss - b.loss || a.holder.localeCompare(b.holder))
+      rows.push(...scores.map(({ holder, loss }) => ({
+        group: 'Leaderboard', title: `Rank ${scores.findIndex(score => score.loss === loss) + 1} · ${shortAddress(holder)}`, detail: `Brier loss ${loss}`, advanced: holder,
+      })))
     }
-    return records
+    return { rows, more: hasMore(count) }
   }
+
   if (tab === 'market' || tab === 'court') {
     const count = copy<bigint>(await read('Market', 'listingCount'))
+    const profile = tab === 'market' && account ? await api.isProfile(account) : false
     const records = await Promise.all(ids(count).map(async id => {
-      if (tab === 'court') {
-        const [buyer, seller, closes, buyerVotes, sellerVotes, final, share, proof] = copy<[Address, Address, bigint, number, number, boolean, number, string]>(await read('Court', 'cases', [id]))
-        if (!closes) return null
-        return { title: `Dispute ${id}`, detail: `Buyer ${buyer} · seller ${seller} · ${final ? `finalized with ${share / 100}% to seller` : `voting closes ${stamp(closes)}`} · votes ${buyerVotes}–${sellerVotes} · hash ${proof}`, link: 'Open dispute', url: `/app/court/${id}` }
-      }
       const [buyer, brief, price, gated, active] = copy<[Address, string, bigint, boolean, boolean]>(await read('Market', 'listings', [id]))
-      const [, seller,, deadline, state] = copy<[Address, Address, bigint, bigint, number]>(await read('Market', 'orders', [id]))
-      return { title: brief, detail: `${formatEther(price)} BNB · ${active ? 'Open' : ['Cancelled', 'Accepted', 'Delivered', 'Disputed', 'Paid', 'Refunded', 'Split'][state]} · ${gated ? 'League credential required' : 'Open to registered profiles'} · client ${buyer}${deadline ? ` · seller ${seller} · deadline ${stamp(deadline)}` : ''}`, link: `Brief ${id}`, url: `/app/market/${id}` }
+      if (tab === 'court') {
+        const [, seller, closes, buyerVotes, sellerVotes, final, share, proof] = copy<[Address, Address, bigint, number, number, boolean, number, string]>(await read('Court', 'cases', [id]))
+        if (!closes) return null
+        const methods: string[] = []
+        if (!final && now < closes) {
+          if (same(account, buyer) || same(account, seller)) methods.push('evidence')
+          if (account && await read('Court', 'selected', [id, account]) && !await read('Court', 'voted', [id, account])) methods.push('vote')
+        }
+        if (!final && now >= closes) methods.push('finalize')
+        return { title: brief || 'Work dispute', status: final ? 'Finalized' : now < closes ? 'Voting open' : 'Ready for verdict',
+          detail: final ? `${share / 100}% awarded to the seller` : `Voting closes ${stamp(closes)} · ${buyerVotes} buyer / ${sellerVotes} seller votes`,
+          advanced: `Buyer ${buyer} · Seller ${seller} · Evidence ${proof}`,
+          link: 'View dispute', url: selectedId ? undefined : `/app/court/${id}`, actions: targets(id, methods) }
+      }
+      const [, seller,, deadline, state, proof] = copy<[Address, Address, bigint, bigint, number, string]>(await read('Market', 'orders', [id]))
+      const methods: string[] = []
+      const buyerOwns = same(account, buyer)
+      const sellerOwns = same(account, seller)
+      if (active) {
+        if (buyerOwns) methods.push('cancel')
+        else if (!account || profile && (!gated || await read('Market', 'eligible', [id, account]))) methods.push('accept')
+      } else if (state === 1) {
+        if (now >= deadline) methods.push('refund')
+        else if (sellerOwns) methods.push('deliver')
+      } else if (state === 2) {
+        if (buyerOwns || now >= deadline) methods.push('approve')
+        if (buyerOwns && now < deadline) methods.push('dispute')
+      } else if (state === 4 && sellerOwns) methods.push('claimWork')
+      return {
+        group: buyerOwns || sellerOwns ? 'Your work' : 'Work briefs',
+        title: brief, status: active ? 'Open' : ['Cancelled', 'In progress', 'Delivered', 'Disputed', 'Paid', 'Refunded', 'Split'][state],
+        detail: `${formatEther(price)} BNB · ${active ? gated ? 'Top Forecaster required' : 'Open to registered profiles' : deadline && state <= 2 ? `Due ${stamp(deadline)}` : buyerOwns ? 'Your brief' : 'Escrow order'}`,
+        advanced: `Client ${buyer}${deadline ? ` · Seller ${seller}` : ''}${proof !== zeroHash ? ` · Evidence ${proof}` : ''}`,
+        link: 'View brief', url: selectedId ? undefined : `/app/market/${id}`, actions: targets(id, methods),
+      }
     }))
-    const visible = records.filter(record => record !== null)
+    const rows: RecordView[] = records.filter(record => record !== null)
+    let offerCount = 0n
     if (tab === 'market' && !selectedId) {
-      const offerCount = copy<bigint>(await read('Market', 'offerCount'))
-      const offers = await Promise.all(ids(offerCount).map(async id => {
+      offerCount = copy<bigint>(await read('Market', 'offerCount'))
+      const offers: RecordView[] = await Promise.all(ids(offerCount).map(async id => {
         const [seller, brief, price, perCall, active] = copy<[Address, string, bigint, boolean, boolean]>(await read('Market', 'offers', [id]))
-        return { title: `Service #${id} · ${brief}`, detail: `${formatEther(price)} BNB · ${active ? 'Available' : 'Closed'} · ${perCall ? 'Single invocation per order' : 'Fixed scope'} · seller ${seller}`, link: '', url: '' }
+        return { group: 'Services', title: brief, status: active ? 'Available' : 'Closed',
+          detail: `${formatEther(price)} BNB · ${perCall ? 'One invocation' : 'Fixed scope'}`, advanced: `Seller ${seller}`,
+          actions: !active ? [] : same(account, seller) ? targets(id, ['closeOffer']) : !account || profile ? [{ method: 'purchase', values: { 0: String(id), 2: formatEther(price) } }] : [] }
       }))
-      visible.unshift(...offers)
+      rows.unshift(...offers)
     }
-    if (tab === 'market' && account) {
-      const available = copy<bigint>(await read('Market', 'withdrawable', [account]))
-      return [{ title: 'Your escrow credit', detail: `${formatEther(available)} BNB available to withdraw` }, ...visible]
+    if (tab === 'market' && account && !selectedId) {
+      const amount = copy<bigint>(await read('Market', 'withdrawable', [account]))
+      if (amount > 0n) rows.unshift({ group: 'Your balance', title: 'Escrow credit', detail: `${formatEther(amount)} BNB available`, actions: [{ method: 'withdraw' }] })
     }
-    return visible
+    return { rows, more: hasMore(count > offerCount ? count : offerCount) }
   }
+
   if (tab === 'rounds') {
     const count = copy<bigint>(await read('Rounds', 'count'))
-    return (await Promise.all(ids(count).map(async id => {
+    const rows = (await Promise.all(ids(count).map(async id => {
       const [sponsor, closes, matching, projects, total, finalized] = copy<[Address, bigint, bigint, number, bigint, boolean]>(await read('Rounds', 'rounds', [id]))
-      const rows: RecordView[] = [{ title: `Funding round ${id}`, detail: `${formatEther(matching)} BNB match · ${finalized ? 'Finalized' : `Closes ${stamp(closes)}`} · ${projects} projects · sponsor ${sponsor}`, link: 'View projects', url: `/app/rounds/${id}` }]
-      if (selectedId) rows.push(...await Promise.all(Array.from({ length: projects }, async (_, index) => {
-        const [, brief, direct,, weight, claimed] = copy<[Address, string, bigint, bigint, bigint, boolean]>(await read('Rounds', 'projects', [id, index + 1]))
+      const methods: string[] = []
+      if (now < closes && projects < 32) methods.push('enter')
+      if (now >= closes && !finalized) methods.push('finalize')
+      if (finalized && same(account, sponsor) && await read('Rounds', 'sponsorRefunds', [id, account])) methods.push('claimRefund')
+      const items: RecordView[] = [{ title: `Funding round #${id}`, detail: `${formatEther(matching)} BNB matching · ${projects} projects${!finalized ? ` · Closes ${stamp(closes)}` : ''}`,
+        status: finalized ? 'Finalized' : now < closes ? 'Open' : 'Ready to finalize', advanced: `Sponsor ${sponsor}`,
+        link: 'View projects', url: selectedId ? undefined : `/app/rounds/${id}`, actions: targets(id, methods) }]
+      if (selectedId) items.push(...await Promise.all(Array.from({ length: projects }, async (_, index) => {
+        const project = index + 1
+        const [recipient, brief, direct,, weight, claimed] = copy<[Address, string, bigint, bigint, bigint, boolean]>(await read('Rounds', 'projects', [id, project]))
         const match = total ? matching * weight / total : 0n
-        return { title: `Project ${index + 1} · ${brief}`, detail: `${formatEther(direct)} BNB direct${finalized ? ` · ${formatEther(match)} BNB match · ${claimed ? 'claimed' : 'unclaimed'}` : ''}` }
+        const own = same(account, recipient)
+        const method = !own && now < closes ? 'contribute' : own && finalized && !claimed ? 'claim' : undefined
+        return { group: 'Projects', title: brief, detail: `${formatEther(direct)} BNB contributed${finalized ? ` · ${formatEther(match)} BNB matched` : ''}`,
+          status: claimed ? 'Paid' : own ? 'Your project' : undefined, advanced: `Payee ${recipient}`, actions: method ? [{ method, values: { 0: String(id), 1: String(project) } }] : [] }
       })))
-      return rows
+      return items
     }))).flat()
+    return { rows, more: hasMore(count) }
   }
+
   if (tab === 'trust' && account) {
-    const [score, endorsers, credit] = await Promise.all([api.trustScore(account),
+    const [score, incoming, credit, events] = await Promise.all([api.trustScore(account),
       read('TrustGraph', 'endorsers', [account]) as Promise<Address[]>,
-      read('TrustGraph', 'credit', [account]) as Promise<bigint>])
-    const vouches = await Promise.all(endorsers.map(async endorser => {
-      const [created, pending, proof] = copy<[bigint, bigint, string]>(await read('TrustGraph', 'vouches', [endorser, account]))
-      return { title: endorser, detail: `Stake 0.001 BNB · created ${stamp(created)} · proof ${proof}${pending > BigInt(Math.floor(Date.now() / 1000)) ? ` · review ends ${stamp(pending)}` : ''}` }
+      read('TrustGraph', 'credit', [account]) as Promise<bigint>, recent('TrustGraph')])
+    const pairs = new Map<string, [Address, Address]>()
+    const add = (endorser: Address, holder: Address) => pairs.set(`${endorser.toLowerCase()}/${holder.toLowerCase()}`, [endorser, holder])
+    for (const endorser of incoming) add(endorser, account)
+    for (const event of events ?? []) {
+      if (!['Vouched', 'FraudReported'].includes(event.event)) continue
+      const { endorser, holder } = event.args ?? {}
+      if (endorser && holder && isAddress(endorser) && isAddress(holder) && (same(endorser, account) || event.event === 'FraudReported')) add(endorser, holder)
+    }
+    const vouches = await Promise.all([...pairs.values()].map(async ([endorser, holder]): Promise<RecordView | null> => {
+      const [created, pending, proof, report, slash] = copy<[bigint, bigint, string, string, boolean]>(await read('TrustGraph', 'vouches', [endorser, holder]))
+      if (!created) return null
+      const received = same(holder, account)
+      const expires = created + 30n * 86400n
+      if (!received && !same(endorser, account) && report === zeroHash) return null
+      const values = { 0: endorser, 1: holder }
+      const steps: RecordAction[] = []
+      if (received && now < expires && report === zeroHash) steps.push({ method: 'report', values: { 0: endorser } })
+      if (report !== zeroHash && now < pending) steps.push({ method: 'decide', values })
+      if (slash) steps.push({ method: 'enforceSlash', values })
+      else if (now >= expires && now >= pending) steps.push({ method: 'release', values })
+      return { group: received ? 'Received' : same(endorser, account) ? 'Given' : 'Reported vouches', title: shortAddress(received ? endorser : holder),
+        status: slash ? 'Slash approved' : pending > now ? 'Under review' : now >= expires ? 'Expired' : 'Active',
+        detail: `0.001 BNB staked · ${pending > now ? 'Review ends ' + stamp(pending) : 'Expires ' + stamp(expires)}`,
+        advanced: `Endorser ${endorser} · Holder ${holder} · Evidence ${proof}`, actions: steps }
     }))
-    return [{ title: 'Your trust score', detail: `${score} points · 0–100 per eligible endorser, decaying over 30 days · ${formatEther(credit)} BNB withdrawable` }, ...vouches]
+    return { rows: [{ title: 'Your trust score', detail: `${score} points · ${formatEther(credit)} BNB available`,
+      actions: credit ? [{ method: 'withdraw' }] : [] }, ...vouches.filter(row => row !== null)] }
   }
+
+  if (tab === 'policy' && account) {
+    const events = await recent('PolicyVault')
+    const recipients = new Map<string, Address>()
+    for (const event of events ?? []) {
+      const { holder, recipient } = event.args ?? {}
+      if (event.event === 'PolicyUpdated' && same(holder, account) && recipient && isAddress(recipient)) recipients.set(recipient.toLowerCase(), recipient)
+    }
+    const rows = await Promise.all([...recipients.values()].map(async (recipient): Promise<RecordView> => {
+      const [remaining, expires] = copy<[bigint, bigint]>(await read('PolicyVault', 'policies', [account, recipient]))
+      const active = !!remaining && now < expires
+      return { title: shortAddress(recipient), status: active ? 'Active' : 'Inactive', detail: `${formatEther(remaining)} BNB left${expires ? ` · Expires ${stamp(expires)}` : ''}`,
+        advanced: recipient, actions: [{ method: 'setPolicy', values: { 0: recipient } }, ...(active ? [{ method: 'transferTo', values: { 0: recipient } }] : [])] }
+    }))
+    return { rows }
+  }
+
   if (tab === 'activity') {
-    const indexed = await activity(api, undefined, 30, signal)
-    if (!indexed) return [{ title: 'Indexer not configured', detail: 'Configure its HTTP endpoint to show confirmed activity.' }]
-    return indexed.map(row => ({ title: row.event, detail: `${row.module} · block ${row.block} · ${row.hash}`, link: api.config.local ? undefined : 'View on BscScan', url: api.config.local ? undefined : `https://bscscan.com/tx/${row.hash}` }))
+    const indexed = await activity(api, signal)
+    if (!indexed) return { rows: [{ title: 'Activity unavailable', detail: 'This deployment does not have an activity feed.' }] }
+    return { rows: indexed.map(row => ({ title: activityNames[row.event] ?? row.event.replace(/([a-z])([A-Z])/g, '$1 $2'),
+      detail: `${row.module} · Block ${row.block}`, advanced: row.hash, link: api.config.local ? undefined : 'View transaction',
+      url: api.config.local ? undefined : `https://bscscan.com/tx/${row.hash}` })) }
   }
-  return []
+  return { rows: [] }
 }

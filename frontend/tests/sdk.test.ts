@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { decodeFunctionData, type Address } from 'viem'
+import { decodeFunctionData, keccak256, stringToHex, type Address } from 'viem'
 import { OFFICIAL_AGENT_ID, abi, createGlyphin, deployment, modules } from '../../backend/sdk/index.js'
 import { actions, parseAction } from '../src/actions.js'
 
@@ -39,4 +39,15 @@ test('forecast accepts exact basis points and rejects fractional over-precision'
   assert.deepEqual(parseAction(actions.league[0], form), { args: [1n, 8255], value: 0n })
   form.set('1', '82.555')
   assert.throws(() => parseAction(actions.league[0], form), /Probability/)
+})
+
+test('evidence references enter calldata as hashes', () => {
+  const action = actions.court.find(action => action.method === 'evidence')!
+  const form = new FormData()
+  const reference = 'https://example.test/evidence'
+  form.set('0', '3')
+  form.set('1', reference)
+  assert.deepEqual(parseAction(action, form), { args: [3n, keccak256(stringToHex(reference))], value: 0n })
+  form.set('1', '0x1234')
+  assert.throws(() => parseAction(action, form), /32-byte hash/)
 })
