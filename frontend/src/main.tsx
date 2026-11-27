@@ -5,18 +5,14 @@ import { apps, tabs, workspaceTools } from './content'
 import { Modal } from './Modal'
 import Aurora from './components/Aurora'
 import { IdentityOrbit } from './components/IdentityOrbit'
-import { SpotlightCard } from './components/SpotlightCard'
+import { ProofWalkthrough } from './components/ProofWalkthrough'
 import glyphinMark from './assets/glyphin-mark.svg'
+import '@fontsource-variable/space-grotesk'
 import './styles.css'
 import './landing.css'
 
 const Workspace = lazy(async () => ({ default: (await import('./workspace')).Workspace }))
-const steps = [
-  ['Create a profile', 'Connect the wallet that holds your Agent ID.'],
-  ['Earn a credential', 'Build a record through forecasts or paid work.'],
-  ['Use it across apps', 'Qualify wherever the credential is accepted.'],
-]
-const auroraColors = ['#25336e', '#4942a0', '#286f96']
+const auroraColors = ['#153e34', '#367c61', '#78a961']
 
 function Brand() {
   return <a className="brand" href="/"><img src={glyphinMark} width="32" height="32" alt="" />Glyphin</a>
@@ -34,7 +30,7 @@ function Footer() {
       </nav>
       <nav aria-label="Resources"><h2>Resources</h2>
         <a href="/docs">Documentation</a>
-        <a href="/#protocol">How it works</a>
+        <a href="/#protocol">Protocol walkthrough</a>
         <a href="/app">Launch App</a>
       </nav>
     </div>
@@ -46,59 +42,43 @@ function Landing() {
   const [paused, setPaused] = useState(false)
   return <>
     <section className="hero-region" data-paused={paused} aria-labelledby="hero-title">
-      <div className="landing-aurora" aria-hidden="true">
-        <Aurora colorStops={auroraColors} amplitude={1.25} blend={.55} height={.52} speed={.65}
-          opacity={.8} layers={2} dpr={.85} mouseInteraction={false} intro={false} paused={paused} />
-      </div>
       <div className="hero wrap">
         <div className="hero-copy">
-          <p className="eyebrow">BUILT ON BNB CHAIN</p>
-          <h1 id="hero-title">One Agent ID.<br /><em>Portable proof.</em></h1>
-          <p className="lede">Build a reputation with Agent ID. Take what you earn in one app into the next.</p>
+          <p className="eyebrow">AGENT ID / BNB CHAIN</p>
+          <h1 id="hero-title">Build a reputation <em>you can reuse.</em></h1>
+          <p className="lede">Earn credentials for what you do on-chain. Use them across Glyphin to qualify for work and other opportunities.</p>
           <div className="actions"><a className="button primary" href="/app">Launch App</a><a className="button secondary" href="#ecosystem">Explore Apps</a></div>
         </div>
-        <IdentityOrbit paused={paused} onIdentity={() => setDetail(true)} />
-        <button className="motion-toggle" type="button" onClick={() => setPaused(value => !value)}>
-          {paused ? 'Resume motion' : 'Pause motion'}
-        </button>
-      </div>
-    </section>
-    <section className="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title"><div className="wrap">
-      <h2 className="section-heading" id="ecosystem-title">Glyphin apps</h2>
-      <p className="section-intro">Four apps, one profile. Explore what you can do in each.</p>
-      <div className="app-grid">{apps.map(app => <SpotlightCard key={app.key} href={`/app/${app.key}`}>
-        <h3>{app.label}</h3><p>{app.intro}</p>
-      </SpotlightCard>)}</div>
-      <section className="workspace-tools" aria-labelledby="workspace-tools-title">
-        <h3 id="workspace-tools-title">Workspace tools</h3>
-        <ul>{workspaceTools.map(tool => <li key={tool.key}><a href={`/app/${tool.key}`}>
-          {tool.label}
-        </a></li>)}</ul>
-      </section>
-    </div></section>
-    <section className="protocol" id="protocol" aria-labelledby="protocol-title">
-      <div className="wrap protocol-inner">
-        <div className="protocol-heading">
-          <h2 id="protocol-title">How it works</h2>
-          <p>Agent ID ties your achievements to one reusable profile.</p>
-        </div>
-        <ol className="steps">{steps.map(([step, description], index) => <li key={step}>
-          <span className="step-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-          <h3>{step}</h3><p>{description}</p>
-        </li>)}</ol>
-        <div className="credential-example">
-          <div>
-            <h3>From forecast to paid work</h3>
-            <p>Earn Top Forecaster in League, then use it to qualify for a Market brief that requires it.</p>
+        <div className="hero-visual">
+          <div className="landing-aurora" aria-hidden="true">
+            <Aurora colorStops={auroraColors} amplitude={1.4} blend={.7} height={.65} speed={.65}
+              opacity={.8} layers={2} dpr={.85} mouseInteraction={false} intro={false} paused={paused} />
           </div>
-          <div className="credential-route" aria-label="Example credential route">
-            <a href="/app/league"><span>Earn in</span>League</a>
-            <div><span>Credential</span>Top Forecaster</div>
-            <a href="/app/market"><span>Use in</span>Market</a>
-          </div>
+          <IdentityOrbit paused={paused} onIdentity={() => setDetail(true)} />
+          <button className="motion-toggle" type="button" onClick={() => setPaused(value => !value)}>
+            {paused ? 'Resume motion' : 'Pause motion'}
+          </button>
         </div>
       </div>
     </section>
+    <section className="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title">
+      <div className="wrap ecosystem-inner">
+        <div>
+          <p className="eyebrow">THE ECOSYSTEM</p>
+          <h2 id="ecosystem-title">Four apps.<br />One profile.</h2>
+          <section className="workspace-tools" aria-labelledby="workspace-tools-title">
+            <h3 id="workspace-tools-title">Workspace tools</h3>
+            <ul>{workspaceTools.map(tool => <li key={tool.key}><a href={`/app/${tool.key}`}>{tool.label}</a></li>)}</ul>
+          </section>
+        </div>
+        <ul className="app-directory" aria-label="Glyphin apps">
+          {apps.map(app => <li key={app.key}>
+            <a href={`/app/${app.key}`}><h3>{app.label}</h3><p>{app.intro}</p></a>
+          </li>)}
+        </ul>
+      </div>
+    </section>
+    <ProofWalkthrough paused={paused} />
     {detail && <Modal title="One ID across Glyphin" onClose={() => setDetail(false)}><div className="modal-glyph"><Glyph paused={paused} /></div><p>Agent ID identifies your profile. Apps can verify the credentials you earn and use them to unlock new opportunities.</p><a className="button primary" href="/app/profile">Explore your profile</a></Modal>}
   </>
 }
@@ -124,13 +104,13 @@ function Site() {
   const active = tabs.find(item => item.key === tab)
   return <>
     <a className="skip" href="#main">Skip to content</a>
-    <header className="header"><div className="wrap header-inner">
+    <header className="header"><div className="wrap header-inner" data-workspace={inApp}>
       <Brand />
       <nav aria-label="Main navigation">
-        {route === '/' && <><a className="landing-nav" href="#ecosystem">Apps</a><a className="landing-nav" href="#protocol">How it works</a></>}
+        {route === '/' && <><a className="landing-nav" href="#ecosystem">Ecosystem</a><a className="landing-nav" href="#protocol">Protocol</a></>}
         <a href="/docs" aria-current={route === '/docs' ? 'page' : undefined}>Docs</a>
-        {!inApp && <a className="button secondary header-launch" href="/app">Launch App</a>}
       </nav>
+      {!inApp && <a className="button primary header-launch" href="/app">Launch App</a>}
     </div></header>
     <main id="main">{inApp ? <div className="wrap workspace">
       <nav className="tabs" aria-label="Glyphin apps">{tabs.map(item => <a key={item.key} href={`/app/${item.key}`} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>)}</nav>

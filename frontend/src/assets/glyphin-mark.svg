@@ -1,28 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="gold" x2="1" y2="1">
-      <stop stop-color="#fff1be"/>
-      <stop offset=".64" stop-color="#f3cc78"/>
-      <stop offset="1" stop-color="#c28c3e"/>
+    <linearGradient id="lime" x2="1" y2="1">
+      <stop stop-color="#d5e782"/>
+      <stop offset=".64" stop-color="#9fb44e"/>
+      <stop offset="1" stop-color="#648139"/>
     </linearGradient>
-    <linearGradient id="silver" x2="1" y2="1">
-      <stop stop-color="#98a6ed"/>
-      <stop offset=".52" stop-color="#dfe7ff"/>
-      <stop offset="1" stop-color="#b0beff"/>
+    <linearGradient id="forest" x2="1" y2="1">
+      <stop stop-color="#1f5139"/>
+      <stop offset=".52" stop-color="#49785b"/>
+      <stop offset="1" stop-color="#23604a"/>
     </linearGradient>
-    <linearGradient id="violet" x2="1" y2="1">
-      <stop stop-color="#c8bdff"/>
-      <stop offset="1" stop-color="#7e8de4"/>
+    <linearGradient id="sage" x2="1" y2="1">
+      <stop stop-color="#81b69c"/>
+      <stop offset="1" stop-color="#447c64"/>
     </linearGradient>
     <linearGradient id="prism" x2="1" y2="0">
-      <stop stop-color="#e1e8ff"/>
-      <stop offset=".5" stop-color="#eef3ff"/>
-      <stop offset=".5" stop-color="#8392e4"/>
-      <stop offset="1" stop-color="#a2b4ff"/>
+      <stop stop-color="#70a581"/>
+      <stop offset=".5" stop-color="#89b48a"/>
+      <stop offset=".5" stop-color="#376348"/>
+      <stop offset="1" stop-color="#507d56"/>
     </linearGradient>
   </defs>
-  <path fill="url(#gold)" d="M30 5 C41 4 51 9 56 18 L50 24 L44 29 L42.7 22.5 C40.9 16.8 37.6 13 32 13 L27 20 L19 18 L24 9 Q26 5.4 30 5 Z"/>
-  <path fill="url(#silver)" d="M56.38 43.77 C51.75 53.79 42.42 59.95 32.12 59.78 L29.93 51.59 L28.6 43.89 L34.88 46.02 C40.71 47.31 45.65 46.35 48.45 41.5 L44.89 33.67 L50.62 27.74 L55.92 36.57 Q58.04 40.1 56.38 43.77 Z"/>
-  <path fill="url(#violet)" d="M9.62 47.23 C3.25 38.21 2.58 27.05 7.88 18.22 L16.07 20.41 L23.4 23.11 L18.42 27.48 C14.39 31.89 12.75 36.65 15.55 41.5 L24.11 42.33 L26.38 50.26 L16.08 50.43 Q11.96 50.5 9.62 47.23 Z"/>
+  <path fill="url(#lime)" d="M30 5 C41 4 51 9 56 18 L50 24 L44 29 L42.7 22.5 C40.9 16.8 37.6 13 32 13 L27 20 L19 18 L24 9 Q26 5.4 30 5 Z"/>
+  <path fill="url(#forest)" d="M56.38 43.77 C51.75 53.79 42.42 59.95 32.12 59.78 L29.93 51.59 L28.6 43.89 L34.88 46.02 C40.71 47.31 45.65 46.35 48.45 41.5 L44.89 33.67 L50.62 27.74 L55.92 36.57 Q58.04 40.1 56.38 43.77 Z"/>
+  <path fill="url(#sage)" d="M9.62 47.23 C3.25 38.21 2.58 27.05 7.88 18.22 L16.07 20.41 L23.4 23.11 L18.42 27.48 C14.39 31.89 12.75 36.65 15.55 41.5 L24.11 42.33 L26.38 50.26 L16.08 50.43 Q11.96 50.5 9.62 47.23 Z"/>
   <path fill="url(#prism)" d="M32 24.8 38.3 32 32 39.2 25.7 32Z"/>
 </svg>
