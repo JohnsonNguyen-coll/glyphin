@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Glyph } from './Glyph'
-import { apps, tabs } from './content'
+import { apps, tabs, workspaceTools } from './content'
 import { Modal } from './Modal'
 import { SpotlightCard } from './components/SpotlightCard'
 import glyphinMark from './assets/glyphin-mark.svg'
@@ -27,7 +27,7 @@ function Landing() {
         <p className="eyebrow">AGENT ID ON BNB CHAIN</p>
         <h1 id="hero-title">Reputation<br /><em>that travels.</em></h1>
         <p className="lede">Build a record of what you do on-chain. Start with Agent ID, earn credentials, and use them across apps.</p>
-        <div className="actions"><a className="button primary" href="/app">Launch App</a><a className="button secondary" href="/docs">Read Docs</a></div>
+        <div className="actions"><a className="button primary" href="/app">Launch App</a><a className="button secondary" href="#ecosystem">Explore Apps</a></div>
       </div>
       <figure className="hero-art">
         <div className="art-stage"><Glyph /></div>
@@ -36,13 +36,20 @@ function Landing() {
     </section>
     <section className="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title"><div className="wrap">
       <div className="section-heading">
-        <div><p className="eyebrow">ECOSYSTEM</p><h2 id="ecosystem-title">Where proof gets used.</h2></div>
-        <p>Every Glyphin app can verify the same profile and its credentials.</p>
+        <h2 id="ecosystem-title">Explore Glyphin apps.</h2>
+        <p>See what you can do in each app and how it connects to your Glyphin profile.</p>
       </div>
       <div className="app-grid">{apps.map(app => <SpotlightCard key={app.key} href={`/app/${app.key}`}>
         <span className="app-card-label">{app.label}</span>
-        <h3>{app.title}</h3><p>{app.description}</p>
+        <div><h3>{app.title}</h3><p>{app.description}</p></div>
+        <span className="app-card-link">Open {app.label}</span>
       </SpotlightCard>)}</div>
+      <section className="workspace-tools" aria-labelledby="workspace-tools-title">
+        <h3 id="workspace-tools-title">Workspace tools</h3>
+        <ul>{workspaceTools.map(tool => <li key={tool.key}><a href={`/app/${tool.key}`}>
+          <span>{tool.label}</span><p>{tool.description}</p>
+        </a></li>)}</ul>
+      </section>
     </div></section>
     <section className="protocol wrap" id="protocol" aria-labelledby="protocol-title">
       <div><p className="eyebrow">HOW IT WORKS</p><h2 id="protocol-title">One profile. Proof you can reuse.</h2></div>
@@ -76,7 +83,7 @@ function Site() {
     <header className="header"><div className="wrap header-inner">
       <Brand />
       <nav aria-label="Main navigation">
-        {route === '/' && <><a className="landing-nav" href="#ecosystem">Ecosystem</a><a className="landing-nav" href="#protocol">How it works</a></>}
+        {route === '/' && <><a className="landing-nav" href="#ecosystem">Apps</a><a className="landing-nav" href="#protocol">How it works</a></>}
         <a href="/docs" aria-current={route === '/docs' ? 'page' : undefined}>Docs</a>
         {!inApp && <a className="button secondary header-launch" href="/app">Launch App</a>}
       </nav>
