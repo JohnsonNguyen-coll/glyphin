@@ -63,7 +63,7 @@ const hasAgentID = await api.isAgent(holder)
 const points = await api.trustScore(holder)
 ```
 
-`isAgent` checks the official Agent ID balance through PassportRegistry. Use `isProfile` to check registration plus current eligibility. `hasCredential` always checks an exact issuer, kind, current validity and eligible profile. The Solidity interfaces in `contracts/Core.sol` expose profile and credential checks. `WorkAccess.sol` enforces the permission on-chain. Run `npm --prefix sdk pack --dry-run` after the SDK build to see the files it would ship.
+`isAgent` checks the official Agent ID balance through PassportRegistry. Use `isProfile` to check registration plus current eligibility. `hasCredential` always checks an exact issuer, kind, current validity and eligible profile. The Solidity interfaces in `contracts/Core.sol` expose profile and credential checks. `WorkAccess.sol` enforces the permission on-chain. Run `npm pack ./sdk --dry-run` after the SDK build to see the files it would ship.
 
 ### Agent Skill, MCP and wallet
 
