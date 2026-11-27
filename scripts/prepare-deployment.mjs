@@ -1,0 +1,23 @@
+import { encodeDeployData, getAddress } from 'viem'
+import { AGENT_ID, artifact } from './deploy.mjs'
+
+const [name, ...addresses] = process.argv.slice(2)
+const parents = {
+  PassportRegistry: [AGENT_ID],
+  CredentialHub: ['PassportRegistry'],
+  League: ['CredentialHub'],
+  Market: ['CredentialHub', 'League'],
+  Court: ['Market'],
+  Rounds: ['PassportRegistry'],
+  TrustGraph: ['PassportRegistry'],
+  PolicyVault: [],
+  WorkAccess: ['CredentialHub', 'Market'],
+}
+if (!Object.hasOwn(parents, name)) throw new Error(`Choose a contract: ${Object.keys(parents).join(', ')}`)
+const args = name === 'PassportRegistry' ? parents[name] : addresses.map(address => getAddress(address))
+if (args.length !== parents[name].length || (name === 'PassportRegistry' && addresses.length)) {
+  throw new Error(`Expected constructor addresses for ${parents[name].join(', ')}`)
+}
+const { abi, bytecode } = artifact(name)
+const data = encodeDeployData({ abi, bytecode, args })
+console.log(JSON.stringify({ chainId: 56, contract: name, constructorArguments: args, value: '0', data }, null, 2))

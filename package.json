@@ -4,13 +4,21 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "npm run compile",
     "dev": "vite --host 127.0.0.1",
+    "prebuild": "npm run compile",
     "build": "tsc --noEmit && vite build",
     "compile": "node scripts/compile.mjs",
-    "test": "node --test",
-    "chain": "ganache --chain.chainId 31337 --wallet.totalAccounts 12 --server.host 127.0.0.1",
+    "pretest": "npm run compile",
+    "test": "tsx --test tests/sdk.test.ts",
+    "pretest:fork": "npm run compile",
+    "test:fork": "node tests/fork.mjs",
+    "chain": "node scripts/fork.mjs",
+    "predeploy:local": "npm run compile",
     "deploy:local": "node scripts/deploy.mjs",
+    "premcp": "node scripts/compile.mjs --quiet",
     "mcp": "tsx services/mcp.ts",
+    "preindexer": "npm run compile",
     "indexer": "tsx services/indexer.ts"
   },
   "dependencies": {
@@ -24,11 +32,19 @@
     "@types/node": "22.15.3",
     "@types/react": "19.1.10",
     "@types/react-dom": "19.1.7",
-    "ganache": "7.9.2",
     "solc": "0.8.30",
     "tsx": "4.20.6",
     "typescript": "5.9.2",
     "vite": "6.4.1"
   },
-  "engines": { "node": ">=22" }
+  "optionalDependencies": {
+    "@foundry-rs/anvil-darwin-amd64": "1.7.1",
+    "@foundry-rs/anvil-darwin-arm64": "1.7.1",
+    "@foundry-rs/anvil-linux-amd64": "1.7.1",
+    "@foundry-rs/anvil-linux-arm64": "1.7.1",
+    "@foundry-rs/anvil-win32-amd64": "1.7.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
 }

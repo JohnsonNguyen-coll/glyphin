@@ -7,3 +7,5 @@ artifacts/
 .env.*
 !.env.example
 *.tsbuildinfo
+sdk/abi.ts
+public/deployment.local.json
