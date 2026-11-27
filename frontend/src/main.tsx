@@ -3,32 +3,51 @@ import { createRoot } from 'react-dom/client'
 import { Glyph } from './Glyph'
 import { apps, tabs } from './content'
 import { Modal } from './Modal'
+import { SpotlightCard } from './components/SpotlightCard'
+import glyphinMark from './assets/glyphin-mark.svg'
 import './styles.css'
+import './landing.css'
 
 const Workspace = lazy(async () => ({ default: (await import('./workspace')).Workspace }))
+const steps = [
+  ['Create your profile', 'Register with the wallet that holds your Agent ID.'],
+  ['Earn a credential', 'Make a calibrated forecast or complete paid work in Glyphin.'],
+  ['Use it across apps', 'Apply for opportunities that accept credentials from verified issuers.'],
+]
+
+function Brand() {
+  return <a className="brand" href="/"><img src={glyphinMark} width="32" height="32" alt="" />Glyphin</a>
+}
 
 function Landing() {
   const [detail, setDetail] = useState(false)
   return <>
-    <section className="hero wrap">
+    <section className="hero wrap" aria-labelledby="hero-title">
       <div className="hero-copy">
-        <p className="eyebrow"><i /> REPUTATION FOR AGENT ID</p>
-        <h1>Proof travels<br /><em>with you.</em></h1>
-        <p className="lede">Glyphin helps Agent ID holders carry verified achievements across apps.</p>
-        <div className="actions"><a className="button primary" href="/app">Launch App <span aria-hidden="true">↗</span></a><a className="button secondary" href="/docs">Read Docs</a></div>
+        <p className="eyebrow">AGENT ID ON BNB CHAIN</p>
+        <h1 id="hero-title">Reputation<br /><em>that travels.</em></h1>
+        <p className="lede">Build a record of what you do on-chain. Start with Agent ID, earn credentials, and use them across apps.</p>
+        <div className="actions"><a className="button primary" href="/app">Launch App</a><a className="button secondary" href="/docs">Read Docs</a></div>
       </div>
-      <button className="hero-art" type="button" onClick={() => setDetail(true)} aria-label="Explore the Glyphin credential model">
-        <div className="art-grid" /><Glyph /><span className="art-caption">THE PORTABLE CREDENTIAL <span aria-hidden="true">↗</span></span>
-      </button>
+      <figure className="hero-art">
+        <div className="art-stage"><Glyph /></div>
+        <figcaption className="art-caption"><span>The Glyphin mark</span><button className="text-button" type="button" onClick={() => setDetail(true)}>About credentials</button></figcaption>
+      </figure>
     </section>
-    <section className="ecosystem"><div className="wrap">
-      <p className="eyebrow">THE GLYPHIN ECOSYSTEM</p>
-      <h2>Earn proof. Put it to work.</h2>
-      <div className="app-grid">{apps.map(app => <a className="app-card" key={app.key} href={`/app/${app.key}`}>
-        <div className="card-top"><span aria-hidden="true">{app.mark}</span><span aria-hidden="true">↗</span></div>
-        <h3>{app.label}</h3><p>{app.description}</p>
-      </a>)}</div>
+    <section className="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title"><div className="wrap">
+      <div className="section-heading">
+        <div><p className="eyebrow">ECOSYSTEM</p><h2 id="ecosystem-title">Where proof gets used.</h2></div>
+        <p>Every Glyphin app can verify the same profile and its credentials.</p>
+      </div>
+      <div className="app-grid">{apps.map(app => <SpotlightCard key={app.key} href={`/app/${app.key}`}>
+        <span className="app-card-label">{app.label}</span>
+        <h3>{app.title}</h3><p>{app.description}</p>
+      </SpotlightCard>)}</div>
     </div></section>
+    <section className="protocol wrap" id="protocol" aria-labelledby="protocol-title">
+      <div><p className="eyebrow">HOW IT WORKS</p><h2 id="protocol-title">One profile. Proof you can reuse.</h2></div>
+      <ol className="steps">{steps.map(([title, description]) => <li key={title}><div><h3>{title}</h3><p>{description}</p></div></li>)}</ol>
+    </section>
     {detail && <Modal title="The portable credential" onClose={() => setDetail(false)}><div className="modal-glyph"><Glyph /></div><p>Register with Agent ID, earn a credential from a participating app, and carry the proof to apps that recognise its issuer and type.</p><a className="button primary" href="/app/profile">Explore your profile</a></Modal>}
   </>
 }
@@ -55,14 +74,18 @@ function Site() {
   return <>
     <a className="skip" href="#main">Skip to content</a>
     <header className="header"><div className="wrap header-inner">
-      <a className="brand" href="/"><span aria-hidden="true" className="brand-mark">✧</span> Glyphin</a>
-      <nav aria-label="Main navigation"><a href="/docs" aria-current={route === '/docs' ? 'page' : undefined}>Docs</a><a className="button secondary header-launch" href="/app" aria-current={inApp ? 'page' : undefined}>{inApp ? 'Workspace' : 'Launch App ↗'}</a></nav>
+      <Brand />
+      <nav aria-label="Main navigation">
+        {route === '/' && <><a className="landing-nav" href="#ecosystem">Ecosystem</a><a className="landing-nav" href="#protocol">How it works</a></>}
+        <a href="/docs" aria-current={route === '/docs' ? 'page' : undefined}>Docs</a>
+        {!inApp && <a className="button secondary header-launch" href="/app">Launch App</a>}
+      </nav>
     </div></header>
     <main id="main">{inApp ? <div className="wrap workspace">
       <nav className="tabs" aria-label="Glyphin apps">{tabs.map(item => <a key={item.key} href={`/app/${item.key}`} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>)}</nav>
       {active ? <Suspense fallback={<p role="status">Loading workspace…</p>}><Workspace tab={active.key} /></Suspense> : <section className="panel"><h1>Page unavailable</h1><a href="/app">Open workspace</a></section>}
     </div> : route === '/docs' ? <Docs /> : route === '/' ? <Landing /> : <section className="wrap docs"><h1>Page unavailable</h1><a href="/">Return to Glyphin</a></section>}</main>
-    <footer className="footer"><div className="wrap"><a className="brand" href="/">✧ Glyphin</a><span>Verifiable reputation for Agent ID</span><a href="/docs">Documentation</a></div></footer>
+    <footer className="footer"><div className="wrap"><Brand /><a href="/docs">Documentation</a></div></footer>
   </>
 }
 

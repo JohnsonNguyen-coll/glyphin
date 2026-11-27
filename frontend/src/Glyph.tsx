@@ -1,90 +1,124 @@
 import { useEffect, useRef } from 'react'
+import glyphinMark from './assets/glyphin-mark.svg'
 
 type Point = [number, number, number]
-const vertices: Point[] = [[0, -1.35, 0], [0, 1.35, 0], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1]]
-const faces = [[0, 2, 3], [0, 3, 4], [0, 4, 5], [0, 5, 2], [1, 3, 2], [1, 4, 3], [1, 5, 4], [1, 2, 5]]
-const shades = ['#bea2f3', '#7353ab', '#6345a2', '#9878cf', '#8d6bd1', '#4c366f', '#59467f', '#6f50a3']
+
+// Use the logo outline for the two faces of the 3D cast.
+const outline = [
+  [24, 3], [42, 13.4], [42, 19], [34.8, 19], [34.8, 17.5], [24, 11.2],
+  [13.2, 17.5], [13.2, 30.5], [24, 36.8], [34.8, 30.5], [34.8, 27.6],
+  [24, 27.6], [24, 21], [42, 21], [42, 34.6], [24, 45], [6, 34.6], [6, 13.4],
+]
+const face = (depth: number): Point[] => outline.map(([x, y]) => [(x - 24) / 24, (y - 24) / 24, depth])
+const frontFace = face(.16)
+const backFace = face(-.16)
 
 export function Glyph() {
   const ref = useRef<HTMLCanvasElement>(null)
+
   useEffect(() => {
     const canvas = ref.current
     const context = canvas?.getContext('2d')
     if (!canvas || !context) return
+
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
     let visible = true
     let frame = 0
-    let tilt = 0
+    let rendered = false
+    let pointerX = 0
+    let pointerY = 0
     let turn = 0
-    const draw = (time = 0) => {
+    let tilt = 0
+
+    const draw = (time: number) => {
       const { width, height } = canvas
-      const angle = media.matches ? 0.72 : time * 0.00052 + 0.72 + turn
-      const pitch = 0.29 + (media.matches ? 0 : tilt)
-      const unit = Math.min(width, height) * 0.245
+      const centerX = width * .51
+      const centerY = height * .49
+      const unit = Math.min(width, height) * .33
+      turn += (pointerX - turn) * .08
+      tilt += (pointerY - tilt) * .08
+      const yaw = -.43 + (media.matches ? 0 : Math.sin(time * .00075) * .115 + turn)
+      const pitch = -.21 + (media.matches ? 0 : Math.cos(time * .00063) * .05 + tilt)
       const project = ([x, y, z]: Point): Point => {
-        const rx = x * Math.cos(angle) - z * Math.sin(angle)
-        const rz = x * Math.sin(angle) + z * Math.cos(angle)
-        const ry = y * Math.cos(pitch) - rz * Math.sin(pitch)
-        const depth = y * Math.sin(pitch) + rz * Math.cos(pitch)
-        const scale = 4 / (4 - depth)
-        return [width / 2 + rx * unit * scale, height / 2 + ry * unit * scale, depth]
+        const rotatedX = x * Math.cos(yaw) + z * Math.sin(yaw)
+        const depth = -x * Math.sin(yaw) + z * Math.cos(yaw)
+        const rotatedY = y * Math.cos(pitch) - depth * Math.sin(pitch)
+        const finalDepth = y * Math.sin(pitch) + depth * Math.cos(pitch)
+        const perspective = 4 / (4 - finalDepth)
+        return [centerX + rotatedX * unit * perspective, centerY + rotatedY * unit * perspective, finalDepth]
       }
-      context.clearRect(0, 0, width, height)
-      const glow = context.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, unit * 1.9)
-      glow.addColorStop(0, '#a380df54')
-      glow.addColorStop(1, '#a380df00')
-      context.fillStyle = glow
-      context.fillRect(0, 0, width, height)
-      for (const [radius, inclination] of [[1.53, 0.34], [1.7, -0.61]]) {
-        context.beginPath()
-        for (let index = 0; index <= 96; index++) {
-          const t = index * Math.PI / 48
-          const p = project([radius * Math.cos(t), radius * Math.sin(t) * inclination, radius * Math.sin(t)])
-          if (index === 0) context.moveTo(p[0], p[1])
-          else context.lineTo(p[0], p[1])
+      const ctx = context
+      const shape = (points: Point[], fill: string | CanvasGradient, edge?: string) => {
+        ctx.beginPath()
+        ctx.moveTo(points[0][0], points[0][1])
+        for (const [x, y] of points.slice(1)) ctx.lineTo(x, y)
+        ctx.closePath()
+        ctx.fillStyle = fill
+        ctx.fill()
+        if (edge) {
+          ctx.strokeStyle = edge
+          ctx.stroke()
         }
-        context.strokeStyle = '#ae90da55'
-        context.lineWidth = Math.max(1, unit / 130)
-        context.stroke()
       }
-      const points = vertices.map(project)
-      const projected = faces.map((face, index) => ({ p: face.map(i => points[i]), color: shades[index] }))
-      projected.sort((a, b) => a.p.reduce((s, p) => s + p[2], 0) - b.p.reduce((s, p) => s + p[2], 0))
-      for (const { p, color } of projected) {
-        const gradient = context.createLinearGradient(p[0][0], p[0][1], p[1][0], p[1][1])
-        gradient.addColorStop(0, color)
-        gradient.addColorStop(1, '#352144')
-        context.beginPath()
-        context.moveTo(p[0][0], p[0][1])
-        context.lineTo(p[1][0], p[1][1])
-        context.lineTo(p[2][0], p[2][1])
-        context.closePath()
-        context.fillStyle = gradient
-        context.fill()
-        context.strokeStyle = '#e7cdffad'
-        context.stroke()
+
+      ctx.clearRect(0, 0, width, height)
+      const glow = ctx.createRadialGradient(centerX, centerY, unit * .22, centerX, centerY, unit * 1.7)
+      glow.addColorStop(0, '#a574201f')
+      glow.addColorStop(1, '#a5742000')
+      ctx.fillStyle = glow
+      ctx.fillRect(0, 0, width, height)
+
+      const back = backFace.map(project)
+      const front = frontFace.map(project)
+      ctx.lineWidth = Math.max(1, unit * .008)
+      shape(back, '#483015', '#91672d')
+      const sides = front.map((point, index) => {
+        const next = (index + 1) % front.length
+        return [point, front[next], back[next], back[index]]
+      }).sort((a, b) => a.reduce((depth, point) => depth + point[2], 0) - b.reduce((depth, point) => depth + point[2], 0))
+      const metal = ctx.createLinearGradient(centerX - unit, centerY - unit, centerX + unit, centerY + unit)
+      metal.addColorStop(0, '#ac7431')
+      metal.addColorStop(.45, '#d79637')
+      metal.addColorStop(.7, '#754714')
+      metal.addColorStop(1, '#b57d36')
+      for (const side of sides) shape(side, metal, '#d6993e80')
+
+      const gold = ctx.createLinearGradient(centerX - unit * .64, centerY - unit, centerX + unit * .5, centerY + unit)
+      gold.addColorStop(0, '#f2c571')
+      gold.addColorStop(.26, '#fde7b0')
+      gold.addColorStop(.51, '#d8a33e')
+      gold.addColorStop(.72, '#ffda80')
+      gold.addColorStop(1, '#bf8028')
+      shape(front, gold, '#ffe7a9')
+      if (!rendered) {
+        canvas.dataset.rendered = 'true'
+        rendered = true
       }
       if (visible && !media.matches && !document.hidden) frame = requestAnimationFrame(draw)
     }
-    const render = () => {
+
+    function render() {
       cancelAnimationFrame(frame)
       if (visible && !document.hidden) draw(performance.now())
     }
+
     const resize = new ResizeObserver(() => {
       const ratio = Math.min(window.devicePixelRatio, 1.5)
-      canvas.width = Math.max(1, canvas.clientWidth * ratio)
-      canvas.height = Math.max(1, canvas.clientHeight * ratio)
+      canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio))
+      canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio))
       render()
     })
     const intersection = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; render() })
     const move = (event: PointerEvent) => {
       const box = canvas.getBoundingClientRect()
-      turn = (event.clientX - box.left - box.width / 2) * 0.0015
-      tilt = (event.clientY - box.top - box.height / 2) * 0.0014
+      pointerX = ((event.clientX - box.left) / box.width - .5) * .55
+      pointerY = ((event.clientY - box.top) / box.height - .5) * .4
     }
+    const leave = () => { pointerX = 0; pointerY = 0 }
     resize.observe(canvas)
     intersection.observe(canvas)
     canvas.addEventListener('pointermove', move)
+    canvas.addEventListener('pointerleave', leave)
     media.addEventListener('change', render)
     document.addEventListener('visibilitychange', render)
     return () => {
@@ -92,9 +126,11 @@ export function Glyph() {
       resize.disconnect()
       intersection.disconnect()
       canvas.removeEventListener('pointermove', move)
+      canvas.removeEventListener('pointerleave', leave)
       media.removeEventListener('change', render)
       document.removeEventListener('visibilitychange', render)
     }
   }, [])
-  return <div className="glyph"><span aria-hidden="true">◇</span><canvas ref={ref} aria-hidden="true" /></div>
+
+  return <div className="glyph" aria-hidden="true"><canvas ref={ref} /><img src={glyphinMark} alt="" /></div>
 }

@@ -12,7 +12,7 @@ export function Modal({ title, children, onClose }: { title: string; children: R
     }
   }, [])
   return <dialog ref={ref} aria-labelledby="dialog-title" onCancel={event => { event.preventDefault(); onClose() }}>
-    <div className="dialog-head"><h2 id="dialog-title">{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>×</button></div>
+    <div className="dialog-head"><h2 id="dialog-title">{title}</h2><button type="button" className="button secondary" onClick={onClose}>Close</button></div>
     {children}
   </dialog>
 }

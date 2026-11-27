@@ -232,20 +232,24 @@ export function Workspace({ tab }: { tab: string }) {
     finally { setBusy(false) }
   }
 
-  return <section>
-    <h1>{title}</h1><p>{descriptions[tab]}</p>
-    <div className="toolbar">
-      <p className="notice" role="status">{configState}</p>
-      {(api || tab === 'profile') && <><button className="button secondary" onClick={connect}>{injected && account ? 'Change wallet' : 'Connect browser wallet'}</button>
-        <button className="button secondary" onClick={() => setRevision(value => value + 1)}>Refresh data</button></>}
+  return <section aria-labelledby="workspace-title">
+    <div className="workspace-heading"><h1 id="workspace-title">{title}</h1><p>{descriptions[tab]}</p></div>
+    <div className="workspace-controls">
+      <div className="toolbar network-toolbar">
+        <p className="notice" role="status">{configState}</p>
+        {(api || tab === 'profile') && <div className="actions">
+          <button className="button secondary" onClick={connect}>{injected && account ? 'Change wallet' : 'Connect browser wallet'}</button>
+          <button className="button secondary" onClick={() => setRevision(value => value + 1)}>Refresh data</button>
+        </div>}
+      </div>
+      {(api || tab === 'profile') && <form className="toolbar wallet-toolbar" onSubmit={useAddress}>
+        <label htmlFor="wallet-address">Your Agentic Wallet address</label>
+        <input id="wallet-address" className="wallet-address" value={addressInput} onChange={event => setAddressInput(event.target.value)} placeholder="0x…" required />
+        <button className="button secondary">Use address</button>
+      </form>}
+      {account && <p className="mono">{account}</p>}
     </div>
-    {(api || tab === 'profile') && <form className="toolbar" onSubmit={useAddress}>
-      <label htmlFor="wallet-address">Your Agentic Wallet address</label>
-      <input id="wallet-address" className="wallet-address" value={addressInput} onChange={event => setAddressInput(event.target.value)} placeholder="0x…" required />
-      <button className="button secondary">Use address</button>
-    </form>}
-    {account && <p className="mono">{account}</p>}
-    {status && <p className={`notice ${failure ? 'error' : ''}`} role={failure ? 'alert' : 'status'}>{status} {hash && api && (api.config.local ? <code>{hash}</code> : <a className="inline-link" href={`https://bscscan.com/tx/${hash}`}>View on BscScan</a>)}</p>}
+    {status && <p className={`notice workspace-status ${failure ? 'error' : ''}`} role={failure ? 'alert' : 'status'}>{status} {hash && api && (api.config.local ? <code>{hash}</code> : <a className="inline-link" href={`https://bscscan.com/tx/${hash}`}>View on BscScan</a>)}</p>}
     <div className="workspace-grid">
       <section className="panel"><h2>{tab === 'activity' ? 'Confirmed events' : 'On-chain records'}</h2>
         {selected && <a className="inline-link" href={`/app/${tab}`}>Back to {title}</a>}
