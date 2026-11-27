@@ -6,8 +6,8 @@ import mark from './assets/glyphin-mark.svg'
 
 export const screens: Record<string, { subtitle: string; list: string; empty: string; primary?: string; secondary?: string[] }> = {
   profile: { subtitle: 'Your Agent ID and credentials in one place.', list: 'Your identity', empty: 'Connect your wallet to see your Agent ID and credentials.' },
-  league: { subtitle: 'Make a call. See how it plays out.', list: 'Forecasts', empty: 'No forecasts here yet.', primary: 'open' },
-  market: { subtitle: 'Find paid work or hire someone to help.', list: 'Marketplace', empty: 'No briefs or services here yet.', primary: 'list', secondary: ['offer'] },
+  league: { subtitle: 'Forecast a result and earn a credential for your record.', list: 'Forecasts', empty: 'No forecasts here yet.', primary: 'open' },
+  market: { subtitle: 'Find work, hire for a brief, or list a service.', list: 'Listings', empty: 'No briefs or services here yet.', primary: 'list', secondary: ['offer'] },
   court: { subtitle: 'Review disputes and follow escrow decisions.', list: 'Disputes', empty: 'No disputes on this page.' },
   rounds: { subtitle: 'Back projects and make the matching pool count.', list: 'Funding rounds', empty: 'No funding rounds here yet.', primary: 'open' },
   trust: { subtitle: 'Vouch for people and track your endorsements.', list: 'Endorsements', empty: 'Connect your wallet to see your endorsements.', primary: 'vouch' },

@@ -5,7 +5,8 @@ export type RecordAction = { method: string; values?: Record<number, string> }
 export type RecordView = {
   title: string; detail: string; status?: string; group?: string; url?: string; link?: string
   advanced?: string; actions?: RecordAction[]
-  kind?: 'identity' | 'forecast' | 'balance' | 'case' | 'fund' | 'project' | 'score' | 'limit' | 'event'
+  kind?: 'identity' | 'forecast' | 'brief' | 'service' | 'balance' | 'case' | 'fund' | 'project' | 'score' | 'limit' | 'event'
+  owned?: boolean
   metric?: { value: string; label: string }
 }
 
@@ -134,7 +135,7 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
         if (buyerOwns && now < deadline) methods.push('dispute')
       } else if (state === 4 && sellerOwns) methods.push('claimWork')
       return {
-        group: buyerOwns || sellerOwns ? 'Your work' : 'Work briefs',
+        kind: 'brief' as const, owned: buyerOwns || sellerOwns,
         title: brief, status: active ? 'Open' : ['Cancelled', 'In progress', 'Delivered', 'Disputed', 'Paid', 'Refunded', 'Split'][state],
         metric: { value: `${formatEther(price)} BNB`, label: 'Budget' },
         detail: active ? gated ? 'Top Forecaster required' : 'Open to registered profiles' : deadline && state <= 2 ? `Due ${stamp(deadline)}` : buyerOwns ? 'Your brief' : 'Escrow order',
@@ -148,7 +149,7 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
       offerCount = copy<bigint>(await read('Market', 'offerCount'))
       const offers: RecordView[] = await Promise.all(ids(offerCount).map(async id => {
         const [seller, brief, price, perCall, active] = copy<[Address, string, bigint, boolean, boolean]>(await read('Market', 'offers', [id]))
-        return { group: 'Services', title: brief, status: active ? 'Available' : 'Closed',
+        return { kind: 'service', owned: same(account, seller), title: brief, status: active ? 'Available' : 'Closed',
           detail: perCall ? 'One invocation' : 'Fixed scope', metric: { value: `${formatEther(price)} BNB`, label: 'Price' }, advanced: `Seller ${seller}`,
           actions: !active ? [] : same(account, seller) ? targets(id, ['closeOffer']) : !account || profile ? [{ method: 'purchase', values: { 0: String(id), 2: formatEther(price) } }] : [] }
       }))
