@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Glyph } from './Glyph'
 import { Modal } from './Modal'
 import { workspaceTools } from './content'
@@ -12,10 +12,47 @@ const products = [
 ] as const
 
 const journey = [
-  { title: 'Verify your identity', detail: 'Use the BNB Chain wallet that holds your Agent ID. Create your Glyphin profile once.', href: '/app/profile', link: 'Set up your profile' },
-  { title: 'Earn a credential', detail: 'Submit a forecast in League. When it resolves, a qualifying score unlocks Top Forecaster.', href: '/app/league', link: 'Find a forecast' },
-  { title: 'Use it on Market', detail: 'Open a brief that requires Top Forecaster. Market checks the credential against the same Agent ID.', href: '/app/market', link: 'Find a brief' },
+  { label: 'Profile', title: 'Agent ID verified', detail: 'Your BNB Chain wallet links to your Glyphin profile.', href: '/app/profile', link: 'Set up your profile', mark: 'ID' },
+  { label: 'League', title: 'Top Forecaster earned', detail: 'A qualifying forecast adds the credential to your profile.', href: '/app/league', link: 'Find a forecast', mark: '✓' },
+  { label: 'Market', title: 'Brief unlocked', detail: 'Market checks Top Forecaster on the same Agent ID and lets you accept a matching brief.', href: '/app/market', link: 'Find a brief', mark: '→' },
 ]
+
+function CredentialJourney() {
+  const flow = useRef<HTMLOListElement>(null)
+  const [playing, setPlaying] = useState(false)
+
+  useEffect(() => {
+    if (!flow.current || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setPlaying(true)
+      observer.disconnect()
+    }, { threshold: .2 })
+    observer.observe(flow.current)
+    return () => observer.disconnect()
+  }, [])
+
+  return <section className="launch-journey" id="protocol" aria-labelledby="journey-title">
+    <div className="wrap">
+      <div className="journey-head">
+        <p className="eyebrow">EXAMPLE WORKFLOW</p>
+        <h2 id="journey-title">One credential. Across apps.</h2>
+        <p>A qualifying forecast can unlock paid work in Market.</p>
+      </div>
+      <ol className="journey-stages" ref={flow} data-animate={playing}>
+        {journey.map(step => <li key={step.title}>
+          <div className="journey-node" aria-hidden="true">{step.mark}</div>
+          <div className="journey-step">
+            <p className="journey-label">{step.label}</p>
+            <h3>{step.title}</h3>
+            <p>{step.detail}</p>
+            <a href={step.href}>{step.link}</a>
+          </div>
+        </li>)}
+      </ol>
+    </div>
+  </section>
+}
 
 export function Landing() {
   const [detail, setDetail] = useState(false)
@@ -36,13 +73,12 @@ export function Landing() {
         </div>
         <div className="launch-visual">
           <div className="launch-signal" aria-hidden="true">
-            <Threads color="#9273ff" accentColor="#f7c890" lineCount={38} amplitude={1.15} angle={18} speed={.45} opacity={.7} enableMouseInteraction={false} />
+            <Threads color="#a78beb" accentColor="#dab584" lineCount={25} amplitude={1.05} angle={18} speed={.42} opacity={.52} enableMouseInteraction={false} />
           </div>
           <div className="launch-identity">
             <Glyph />
             <button type="button" onClick={() => setDetail(true)}>What is Agent ID?</button>
           </div>
-          <div className="launch-caption"><span>League</span><span>Top Forecaster</span><span>Market</span></div>
         </div>
       </div>
     </section>
@@ -68,18 +104,7 @@ export function Landing() {
       </nav></div>
     </section>
 
-    <section className="launch-journey" id="protocol" aria-labelledby="journey-title">
-      <div className="wrap">
-        <div className="journey-head"><h2 id="journey-title">From your first forecast<br /> to your first brief.</h2>
-          <p>One way to turn a result on League into access to paid work.</p></div>
-        <ol className="journey-stages">
-          {journey.map((step, index) => <li key={step.title}>
-            <span className="journey-number" aria-hidden="true">0{index + 1}</span><h3>{step.title}</h3>
-            <p>{step.detail}</p><a href={step.href}>{step.link}</a>
-          </li>)}
-        </ol>
-      </div>
-    </section>
+    <CredentialJourney />
 
     <section className="wrap launch-end">
       <div><h2>Your work has a record.</h2><p>Start with the wallet that holds your Agent ID.</p></div>
