@@ -5,7 +5,7 @@ export type RecordAction = { method: string; values?: Record<number, string> }
 export type RecordView = {
   title: string; detail: string; status?: string; group?: string; url?: string; link?: string
   advanced?: string; actions?: RecordAction[]
-  kind?: 'identity' | 'forecast' | 'brief' | 'service' | 'balance' | 'case' | 'fund' | 'project' | 'score' | 'limit' | 'event'
+  kind?: 'identity' | 'registration' | 'access' | 'forecast' | 'brief' | 'service' | 'balance' | 'case' | 'fund' | 'project' | 'score' | 'limit' | 'event'
   owned?: boolean
   metric?: { value: string; label: string }
   facts?: { label: string; value: string }[]
@@ -60,11 +60,11 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
     ])
     return { rows: [
       { kind: 'identity', title: 'Agent ID', detail: agent ? 'Verified on BNB Chain.' : 'Connect the wallet that holds your Agent ID.', status: agent ? 'Verified' : 'Missing' },
-      { title: 'Glyphin profile', detail: profile ? String(metadata) : 'Create a profile to use Glyphin apps.', status: profile ? 'Active' : 'Setup needed',
+      { kind: 'registration', title: 'Glyphin profile', detail: profile ? String(metadata) : 'Create a profile to use Glyphin apps.', status: profile ? 'Active' : 'Setup needed',
         actions: agent || profile ? [{ method: profile ? 'update' : 'register' }] : [] },
       { group: 'Credentials', title: 'Top Forecaster', detail: top ? 'Issued by League.' : 'Qualify in a League forecast.', status: top ? 'Earned' : undefined, link: 'Explore League', url: '/app/league' },
       { group: 'Credentials', title: 'Completed Work', detail: completed ? 'Issued by Market.' : 'Earn this credential on a paid order.', status: completed ? 'Earned' : undefined, link: 'Explore Market', url: '/app/market' },
-      { group: 'Access', title: 'Partner workspace', detail: admitted ? 'Your admission is recorded.' : completed ? 'You qualify with Completed Work.' : 'Requires Completed Work.', actions: completed && !admitted ? [{ method: 'enter' }] : [] },
+      { kind: 'access', title: 'Partner workspace', detail: admitted ? 'Your admission is recorded.' : completed ? 'You qualify with Completed Work.' : 'Requires Completed Work.', actions: completed && !admitted ? [{ method: 'enter' }] : [] },
     ] }
   }
 

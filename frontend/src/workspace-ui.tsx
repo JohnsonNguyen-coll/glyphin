@@ -2,7 +2,6 @@ import { useRef, useState, type FormEvent } from 'react'
 import { keccak256 } from 'viem'
 import type { Action } from './actions'
 import { shortAddress, type RecordAction, type RecordView } from './records'
-import mark from './assets/glyphin-mark.svg'
 
 export const screens: Record<string, { subtitle: string; list: string; empty: string; primary?: string; secondary?: string[] }> = {
   profile: { subtitle: 'Your Agent ID and credentials in one place.', list: 'Your identity', empty: 'Connect your wallet to see your Agent ID and credentials.' },
@@ -51,7 +50,6 @@ export function RecordList({ records, actions, onAction, tab, selected }: {
         {group && <h3 className="record-group-name">{group}</h3>}
         <div className="record-collection" data-record-group={group || undefined}>
           {rows.map((row, index) => <article className="workspace-record" data-kind={row.kind} key={row.url ?? `${row.title}-${index}`}>
-            {row.kind === 'identity' && <img className="identity-mark" src={mark} alt="" width={72} height={72} />}
             <div className="record-copy">
               {row.status && <span className="record-status" data-available={['Open', 'Available', 'Active', 'Verified', 'Earned', 'Voting open'].includes(row.status)}>{row.status}</span>}
               <RecordTitle>{row.title}</RecordTitle>

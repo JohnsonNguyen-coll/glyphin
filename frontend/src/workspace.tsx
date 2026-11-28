@@ -7,6 +7,7 @@ import { loadRecords, type RecordView } from './records'
 import { ActionForm, RecordList, WalletLabel, screens, type ActionSelection } from './workspace-ui'
 import { ForecastBoard, MarketBoard } from './workspace-boards'
 import { WorkspaceGuide } from './workspace-guide'
+import { ProfileWorkspace } from './profile-workspace'
 
 type Provider = {
   request(args: { method: string; params?: unknown[] }): Promise<unknown>
@@ -102,7 +103,7 @@ export function Workspace({ tab }: { tab: string }) {
         await glyphin.verify()
         if (!controller.signal.aborted) {
           setApi(glyphin)
-          setConfigState(glyphin.config.local ? 'Local BNB Chain fork' : 'BNB Smart Chain')
+          setConfigState(glyphin.chain.name)
         }
       } catch (problem) {
         if (!controller.signal.aborted) setConfigState(`Cannot reach Glyphin: ${error(problem)}`)
@@ -144,7 +145,7 @@ export function Workspace({ tab }: { tab: string }) {
     setRecords([])
     const result = api ? loadRecords(api, tab, account, selected, controller.signal, page) :
       agentIDBalance(account!).then(balance => ({ more: false, rows: [{
-        title: 'Agent ID', status: balance > 0n ? 'Verified' : 'Missing',
+        kind: 'identity' as const, title: 'Agent ID', status: balance > 0n ? 'Verified' : 'Missing',
         detail: balance > 0n ? 'Verified on BNB Smart Chain.' : 'This wallet does not hold Agent ID.',
       }] }))
     result
@@ -293,7 +294,9 @@ export function Workspace({ tab }: { tab: string }) {
   const openAction = (action: Action) => choose({ method: action.method, action })
   const closeAction = () => { if (!busy) { setSelection(undefined); notice('') } }
   return <section className="workspace-page" aria-labelledby="workspace-title" data-screen={tab}>
-    <div className="workspace-hero">
+    {tab === 'profile' ? <ProfileWorkspace account={account} injected={injected} records={records} recordState={recordState}
+      checking={checking} actions={availableActions}
+      openWallet={openWallet} onAction={choose} refresh={() => setRevision(value => value + 1)} /> : <div className="workspace-hero">
       <div className="workspace-hero-copy">
         {selected && <a className="workspace-back" href={`/app/${tab}`}>All {screen.list.toLowerCase()}</a>}
         <h1 id="workspace-title">{title}</h1>
@@ -303,12 +306,11 @@ export function Workspace({ tab }: { tab: string }) {
         </div>}
       </div>
       <div className="workspace-session">
-        <span className="network-label" data-ready={!!api} role="status">{checking ? 'Checking network' : api ? configState : 'Network unavailable'}</span>
         {(api || tab === 'profile') && <button className="workspace-button wallet-control" onClick={openWallet}>
           {account ? <WalletLabel account={account} injected={injected} /> : walletTitle}
         </button>}
       </div>
-    </div>
+    </div>}
 
     {!api && !checking && <div className="workspace-alert" role="status">
       <p>{configState}</p>
@@ -319,7 +321,7 @@ export function Workspace({ tab }: { tab: string }) {
         <a className="inline-link" href={`https://bscscan.com/tx/${hash}`}>View on BscScan</a>)}
     </div>}
 
-    <WorkspaceGuide tab={tab} account={!!account} openWallet={openWallet} />
+    {tab !== 'profile' && <><WorkspaceGuide tab={tab} account={!!account} openWallet={openWallet} />
     <section className="workspace-content" aria-labelledby="workspace-list-title">
       <div className="workspace-list-head">
         <h2 id="workspace-list-title">{selected ? screen.list === 'Funding rounds' ? 'Round and projects' : 'Overview' : screen.list}</h2>
@@ -349,7 +351,7 @@ export function Workspace({ tab }: { tab: string }) {
         <div className="record-actions">{advancedActions.map(action =>
           <button className="workspace-button subtle" key={action.method} onClick={() => openAction(action)}>{action.title}</button>)}</div>
       </details>}
-    </section>
+    </section></>}
 
     {walletOpen && <Modal title={account ? 'Your wallet' : walletTitle} onClose={closeWallet}>
       <div className="workspace-wallet-dialog">

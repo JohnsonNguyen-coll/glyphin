@@ -6,11 +6,6 @@ type Guide = {
 }
 
 const guides: Record<string, Guide> = {
-  profile: {
-    title: 'Set up your Agent ID profile',
-    steps: [['Choose your wallet', 'Use the BNB Chain address that holds your Agent ID.'], ['Register your profile', 'Add a public profile link and confirm the transaction.'], ['Earn your first credential', 'Pick a forecast in League or complete a paid brief in Market.']],
-    help: 'start-with-a-profile', finish: { label: 'Browse League', href: '/app/league' },
-  },
   league: {
     title: 'How to make a forecast',
     steps: [['Pick an open round', 'Read the question, cutoff and oracle rule before you submit.'], ['Enter a probability', 'Use 0% for impossible, 50% for equally likely, or 100% for certain. Each wallet gets one forecast per round.'], ['Check your result', 'After settlement, check your Brier loss. A loss of 0.04 or lower can earn Top Forecaster.']],
@@ -50,15 +45,13 @@ const guides: Record<string, Guide> = {
 
 export function WorkspaceGuide({ tab, account, openWallet }: { tab: string; account: boolean; openWallet: () => void }) {
   const guide = guides[tab]
-  return <details className="task-guide" id="workspace-guide" key={tab} open={!account && tab === 'profile'}>
+  return <details className="task-guide" id="workspace-guide" key={tab}>
     <summary>{guide.title}</summary>
     <ol className="task-steps">
       {guide.steps.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}
     </ol>
     <div className="task-links">
-      {!account && !['activity', 'court'].includes(tab) && <button className="workspace-button solid" type="button" onClick={openWallet}>
-        {tab === 'profile' ? 'Find your Agent ID' : 'Connect wallet'}
-      </button>}
+      {!account && !['activity', 'court'].includes(tab) && <button className="workspace-button solid" type="button" onClick={openWallet}>Connect wallet</button>}
       {guide.finish && <a className="workspace-button subtle" href={guide.finish.href}>{guide.finish.label}</a>}
       <a className="board-link" href={'/docs#' + guide.help}>Read the guide</a>
     </div>
