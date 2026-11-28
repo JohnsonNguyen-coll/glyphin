@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Glyph } from './Glyph'
-import { Modal } from './Modal'
 import { workspaceTools } from './content'
-import Threads from './components/Threads'
+import glyphinMark from './assets/glyphin-mark.svg'
 
 const products = [
   { key: 'league', name: 'League', title: 'Make a forecast.', intro: 'Pick an open question, set your probability, then check how you scored after it resolves.', stages: ['Pick a question', 'Set a probability', 'Claim if eligible'], link: 'Browse forecasts' },
@@ -12,50 +11,64 @@ const products = [
 ] as const
 
 const journey = [
-  { label: 'Profile', title: 'Agent ID verified', detail: 'Your BNB Chain wallet links to your Glyphin profile.', href: '/app/profile', link: 'Set up your profile', mark: 'ID' },
-  { label: 'League', title: 'Top Forecaster earned', detail: 'A qualifying forecast adds the credential to your profile.', href: '/app/league', link: 'Find a forecast', mark: '✓' },
-  { label: 'Market', title: 'Brief unlocked', detail: 'Market checks Top Forecaster on the same Agent ID and lets you accept a matching brief.', href: '/app/market', link: 'Find a brief', mark: '→' },
-]
+  { app: 'Profile', title: 'Verify your identity', field: 'Wallet identity', value: 'Agent ID', result: 'Verified on BNB Chain' },
+  { app: 'League', title: 'Earn proof', field: 'Credential earned', value: 'Top Forecaster', result: 'Added to the same Agent ID' },
+  { app: 'Market', title: 'Qualify for work', field: 'Brief requires', value: 'Top Forecaster', result: 'Credential verified · Brief unlocked' },
+] as const
 
 function CredentialJourney() {
-  const flow = useRef<HTMLOListElement>(null)
-  const [playing, setPlaying] = useState(false)
+  const flow = useRef<HTMLDivElement>(null)
+  const [step, setStep] = useState(0)
+  const [selection, setSelection] = useState<number>()
 
   useEffect(() => {
-    if (!flow.current || typeof IntersectionObserver === 'undefined') return
+    if (selection !== undefined || !flow.current || typeof IntersectionObserver === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let timers: number[] = []
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
-      setPlaying(true)
       observer.disconnect()
+      timers = [1, 2].map(index => window.setTimeout(() => setStep(index), index * 2100))
     }, { threshold: .2 })
     observer.observe(flow.current)
-    return () => observer.disconnect()
-  }, [])
+    return () => {
+      observer.disconnect()
+      timers.forEach(timer => window.clearTimeout(timer))
+    }
+  }, [selection])
+
+  const active = selection ?? step
+  const example = journey[active]
 
   return <section className="launch-journey" id="protocol" aria-labelledby="journey-title">
-    <div className="wrap">
+    <div className="wrap journey-layout">
       <div className="journey-head">
         <p className="eyebrow">EXAMPLE WORKFLOW</p>
         <h2 id="journey-title">One credential. Across apps.</h2>
-        <p>A qualifying forecast can unlock paid work in Market.</p>
+        <p>Connect an Agent ID, earn Top Forecaster in League, then use it to qualify for a brief on Market.</p>
       </div>
-      <ol className="journey-stages" ref={flow} data-animate={playing}>
-        {journey.map(step => <li key={step.title}>
-          <div className="journey-node" aria-hidden="true">{step.mark}</div>
-          <div className="journey-step">
-            <p className="journey-label">{step.label}</p>
-            <h3>{step.title}</h3>
-            <p>{step.detail}</p>
-            <a href={step.href}>{step.link}</a>
+      <div className="journey-demo" ref={flow} data-step={active}>
+        <ol className="journey-picker" aria-label="Example workflow steps">
+          {journey.map((item, index) => <li key={item.app}>
+            <button type="button" aria-pressed={index === active} aria-controls="journey-example" onClick={() => setSelection(index)}>
+              <span>{item.app}</span><small>{item.title}</small>
+            </button>
+          </li>)}
+        </ol>
+        <div className="journey-display" id="journey-example">
+          <div className="journey-example" key={active}>
+            <p>{example.field}</p>
+            <h3>{example.value}</h3>
+            <div className="journey-result"><span aria-hidden="true" />{example.result}</div>
           </div>
-        </li>)}
-      </ol>
+          <img src={glyphinMark} alt="" width={96} height={96} className="journey-mark" />
+        </div>
+      </div>
     </div>
   </section>
 }
 
 export function Landing() {
-  const [detail, setDetail] = useState(false)
   const [active, setActive] = useState(0)
   const product = products[active]
 
@@ -71,15 +84,7 @@ export function Landing() {
             <a className="button secondary" href="#ecosystem">Explore the apps</a>
           </div>
         </div>
-        <div className="launch-visual">
-          <div className="launch-signal" aria-hidden="true">
-            <Threads color="#a78beb" accentColor="#dab584" lineCount={25} amplitude={1.05} angle={18} speed={.42} opacity={.52} enableMouseInteraction={false} />
-          </div>
-          <div className="launch-identity">
-            <Glyph />
-            <button type="button" onClick={() => setDetail(true)}>What is Agent ID?</button>
-          </div>
-        </div>
+        <div className="launch-visual"><Glyph /></div>
       </div>
     </section>
 
@@ -111,9 +116,5 @@ export function Landing() {
       <div className="actions"><a className="button primary" href="/app">Launch Glyphin</a><a className="button secondary" href="/docs">Read the guide</a></div>
     </section>
 
-    {detail && <Modal title="One ID across Glyphin" onClose={() => setDetail(false)}>
-      <p>Your Agent ID links your BNB Chain wallet to your Glyphin profile. Apps can check the credentials you earn on League or Market.</p>
-      <a className="button primary" href="/app/profile">Explore your profile</a>
-    </Modal>}
   </div>
 }

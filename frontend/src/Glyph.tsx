@@ -72,12 +72,6 @@ export function Glyph({ paused = false }: { paused?: boolean }) {
       }
 
       ctx.clearRect(0, 0, width, height)
-      const glow = ctx.createRadialGradient(centerX, centerY, unit * .22, centerX, centerY, unit * 1.7)
-      glow.addColorStop(0, '#e1a95838')
-      glow.addColorStop(1, '#e1a95800')
-      ctx.fillStyle = glow
-      ctx.fillRect(0, 0, width, height)
-
       const metal = ctx.createLinearGradient(centerX - unit, centerY - unit, centerX + unit, centerY + unit)
       metal.addColorStop(0, '#776784')
       metal.addColorStop(.65, '#302139')
