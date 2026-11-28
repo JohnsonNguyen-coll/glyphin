@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Glyph } from './Glyph'
 import { workspaceTools } from './content'
-import glyphinMark from './assets/glyphin-mark.svg'
 
 const products = [
   { key: 'league', name: 'League', title: 'Make a forecast.', intro: 'Pick an open question, set your probability, then check how you scored after it resolves.', stages: ['Pick a question', 'Set a probability', 'Claim if eligible'], link: 'Browse forecasts' },
@@ -10,60 +9,44 @@ const products = [
   { key: 'rounds', name: 'Rounds', title: 'Back a project.', intro: 'Open a funding round to find its projects and see how direct contributions are matched.', stages: ['Choose a round', 'Find a project', 'Contribute'], link: 'Browse rounds' },
 ] as const
 
-const journey = [
-  { app: 'Profile', title: 'Verify your identity', field: 'Wallet identity', value: 'Agent ID', result: 'Verified on BNB Chain' },
-  { app: 'League', title: 'Earn proof', field: 'Credential earned', value: 'Top Forecaster', result: 'Added to the same Agent ID' },
-  { app: 'Market', title: 'Qualify for work', field: 'Brief requires', value: 'Top Forecaster', result: 'Credential verified · Brief unlocked' },
-] as const
-
 function CredentialJourney() {
-  const flow = useRef<HTMLDivElement>(null)
-  const [step, setStep] = useState(0)
-  const [selection, setSelection] = useState<number>()
+  const flow = useRef<HTMLElement>(null)
+  const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    if (selection !== undefined || !flow.current || typeof IntersectionObserver === 'undefined' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let timers: number[] = []
+    if (!flow.current || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
+      setVisible(true)
       observer.disconnect()
-      timers = [1, 2].map(index => window.setTimeout(() => setStep(index), index * 2100))
-    }, { threshold: .2 })
+    }, { threshold: .35 })
     observer.observe(flow.current)
-    return () => {
-      observer.disconnect()
-      timers.forEach(timer => window.clearTimeout(timer))
-    }
-  }, [selection])
-
-  const active = selection ?? step
-  const example = journey[active]
+    return () => observer.disconnect()
+  }, [])
 
   return <section className="launch-journey" id="protocol" aria-labelledby="journey-title">
     <div className="wrap journey-layout">
       <div className="journey-head">
         <p className="eyebrow">EXAMPLE WORKFLOW</p>
         <h2 id="journey-title">One credential. Across apps.</h2>
-        <p>Connect an Agent ID, earn Top Forecaster in League, then use it to qualify for a brief on Market.</p>
+        <p>Earn Top Forecaster in League. Market checks the credential on the same Agent ID to unlock a brief.</p>
       </div>
-      <div className="journey-demo" ref={flow} data-step={active}>
-        <ol className="journey-picker" aria-label="Example workflow steps">
-          {journey.map((item, index) => <li key={item.app}>
-            <button type="button" aria-pressed={index === active} aria-controls="journey-example" onClick={() => setSelection(index)}>
-              <span>{item.app}</span><small>{item.title}</small>
-            </button>
-          </li>)}
-        </ol>
-        <div className="journey-display" id="journey-example">
-          <div className="journey-example" key={active}>
-            <p>{example.field}</p>
-            <h3>{example.value}</h3>
-            <div className="journey-result"><span aria-hidden="true" />{example.result}</div>
-          </div>
-          <img src={glyphinMark} alt="" width={96} height={96} className="journey-mark" />
+      <figure className="credential-scene" ref={flow} data-entered={visible} aria-label="Illustration of a League credential unlocking a Market brief">
+        <div className="credential-sheet credential-forecast">
+          <p className="credential-app">League</p>
+          <dl className="credential-score"><dt>Brier loss</dt><dd>0.0324</dd></dl>
+          <div className="credential-gauge" aria-hidden="true"><span /></div>
+          <p className="credential-threshold">Qualifies at 0.04 or below</p>
         </div>
-      </div>
+        <div className="credential-sheet credential-brief">
+          <p className="credential-app">Market</p>
+          <h3>Research brief</h3>
+          <p className="credential-requirement">Requires Top Forecaster</p>
+          <p className="credential-unlocked">Eligible to accept</p>
+        </div>
+        <div className="credential-track" aria-hidden="true" />
+        <div className="credential-ticket"><span>Top Forecaster</span><small>Linked to Agent ID</small></div>
+      </figure>
     </div>
   </section>
 }
