@@ -1,11 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Glyph } from './Glyph'
+import { Landing } from './Landing'
 import { apps, tabs, workspaceTools } from './content'
-import { Modal } from './Modal'
-import { IdentityOrbit } from './components/IdentityOrbit'
-import { ProofWalkthrough } from './components/ProofWalkthrough'
-import { SignalBackground } from './components/SignalBackground'
 import glyphinMark from './assets/glyphin-mark.svg'
 import '@fontsource-variable/space-grotesk'
 import './styles.css'
@@ -52,10 +48,12 @@ function Header({ route, inApp, tab }: { route: string; inApp: boolean; tab: str
   </header>
 }
 
-function Footer() {
-  return <footer className="footer">
+function Footer({ landing }: { landing: boolean }) {
+  return <footer className={landing ? "footer landing-footer" : "footer"}>
     <div className="wrap footer-grid">
-      <div className="footer-brand"><Brand /><p>Portable credentials for Agent ID on BNB Chain.</p></div>
+      <div className="footer-brand"><Brand /><p>Portable credentials for Agent ID on BNB Chain.</p>
+        {landing && <a className="footer-home-link" href="/app/profile">Open your profile</a>}
+      </div>
       <nav aria-label="Apps"><h2>Apps</h2>
         {apps.map(app => <a key={app.key} href={`/app/${app.key}`}>{app.label}</a>)}
       </nav>
@@ -69,47 +67,6 @@ function Footer() {
       </nav>
     </div>
   </footer>
-}
-
-function Landing() {
-  const [detail, setDetail] = useState(false)
-  return <>
-    <section className="hero-region wrap" aria-labelledby="hero-title">
-      <SignalBackground tone="orbit" />
-      <div className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow">AGENT ID / BNB CHAIN</p>
-          <h1 id="hero-title">Build a reputation <em>you can reuse.</em></h1>
-          <p className="lede">Earn credentials for what you do on-chain. Use them across Glyphin to qualify for work and other opportunities.</p>
-          <div className="actions"><a className="button primary" href="/app">Launch App</a><a className="button secondary" href="#ecosystem">Explore Apps</a></div>
-        </div>
-        <IdentityOrbit onIdentity={() => setDetail(true)} />
-      </div>
-    </section>
-    <section className="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title">
-      <div className="wrap ecosystem-inner">
-        <div className="ecosystem-heading">
-          <p className="eyebrow">THE ECOSYSTEM</p>
-          <h2 id="ecosystem-title">Four apps. One profile.</h2>
-        </div>
-        <ul className="app-directory" aria-label="Glyphin apps">
-          {apps.map(app => <li key={app.key}>
-            <a href={`/app/${app.key}`}><h3>{app.label}</h3><p>{app.intro}</p><span>Open {app.label}</span></a>
-          </li>)}
-        </ul>
-        <section className="workspace-tools" aria-labelledby="workspace-tools-title">
-          <h3 id="workspace-tools-title">Workspace tools</h3>
-          <ul>{workspaceTools.map(tool => <li key={tool.key}><a href={`/app/${tool.key}`}>{tool.label}</a></li>)}</ul>
-        </section>
-      </div>
-    </section>
-    <ProofWalkthrough />
-    <section className="wrap landing-start">
-      <div><h2>Start with your Agent ID.</h2><p>Find your profile and see which credentials you can earn.</p></div>
-      <a className="button primary" href="/app/profile">Find your profile</a>
-    </section>
-    {detail && <Modal title="One ID across Glyphin" onClose={() => setDetail(false)}><div className="modal-glyph"><Glyph /></div><p>Agent ID identifies your profile. Apps can verify the credentials you earn and use them to unlock new opportunities.</p><a className="button primary" href="/app/profile">Explore your profile</a></Modal>}
-  </>
 }
 
 const docs = [
@@ -150,7 +107,7 @@ function Site() {
     <main id="main" className={inApp ? 'workspace-main' : undefined}>{inApp ? <div className="wrap workspace">
       {active ? <Suspense fallback={<p role="status">Loading workspace…</p>}><Workspace tab={active.key} /></Suspense> : <section className="panel"><h1>Page unavailable</h1><a href="/app">Open workspace</a></section>}
     </div> : route === '/docs' ? <Docs /> : route === '/' ? <Landing /> : <section className="wrap docs"><h1>Page unavailable</h1><a href="/">Return to Glyphin</a></section>}</main>
-    {!inApp && <Footer />}
+    {!inApp && <Footer landing={route === '/'} />}
   </>
 }
 
