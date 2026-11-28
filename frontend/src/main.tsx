@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Glyph } from './Glyph'
 import { apps, tabs, workspaceTools } from './content'
@@ -15,6 +15,41 @@ import './workspace.css'
 const Workspace = lazy(async () => ({ default: (await import('./workspace')).Workspace }))
 function Brand() {
   return <a className="brand" href="/"><img src={glyphinMark} width="32" height="32" alt="" />Glyphin</a>
+}
+
+function Header({ route, inApp, tab }: { route: string; inApp: boolean; tab: string }) {
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const header = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!open) return
+    function closeOutside(event: PointerEvent) {
+      if (!header.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    return () => document.removeEventListener('pointerdown', closeOutside)
+  }, [open])
+
+  return <header className="header" ref={header} onKeyDown={event => {
+    if (event.key === 'Escape' && open) { setOpen(false); trigger.current?.focus() }
+  }}>
+    <div className="wrap header-inner" data-workspace={inApp}>
+      <Brand />
+      <button ref={trigger} type="button" className="nav-toggle button secondary" aria-expanded={open}
+        aria-controls="site-navigation" onClick={() => setOpen(value => !value)}>{open ? 'Close menu' : 'Menu'}</button>
+      <div className="nav-links" id="site-navigation" data-open={open}>
+        <nav aria-label={inApp ? 'App navigation' : 'Main navigation'}>
+          {inApp ? tabs.map(item => <a key={item.key} href={'/app/' + item.key} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>) :
+            <>
+              <a href="/#ecosystem" onClick={() => { setOpen(false); trigger.current?.focus({ preventScroll: true }) }}>Ecosystem</a>
+              <a href="/#protocol" onClick={() => { setOpen(false); trigger.current?.focus({ preventScroll: true }) }}>Protocol</a>
+              <a href="/docs" aria-current={route === '/docs' ? 'page' : undefined}>Docs</a>
+            </>}
+        </nav>
+        {inApp ? <a className="button secondary" href="/docs">Help</a> : <a className="button primary" href="/app">Launch App</a>}
+      </div>
+    </div>
+  </header>
 }
 
 function Footer() {
@@ -94,17 +129,7 @@ function Site() {
   const active = tabs.find(item => item.key === tab)
   return <>
     <a className="skip" href="#main">Skip to content</a>
-    <header className="header"><div className="wrap header-inner" data-workspace={inApp}>
-      <Brand />
-      {inApp ? <nav className="app-navbar" aria-label="App navigation">
-        {tabs.map(item => <a key={item.key} href={`/app/${item.key}`} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>)}
-      </nav> : <nav aria-label="Main navigation">
-        {route === '/' && <><a className="landing-nav" href="#ecosystem">Ecosystem</a><a className="landing-nav" href="#protocol">Protocol</a></>}
-        <a href="/docs" aria-current={route === '/docs' ? 'page' : undefined}>Docs</a>
-      </nav>}
-      {inApp && <a className="app-help" href="/docs">Help</a>}
-      {!inApp && <a className="button primary header-launch" href="/app">Launch App</a>}
-    </div></header>
+    <Header route={route} inApp={inApp} tab={tab} />
     <main id="main" className={inApp ? 'workspace-main' : undefined}>{inApp ? <div className="wrap workspace">
       {active ? <Suspense fallback={<p role="status">Loading workspace…</p>}><Workspace tab={active.key} /></Suspense> : <section className="panel"><h1>Page unavailable</h1><a href="/app">Open workspace</a></section>}
     </div> : route === '/docs' ? <Docs /> : route === '/' ? <Landing /> : <section className="wrap docs"><h1>Page unavailable</h1><a href="/">Return to Glyphin</a></section>}</main>
