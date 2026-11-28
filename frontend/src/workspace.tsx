@@ -33,6 +33,7 @@ export function Workspace({ tab }: { tab: string }) {
   const [pending, setPending] = useState<ActionSelection>()
   const [more, setMore] = useState(false)
   const [query, setQuery] = useState('')
+  const [activityModule, setActivityModule] = useState('')
   const [preview, setPreview] = useState<Preview>()
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
@@ -53,8 +54,9 @@ export function Workspace({ tab }: { tab: string }) {
   const advancedActions = tab === 'trust' ? availableActions.filter(action => ['release', 'enforceSlash', 'decide'].includes(action.method)) : []
   const walletNeeded = ['profile', 'trust', 'policy'].includes(tab) && !account
   const Board = tab === 'league' ? ForecastBoard : tab === 'market' ? MarketBoard : undefined
-  const filtered = records.filter(row => row.kind === 'balance' ||
-    `${row.title} ${row.detail} ${row.status ?? ''} ${row.group ?? ''} ${row.metric?.value ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const activityModules = tab === 'activity' ? [...new Set(records.filter(row => row.kind === 'event').map(row => row.detail))].sort() : []
+  const filtered = records.filter(row => (!activityModule || row.detail === activityModule) && (row.kind === 'balance' ||
+    `${row.title} ${row.detail} ${row.status ?? ''} ${row.group ?? ''} ${row.metric?.value ?? ''}`.toLowerCase().includes(query.trim().toLowerCase())))
   const walletTitle = tab === 'profile' ? 'Find your Agent ID' : 'Connect wallet'
 
   useEffect(() => {
@@ -320,11 +322,15 @@ export function Workspace({ tab }: { tab: string }) {
       <div className="workspace-list-head">
         <h2 id="workspace-list-title">{selected ? screen.list === 'Funding rounds' ? 'Round and projects' : 'Overview' : screen.list}</h2>
         <div className="workspace-list-tools">
+          {activityModules.length > 1 && <select aria-label="Filter activity by module" value={activityModule} onChange={event => setActivityModule(event.target.value)}>
+            <option value="">All modules</option>
+            {activityModules.map(module => <option key={module}>{module}</option>)}
+          </select>}
           {records.length > 3 && <input type="search" aria-label={`Search ${screen.list.toLowerCase()} on this page`} value={query} onChange={event => setQuery(event.target.value)} placeholder="Search this page" />}
           {(api || account) && <button className="text-button" onClick={() => setRevision(value => value + 1)}>Refresh</button>}
         </div>
       </div>
-      {recordState ? <div className="workspace-empty" role="status"><p>{recordState}</p></div> :
+      {checking || recordState ? <div className="workspace-empty" role="status" data-loading={checking || recordState.startsWith('Loading')}><p>{checking ? 'Checking network…' : recordState}</p></div> :
         Board && api && (!selected || records.length > 0) ? <Board records={filtered} actions={availableActions} onAction={choose} selected={!!selected} /> :
         filtered.length > 0 ? <RecordList records={filtered} actions={availableActions} onAction={choose} tab={tab} /> :
         (api || tab === 'profile') && <div className="workspace-empty">

@@ -8,6 +8,7 @@ export type RecordView = {
   kind?: 'identity' | 'forecast' | 'brief' | 'service' | 'balance' | 'case' | 'fund' | 'project' | 'score' | 'limit' | 'event'
   owned?: boolean
   metric?: { value: string; label: string }
+  votes?: { buyer: number; seller: number }
 }
 
 const stamp = (seconds: bigint) => new Date(Number(seconds) * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -60,9 +61,9 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
       { kind: 'identity', title: 'Agent ID', detail: agent ? 'Verified on BNB Chain.' : 'Connect the wallet that holds your Agent ID.', status: agent ? 'Verified' : 'Missing' },
       { title: 'Glyphin profile', detail: profile ? String(metadata) : 'Create a profile to use Glyphin apps.', status: profile ? 'Active' : 'Setup needed',
         actions: agent || profile ? [{ method: profile ? 'update' : 'register' }] : [] },
-      { title: 'Top Forecaster', detail: top ? 'Issued by League.' : 'Qualify in a League forecast.', status: top ? 'Earned' : undefined, link: 'Explore League', url: '/app/league' },
-      { title: 'Completed Work', detail: completed ? 'Issued by Market.' : 'Earn this credential on a paid order.', status: completed ? 'Earned' : undefined, link: 'Explore Market', url: '/app/market' },
-      { title: 'Partner workspace', detail: admitted ? 'Your admission is recorded.' : completed ? 'You qualify with Completed Work.' : 'Requires Completed Work.', actions: completed && !admitted ? [{ method: 'enter' }] : [] },
+      { group: 'Credentials', title: 'Top Forecaster', detail: top ? 'Issued by League.' : 'Qualify in a League forecast.', status: top ? 'Earned' : undefined, link: 'Explore League', url: '/app/league' },
+      { group: 'Credentials', title: 'Completed Work', detail: completed ? 'Issued by Market.' : 'Earn this credential on a paid order.', status: completed ? 'Earned' : undefined, link: 'Explore Market', url: '/app/market' },
+      { group: 'Access', title: 'Partner workspace', detail: admitted ? 'Your admission is recorded.' : completed ? 'You qualify with Completed Work.' : 'Requires Completed Work.', actions: completed && !admitted ? [{ method: 'enter' }] : [] },
     ] }
   }
 
@@ -115,6 +116,7 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
         }
         if (!final && now >= closes) methods.push('finalize')
         return { kind: 'case' as const, title: brief || 'Work dispute', status: final ? 'Finalized' : now < closes ? 'Voting open' : 'Ready for verdict',
+          votes: { buyer: buyerVotes, seller: sellerVotes },
           detail: final ? `${buyerVotes} buyer / ${sellerVotes} seller votes` : `Voting closes ${stamp(closes)}`,
           metric: final ? { value: `${share / 100}%`, label: 'Awarded to seller' } : { value: `${buyerVotes} / ${sellerVotes}`, label: 'Buyer / seller votes' },
           advanced: `Buyer ${buyer} · Seller ${seller} · Evidence ${proof}`,

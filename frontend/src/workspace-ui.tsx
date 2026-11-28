@@ -17,6 +17,16 @@ export const screens: Record<string, { subtitle: string; list: string; empty: st
 
 export type ActionSelection = RecordAction & { action: Action; subject?: string }
 
+function VoteSplit({ buyer, seller }: { buyer: number; seller: number }) {
+  const total = buyer + seller
+  const share = total ? buyer / total * 100 : 0
+  return <div className="vote-split">
+    <div className="vote-track" aria-hidden="true"><span style={{ width: share + '%' }} />
+      <span style={{ width: (total ? 100 - share : 0) + '%' }} /></div>
+    <p><span>Buyer <strong>{buyer}</strong></span><span>Seller <strong>{seller}</strong></span></p>
+  </div>
+}
+
 export function RecordList({ records, actions, onAction, tab }: {
   records: RecordView[]; actions: Action[]; onAction: (selection: ActionSelection) => void; tab: string
 }) {
@@ -42,6 +52,7 @@ export function RecordList({ records, actions, onAction, tab }: {
               {row.advanced && <details className="record-technical"><summary>Details</summary><p>{row.advanced}</p></details>}
             </div>
             {row.metric && <div className="record-metric"><small>{row.metric.label}</small><strong>{row.metric.value}</strong></div>}
+            {row.votes && <VoteSplit {...row.votes} />}
             <div className="record-actions">
               {row.url && <a href={row.url} aria-label={`${row.link}: ${row.title}`}>{row.link}</a>}
               {row.actions?.map(step => {
