@@ -53,7 +53,7 @@
 .credential-scene {
   min-width: 0;
   overflow: hidden;
-  padding: 1.35rem 0 1.6rem;
+  padding: 1.35rem 0 .85rem;
 }
 .credential-deck {
   display: grid;
@@ -116,6 +116,29 @@
   line-height: 1.2;
   font-weight: 660;
 }
+.credential-handoff { position: relative; min-height: 3.9rem; }
+.credential-trail {
+  position: absolute;
+  inset: .7rem 15% auto 20%;
+  height: 1rem;
+  border-bottom: 1px solid #d1bdec;
+  border-radius: 50%;
+  transform-origin: left;
+}
+.credential-pass {
+  position: absolute;
+  top: .45rem; left: 72%;
+  transform: translateX(-50%) rotate(2deg);
+  display: grid; gap: .1rem;
+  width: max-content; max-width: 54%;
+  padding: .43rem .69rem;
+  border: 1px solid #d6c1ef; border-radius: .55rem;
+  background: #f2eaff; color: #45266e;
+  text-align: center; line-height: 1.2;
+  box-shadow: 0 3px 10px #3e246118;
+}
+.credential-pass strong { font-size: .87rem; font-weight: 660; }
+.credential-pass small { font-size: .71rem; }
 
 @media (prefers-reduced-motion: no-preference) {
   .credential-scene {
@@ -136,6 +159,8 @@
   .credential-slide:nth-child(4) { --flip-at: 3.25s; }
   .credential-scene[data-entered="true"] .credential-gauge span { animation: credential-qualify 500ms ease-out 1.24s both; }
   .credential-scene[data-entered="true"] .credential-unlocked { animation: credential-confirm 340ms ease-out 3.9s both; }
+  .credential-scene[data-entered="true"] .credential-trail { animation: credential-qualify 1s ease-in-out 3.15s both; }
+  .credential-scene[data-entered="true"] .credential-pass { animation: credential-handoff 1.25s ease-in-out 3.05s both; }
 }
 @keyframes credential-deck-slide {
   0%, 15% { transform: translateX(0); }
@@ -152,6 +177,11 @@
 @keyframes credential-confirm {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
+}
+@keyframes credential-handoff {
+  0% { left: 31%; opacity: 0; transform: translate(-50%, -8px) rotate(-7deg); }
+  24% { left: 31%; opacity: 1; transform: translate(-50%, 0) rotate(-7deg); }
+  100% { left: 72%; opacity: 1; transform: translateX(-50%) rotate(2deg); }
 }
 
 

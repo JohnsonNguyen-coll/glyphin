@@ -64,6 +64,10 @@ function CredentialJourney() {
             </article>
           </div>
         </div>
+        <div className="credential-handoff" aria-hidden="true">
+          <div className="credential-trail" />
+          <div className="credential-pass"><strong>Top Forecaster</strong><small>Linked to Agent ID</small></div>
+        </div>
       </figure>
     </div>
   </section>
