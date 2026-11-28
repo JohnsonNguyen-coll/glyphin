@@ -17,6 +17,13 @@ export const screens: Record<string, { subtitle: string; list: string; empty: st
 
 export type ActionSelection = RecordAction & { action: Action; subject?: string }
 
+export function RecordFacts({ record }: { record: RecordView }) {
+  if (!record.facts?.length) return null
+  return <dl className="record-facts">
+    {record.facts.map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+  </dl>
+}
+
 function VoteSplit({ buyer, seller }: { buyer: number; seller: number }) {
   const total = buyer + seller
   const share = total ? buyer / total * 100 : 0
@@ -27,8 +34,8 @@ function VoteSplit({ buyer, seller }: { buyer: number; seller: number }) {
   </div>
 }
 
-export function RecordList({ records, actions, onAction, tab }: {
-  records: RecordView[]; actions: Action[]; onAction: (selection: ActionSelection) => void; tab: string
+export function RecordList({ records, actions, onAction, tab, selected }: {
+  records: RecordView[]; actions: Action[]; onAction: (selection: ActionSelection) => void; tab: string; selected: boolean
 }) {
   const groups = new Map<string, RecordView[]>()
   for (const row of records) {
@@ -42,13 +49,14 @@ export function RecordList({ records, actions, onAction, tab }: {
       const RecordTitle = group ? 'h4' : 'h3'
       return <div className="record-group" key={group}>
         {group && <h3 className="record-group-name">{group}</h3>}
-        <div className="record-collection">
+        <div className="record-collection" data-record-group={group || undefined}>
           {rows.map((row, index) => <article className="workspace-record" data-kind={row.kind} key={row.url ?? `${row.title}-${index}`}>
             {row.kind === 'identity' && <img className="identity-mark" src={mark} alt="" width={72} height={72} />}
             <div className="record-copy">
               {row.status && <span className="record-status" data-available={['Open', 'Available', 'Active', 'Verified', 'Earned', 'Voting open'].includes(row.status)}>{row.status}</span>}
               <RecordTitle>{row.title}</RecordTitle>
               {row.detail && <p>{row.detail}</p>}
+              {selected && <RecordFacts record={row} />}
               {row.advanced && <details className="record-technical"><summary>Details</summary><p>{row.advanced}</p></details>}
             </div>
             {row.metric && <div className="record-metric"><small>{row.metric.label}</small><strong>{row.metric.value}</strong></div>}

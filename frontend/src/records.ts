@@ -8,6 +8,7 @@ export type RecordView = {
   kind?: 'identity' | 'forecast' | 'brief' | 'service' | 'balance' | 'case' | 'fund' | 'project' | 'score' | 'limit' | 'event'
   owned?: boolean
   metric?: { value: string; label: string }
+  facts?: { label: string; value: string }[]
   votes?: { buyer: number; seller: number }
 }
 
@@ -83,6 +84,13 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
         detail: resolved ? score !== null ? `Your Brier loss: ${score}` : 'Forecast complete' : `Closes ${stamp(closes)} · Settles ${stamp(settles)}`,
         metric: resolved ? { value: outcome ? 'Yes' : 'No', label: 'Outcome' } : undefined,
         advanced: `Oracle ${feed} · Threshold ${threshold} in feed units · Window ${delay}s`,
+        facts: [
+          { label: 'Forecast cutoff', value: stamp(closes) },
+          { label: 'Settlement from', value: stamp(settles) },
+          { label: 'Yes when oracle value reaches', value: `${threshold} feed units` },
+          { label: 'Oracle observation window', value: `${delay} seconds from settlement` },
+          { label: 'Oracle contract', value: feed },
+        ],
         url: selectedId ? undefined : `/app/league/${id}`, link: 'View round', actions: targets(id, methods),
       }
     }))
@@ -91,7 +99,10 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
       const events = await recent('League')
       const holders = new Set(events?.filter(event => event.event === 'ForecastSubmitted' && event.args?.id === String(id))
         .map(event => event.args?.holder).filter((holder): holder is Address => !!holder && isAddress(holder)))
-      const scores = await Promise.all([...holders].map(async holder => ({ holder, loss: Number(await read('League', 'loss', [id, holder])) / 1e8 })))
+      const scores = (await Promise.allSettled([...holders].map(async holder => {
+        if (!await read('League', 'submitted', [id, holder])) return null
+        return { holder, loss: Number(await read('League', 'loss', [id, holder])) / 1e8 }
+      }))).flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : [])
       scores.sort((a, b) => a.loss - b.loss || a.holder.localeCompare(b.holder))
       rows.push(...scores.map(({ holder, loss }) => ({
         group: 'Leaderboard', title: `Rank ${scores.findIndex(score => score.loss === loss) + 1} · ${shortAddress(holder)}`, detail: `Brier loss ${loss}`, advanced: holder,
@@ -117,10 +128,12 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
         if (!final && now >= closes) methods.push('finalize')
         return { kind: 'case' as const, title: brief || 'Work dispute', status: final ? 'Finalized' : now < closes ? 'Voting open' : 'Ready for verdict',
           votes: { buyer: buyerVotes, seller: sellerVotes },
+          facts: [{ label: 'Evidence hash', value: proof }, { label: 'Voting cutoff', value: stamp(closes) }],
           detail: final ? '' : `Voting closes ${stamp(closes)}`,
           metric: final ? { value: `${share / 100}%`, label: 'Awarded to seller' } : undefined,
           advanced: `Buyer ${buyer} · Seller ${seller} · Evidence ${proof}`,
-          link: 'View dispute', url: selectedId ? undefined : `/app/court/${id}`, actions: targets(id, methods) }
+          link: selectedId ? 'View Market order' : 'View dispute',
+          url: selectedId ? `/app/market/${id}` : `/app/court/${id}`, actions: targets(id, methods) }
       }
       const [, seller,, deadline, state, proof] = copy<[Address, Address, bigint, bigint, number, string]>(await read('Market', 'orders', [id]))
       const methods: string[] = []
@@ -140,6 +153,11 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
         kind: 'brief' as const, owned: buyerOwns || sellerOwns,
         title: brief, status: active ? 'Open' : ['Cancelled', 'In progress', 'Delivered', 'Disputed', 'Paid', 'Refunded', 'Split'][state],
         metric: { value: `${formatEther(price)} BNB`, label: 'Budget' },
+        facts: [
+          { label: 'To accept', value: gated ? 'Active profile + Top Forecaster' : 'Active Glyphin profile' },
+          { label: 'Payment', value: 'Held in escrow until settlement' },
+          ...(deadline ? [{ label: 'Order deadline', value: stamp(deadline) }] : []),
+        ],
         detail: active ? gated ? 'Top Forecaster required' : 'Open to registered profiles' : deadline && state <= 2 ? `Due ${stamp(deadline)}` : buyerOwns ? 'Your brief' : 'Escrow order',
         advanced: `Client ${buyer}${deadline ? ` · Seller ${seller}` : ''}${proof !== zeroHash ? ` · Evidence ${proof}` : ''}`,
         link: 'View brief', url: selectedId ? undefined : `/app/market/${id}`, actions: targets(id, methods),

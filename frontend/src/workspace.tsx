@@ -6,6 +6,7 @@ import { Modal } from './Modal'
 import { loadRecords, type RecordView } from './records'
 import { ActionForm, RecordList, WalletLabel, screens, type ActionSelection } from './workspace-ui'
 import { ForecastBoard, MarketBoard } from './workspace-boards'
+import { WorkspaceGuide } from './workspace-guide'
 
 type Provider = {
   request(args: { method: string; params?: unknown[] }): Promise<unknown>
@@ -318,6 +319,7 @@ export function Workspace({ tab }: { tab: string }) {
         <a className="inline-link" href={`https://bscscan.com/tx/${hash}`}>View on BscScan</a>)}
     </div>}
 
+    <WorkspaceGuide tab={tab} account={!!account} openWallet={openWallet} />
     <section className="workspace-content" aria-labelledby="workspace-list-title">
       <div className="workspace-list-head">
         <h2 id="workspace-list-title">{selected ? screen.list === 'Funding rounds' ? 'Round and projects' : 'Overview' : screen.list}</h2>
@@ -332,7 +334,7 @@ export function Workspace({ tab }: { tab: string }) {
       </div>
       {checking || recordState ? <div className="workspace-empty" role="status" data-loading={checking || recordState.startsWith('Loading')}><p>{checking ? 'Checking network…' : recordState}</p></div> :
         Board && api && (!selected || records.length > 0) ? <Board records={filtered} actions={availableActions} onAction={choose} selected={!!selected} /> :
-        filtered.length > 0 ? <RecordList records={filtered} actions={availableActions} onAction={choose} tab={tab} /> :
+        filtered.length > 0 ? <RecordList records={filtered} actions={availableActions} onAction={choose} tab={tab} selected={!!selected} /> :
         (api || tab === 'profile') && <div className="workspace-empty">
           <p>{walletNeeded ? tab === 'policy' ? 'Connect your wallet to see your recipient limits.' : screen.empty :
             records.length ? 'No matches on this page.' : selected ? 'This item could not be found.' : screen.empty}</p>

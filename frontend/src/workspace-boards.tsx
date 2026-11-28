@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Action } from './actions'
 import type { RecordView } from './records'
-import type { ActionSelection } from './workspace-ui'
+import { RecordFacts, type ActionSelection } from './workspace-ui'
 
 type BoardProps = { records: RecordView[]; actions: Action[]; onAction: (selection: ActionSelection) => void; selected: boolean }
 
@@ -19,6 +19,7 @@ function RecordButtons({ record, actions, onAction }: Omit<BoardProps, 'records'
 function RecordDetails({ value }: { value?: string }) {
   return value && <details className="record-technical"><summary>On-chain details</summary><p>{value}</p></details>
 }
+
 
 const forecastTabs = ['All', 'Open', 'Awaiting result', 'Resolved'] as const
 type ForecastFilter = typeof forecastTabs[number]
@@ -44,7 +45,8 @@ export function ForecastBoard({ records, actions, onAction, selected }: BoardPro
           <div className="forecast-feature-main">
             <span className="board-status" data-active={matches(featured, 'Open')}>{featured.status}</span>
             <h3>{featured.title}</h3>
-            <p>{featured.detail}</p>
+            {(featured.status === 'Resolved' || !selected) && <p>{featured.detail}</p>}
+            {selected && <RecordFacts record={featured} />}
             <RecordButtons record={featured} actions={actions} onAction={onAction} />
             <RecordDetails value={featured.advanced} />
           </div>
@@ -52,7 +54,10 @@ export function ForecastBoard({ records, actions, onAction, selected }: BoardPro
             <dt>{featured.metric.label}</dt>
             <dd>{featured.metric.value}</dd>
           </dl>}
-        </article> : <div className="workspace-empty"><p>No forecasts in this view.</p></div>}
+        </article> : <div className="workspace-empty"><h3>{filter === 'Open' ? 'No open rounds' : 'No forecasts in this view'}</h3>
+          <p>Choose another status to see the other rounds on this page.</p>
+          {filter !== 'All' && <button className="workspace-button subtle" type="button" onClick={() => setFilter('All')}>Show all forecasts</button>}
+        </div>}
         {others.length > 0 && <ul className="forecast-list">
           {others.map((record, index) => <li key={record.url ?? index}>
             <div>
@@ -81,6 +86,16 @@ export function ForecastBoard({ records, actions, onAction, selected }: BoardPro
 
 const marketTabs = ['Work briefs', 'Services', 'My work'] as const
 type MarketFilter = typeof marketTabs[number]
+
+const orderProgress = ['Open', 'In progress', 'Delivered', 'Paid']
+function OrderProgress({ status }: { status?: string }) {
+  const current = orderProgress.indexOf(status ?? '')
+  if (current < 0) return null
+  return <ol className="order-progress" aria-label="Order progress">
+    {orderProgress.map((step, index) => <li key={step} aria-current={index === current ? 'step' : undefined}
+      data-reached={index <= current}>{step}</li>)}
+  </ol>
+}
 
 export function MarketBoard({ records, actions, onAction, selected }: BoardProps) {
   const [filter, setFilter] = useState<MarketFilter>('Work briefs')
@@ -111,11 +126,16 @@ export function MarketBoard({ records, actions, onAction, selected }: BoardProps
           <span className="board-status" data-active={active(record)}>{record.status}</span>
           <h3>{record.title}</h3>
           <p>{record.detail}</p>
+          {selected && <OrderProgress status={record.status} />}
+          {selected && <RecordFacts record={record} />}
           <RecordDetails value={record.advanced} />
         </div>
         {record.metric && <div className="market-price"><span>{record.metric.label}</span><strong>{record.metric.value}</strong></div>}
         <RecordButtons record={record} actions={actions} onAction={onAction} />
       </article>)}
-    </div> : <div className="workspace-empty"><p>{filter === 'My work' ? 'Orders and services linked to your wallet appear here.' : 'No listings match this view.'}</p></div>}
+    </div> : <div className="workspace-empty"><h3>{filter === 'My work' ? 'No work linked to this wallet' : 'No listings match this view'}</h3>
+      <p>{filter === 'My work' ? 'Connect the wallet you use for orders and services.' : onlyOpen ? 'Include closed listings to see past work and services.' : 'Try another marketplace tab or clear your search.'}</p>
+      {onlyOpen && filter !== 'My work' && <button className="workspace-button subtle" type="button" onClick={() => setOnlyOpen(false)}>Include closed listings</button>}
+    </div>}
   </div>
 }
