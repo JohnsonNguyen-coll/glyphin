@@ -13,12 +13,12 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, .94fr);
   align-items: center;
   gap: clamp(.75rem, 4vw, 3.25rem);
-  padding: clamp(1.4rem, 5.5vw, 4.6rem);
+  padding: clamp(1.4rem, 4.4vw, 4rem);
 }
 .hero h1 {
-  max-width: 11ch;
+  max-width: 14ch;
   margin-block: .24em;
-  font-size: clamp(3rem, 6.7vw, 6rem);
+  font-size: clamp(3rem, 5.8vw, 5.8rem);
   font-weight: 630;
   letter-spacing: -.073em;
   line-height: .99;

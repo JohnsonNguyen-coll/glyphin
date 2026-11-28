@@ -117,8 +117,8 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
         if (!final && now >= closes) methods.push('finalize')
         return { kind: 'case' as const, title: brief || 'Work dispute', status: final ? 'Finalized' : now < closes ? 'Voting open' : 'Ready for verdict',
           votes: { buyer: buyerVotes, seller: sellerVotes },
-          detail: final ? `${buyerVotes} buyer / ${sellerVotes} seller votes` : `Voting closes ${stamp(closes)}`,
-          metric: final ? { value: `${share / 100}%`, label: 'Awarded to seller' } : { value: `${buyerVotes} / ${sellerVotes}`, label: 'Buyer / seller votes' },
+          detail: final ? '' : `Voting closes ${stamp(closes)}`,
+          metric: final ? { value: `${share / 100}%`, label: 'Awarded to seller' } : undefined,
           advanced: `Buyer ${buyer} · Seller ${seller} · Evidence ${proof}`,
           link: 'View dispute', url: selectedId ? undefined : `/app/court/${id}`, actions: targets(id, methods) }
       }
