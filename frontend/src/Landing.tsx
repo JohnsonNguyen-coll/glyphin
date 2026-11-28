@@ -16,7 +16,7 @@ function CredentialJourney() {
   useEffect(() => {
     if (!flow.current || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
+      if (entry.intersectionRatio < .35) return
       setVisible(true)
       observer.disconnect()
     }, { threshold: .35 })
@@ -32,20 +32,38 @@ function CredentialJourney() {
         <p>Earn Top Forecaster in League. Market checks the credential on the same Agent ID to unlock a brief.</p>
       </div>
       <figure className="credential-scene" ref={flow} data-entered={visible} aria-label="Illustration of a League credential unlocking a Market brief">
-        <div className="credential-sheet credential-forecast">
-          <p className="credential-app">League</p>
-          <dl className="credential-score"><dt>Brier loss</dt><dd>0.0324</dd></dl>
-          <div className="credential-gauge" aria-hidden="true"><span /></div>
-          <p className="credential-threshold">Qualifies at 0.04 or below</p>
+        <div className="credential-deck">
+          <div className="credential-slide">
+            <article className="credential-sheet credential-profile">
+              <p className="credential-app">Profile</p>
+              <h3>Agent ID</h3>
+              <p className="credential-status">Wallet verified on BNB Chain</p>
+            </article>
+          </div>
+          <div className="credential-slide">
+            <article className="credential-sheet credential-forecast">
+              <p className="credential-app">League</p>
+              <dl className="credential-score"><dt>Brier loss</dt><dd>0.0324</dd></dl>
+              <div className="credential-gauge" aria-hidden="true"><span /></div>
+              <p className="credential-threshold">Qualifies at 0.04 or below</p>
+            </article>
+          </div>
+          <div className="credential-slide">
+            <article className="credential-sheet credential-award">
+              <p className="credential-app">Credential issued</p>
+              <h3>Top Forecaster</h3>
+              <p className="credential-status">Linked to the same Agent ID</p>
+            </article>
+          </div>
+          <div className="credential-slide">
+            <article className="credential-sheet credential-brief">
+              <p className="credential-app">Market</p>
+              <h3>Research brief</h3>
+              <p className="credential-requirement">Requires Top Forecaster</p>
+              <p className="credential-unlocked">Eligible to accept</p>
+            </article>
+          </div>
         </div>
-        <div className="credential-sheet credential-brief">
-          <p className="credential-app">Market</p>
-          <h3>Research brief</h3>
-          <p className="credential-requirement">Requires Top Forecaster</p>
-          <p className="credential-unlocked">Eligible to accept</p>
-        </div>
-        <div className="credential-track" aria-hidden="true" />
-        <div className="credential-ticket"><span>Top Forecaster</span><small>Linked to Agent ID</small></div>
       </figure>
     </div>
   </section>
