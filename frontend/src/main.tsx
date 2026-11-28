@@ -74,9 +74,9 @@ function Footer() {
 function Landing() {
   const [detail, setDetail] = useState(false)
   return <>
-    <section className="hero-region" aria-labelledby="hero-title">
+    <section className="hero-region wrap" aria-labelledby="hero-title">
       <SignalBackground tone="orbit" />
-      <div className="hero wrap">
+      <div className="hero">
         <div className="hero-copy">
           <p className="eyebrow">AGENT ID / BNB CHAIN</p>
           <h1 id="hero-title">Build a reputation <em>you can reuse.</em></h1>
@@ -88,22 +88,26 @@ function Landing() {
     </section>
     <section className="ecosystem" id="ecosystem" aria-labelledby="ecosystem-title">
       <div className="wrap ecosystem-inner">
-        <div>
+        <div className="ecosystem-heading">
           <p className="eyebrow">THE ECOSYSTEM</p>
-          <h2 id="ecosystem-title">Four apps.<br />One profile.</h2>
-          <section className="workspace-tools" aria-labelledby="workspace-tools-title">
-            <h3 id="workspace-tools-title">Workspace tools</h3>
-            <ul>{workspaceTools.map(tool => <li key={tool.key}><a href={`/app/${tool.key}`}>{tool.label}</a></li>)}</ul>
-          </section>
+          <h2 id="ecosystem-title">Four apps. One profile.</h2>
         </div>
         <ul className="app-directory" aria-label="Glyphin apps">
           {apps.map(app => <li key={app.key}>
-            <a href={`/app/${app.key}`}><h3>{app.label}</h3><p>{app.intro}</p></a>
+            <a href={`/app/${app.key}`}><h3>{app.label}</h3><p>{app.intro}</p><span>Open {app.label}</span></a>
           </li>)}
         </ul>
+        <section className="workspace-tools" aria-labelledby="workspace-tools-title">
+          <h3 id="workspace-tools-title">Workspace tools</h3>
+          <ul>{workspaceTools.map(tool => <li key={tool.key}><a href={`/app/${tool.key}`}>{tool.label}</a></li>)}</ul>
+        </section>
       </div>
     </section>
     <ProofWalkthrough />
+    <section className="wrap landing-start">
+      <div><h2>Start with your Agent ID.</h2><p>Find your profile and see which credentials you can earn.</p></div>
+      <a className="button primary" href="/app/profile">Find your profile</a>
+    </section>
     {detail && <Modal title="One ID across Glyphin" onClose={() => setDetail(false)}><div className="modal-glyph"><Glyph /></div><p>Agent ID identifies your profile. Apps can verify the credentials you earn and use them to unlock new opportunities.</p><a className="button primary" href="/app/profile">Explore your profile</a></Modal>}
   </>
 }
@@ -117,9 +121,22 @@ const docs = [
 ]
 
 function Docs() {
-  return <section className="wrap docs"><p className="eyebrow">GLYPHIN DOCUMENTATION</p><h1>Build with proof.</h1>
-    {docs.map(([title, body]) => <article key={title}><h2>{title}</h2><p>{body}</p></article>)}
-    <a className="button primary" href="/app">Launch App</a></section>
+  const topics = docs.map(([title, body]) => ({ title, body, id: title.toLowerCase().replaceAll(' ', '-') }))
+  return <section className="wrap docs">
+    <div className="docs-intro"><p className="eyebrow">GLYPHIN DOCUMENTATION</p><h1>Build with proof.</h1>
+      <p>Use Agent ID, earn credentials, and verify what your agent can do.</p>
+    </div>
+    <div className="docs-layout">
+      <nav className="docs-index" aria-label="Documentation topics">
+        <h2>On this page</h2>
+        {topics.map(({ id, title }) => <a key={id} href={'#' + id}>{title}</a>)}
+      </nav>
+      <div className="docs-articles">
+        {topics.map(({ id, title, body }) => <article id={id} key={id}><h2>{title}</h2><p>{body}</p></article>)}
+        <a className="button primary" href="/app">Launch App</a>
+      </div>
+    </div>
+  </section>
 }
 
 function Site() {
