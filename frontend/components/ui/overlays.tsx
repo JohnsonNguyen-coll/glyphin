@@ -5,7 +5,7 @@ import * as RadixTabs from '@radix-ui/react-tabs'
 import * as RadixTooltip from '@radix-ui/react-tooltip'
 import { X } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
-import { t } from '@/lib/i18n'
+import { t } from '@/locales'
 
 export function Modal({ title, description, children, trigger, open, onOpenChange, drawer = false, dismissible = true }: {
   title: string; description: string; children: ReactNode; trigger?: ReactElement;

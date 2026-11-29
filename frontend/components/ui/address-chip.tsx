@@ -1,7 +1,7 @@
 'use client'
 
 import type { Address } from 'viem'
-import { t } from '@/lib/i18n'
+import { t } from '@/locales'
 import { useToast } from './feedback'
 import { Tooltip } from './overlays'
 

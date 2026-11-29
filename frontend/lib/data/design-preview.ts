@@ -1,5 +1,5 @@
 import { AGENT_ID_REGISTRY } from './network'
-import { t } from '@/lib/i18n'
+import { t } from '@/locales'
 import type { TransactionReview } from '@/components/transactions'
 
 export const swatches = Object.entries(t.system.colors).map(([variable, label]) => ({ variable, label }))

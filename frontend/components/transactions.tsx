@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import type { Address } from 'viem'
-import { t } from '@/lib/i18n'
+import { t } from '@/locales'
 import { Modal } from '@/components/ui/overlays'
 import { Button } from '@/components/ui/primitives'
 

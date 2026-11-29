@@ -2,6 +2,11 @@ export const en = {
   brand: 'Glyphin',
   nav: { feed: 'Feed', research: 'Research', reports: 'Reports', analysts: 'Analysts', main: 'Main navigation', mobile: 'Mobile navigation', system: 'Design system', skip: 'Skip to content' },
   footer: { disclaimer: 'Information only, not investment advice.' },
+  ui: {
+    citation: 'Citation {number} from {source}', anchor: 'Anchored on-chain', anchorMissing: 'No on-chain anchor',
+    anchorHelp: 'Only the content hash is anchored on-chain.', complete: 'Complete',
+    pagination: '{table} pagination', page: 'Page {current} of {total}', previous: 'Previous', next: 'Next',
+  },
   common: { retry: 'Try again', loading: 'Loading', close: 'Close', cancel: 'Cancel', confirm: 'Confirm', copy: 'Copy address', copied: 'Address copied', copyFailed: 'Could not copy address', explorer: 'View on BscScan', error: 'Something went wrong', unexpected: 'The page could not load. Try again.', pageMissing: 'Page not found', back: 'Back to the feed', ascending: 'Sort ascending', descending: 'Sort descending', positive: 'Positive', caution: 'Caution', negative: 'Negative', neutral: 'Neutral' },
   wallet: { connect: 'Connect wallet', connecting: 'Connecting…', disconnect: 'Disconnect', select: 'Choose your wallet', description: 'Connect a wallet to check your Agent ID. Glyphin never needs your recovery phrase or private key.', unavailable: 'No compatible browser wallet detected.', failure: 'Wallet connection failed.', getId: 'Get Agent ID', checking: 'Checking Agent ID…', verified: 'Agent ID verified', unknown: 'Agent ID unavailable', wrongChain: 'Agent ID is checked on BNB Chain.' },
   tx: { title: 'Review transaction', description: 'Review these details before continuing in your wallet.', amount: 'Amount', contract: 'Contract', network: 'Network', gas: 'Estimated gas', wait: 'Awaiting wallet…', feeMissing: 'Gas estimate unavailable', failure: 'Could not continue in your wallet. Try again.', preview: 'Nothing was sent. This is a component preview.' },
@@ -71,8 +76,12 @@ export const en = {
     analysts: { title: 'Analysts', subtitle: 'Discover researchers and confirm their on-chain identity.', empty: 'No analysts available', detail: 'Analyst profiles will appear here when a profile source is connected.' },
   },
   system: {
+    danger: 'Danger', workflow: 'Progress & workflow', evidence: 'Citations & anchors', evidenceTimeline: 'Source timeline',
+    spacing: 'Spacing', textSizes: 'Type scale', typeSample: 'Aa', pixels: '{size} px',
+    steps: { details: 'Details', content: 'Content', pricing: 'Pricing', review: 'Review' },
+    progress: 'Steps completed', advance: 'Next step', restart: 'Restart preview',
     title: 'Design system', subtitle: 'A component reference for the Glyphin workspace.', theme: 'Theme', light: 'Light mode', dark: 'Dark mode', tokens: 'Color tokens', typography: 'Typography & metrics', components: 'Controls', feedback: 'Feedback & status', table: 'Data tables', overlays: 'Overlays', identity: 'Wallet & identity',
-    colors: { background: 'Canvas', card: 'Surface', elevated: 'Elevated', border: 'Border', foreground: 'Text', 'muted-foreground': 'Muted', accent: 'Accent', positive: 'Success', caution: 'Warning', destructive: 'Error' },
+    colors: { background: 'Canvas', card: 'Surface', elevated: 'Elevated', border: 'Border', foreground: 'Text', 'muted-foreground': 'Muted', primary: 'Primary', accent: 'Accent', gradient: 'Accent gradient', ring: 'Focus ring', positive: 'Success', caution: 'Warning', destructive: 'Error' },
     primary: 'Primary', secondary: 'Secondary', ghost: 'Ghost', filter: 'Filter', overview: 'Overview', activity: 'Activity', overviewText: 'Use tabs to switch between related views.', activityText: 'Tabs support arrow keys and restore focus.', neutral: 'Neutral', empty: 'Nothing to show', emptyText: 'A clear next step belongs here when data is absent.', error: 'Data unavailable', errorText: 'A retry returns users to the same view.', toast: 'Show toast', toastTitle: 'Changes saved', toastCopy: 'The toast is announced and can be dismissed.', tooltip: 'Show tooltip', tooltipText: 'Tooltips appear on hover or focus.', modal: 'Open modal', drawer: 'Open drawer', confirm: 'Review transaction preview', overlayTitle: 'Overlay preview', overlayText: 'The overlay moves focus inside and supports Escape to close.', address: 'Public Agent ID registry', liveTable: 'Live governance sources', count: 'Discussions currently in the feed', examples: 'Component states',
   },
 }

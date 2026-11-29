@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useStory } from '@/lib/data/feed-hooks'
-import { locale, t } from '@/lib/i18n'
+import { locale, t } from '@/locales'
 import { Badge, buttonStyles, Card, EmptyState, ErrorState, LoadingState } from '@/components/ui/primitives'
 import { StoryAssign } from './story-assign'
 

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Mic } from 'lucide-react'
 import { Button } from '@/components/ui/primitives'
-import { t } from '@/lib/i18n'
+import { t } from '@/locales'
 
 type Capture = {
   start(): void

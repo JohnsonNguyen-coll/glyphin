@@ -5,7 +5,7 @@ import '@fontsource-variable/inter'
 import './globals.css'
 import { Providers } from '@/components/providers'
 import { Shell } from '@/components/shell'
-import { locale, t } from '@/lib/i18n'
+import { locale, t } from '@/locales'
 
 export const metadata: Metadata = { title: t.brand, description: t.feed.subtitle }
 

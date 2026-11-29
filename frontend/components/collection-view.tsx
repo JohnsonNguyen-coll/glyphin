@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useCollection } from '@/lib/data/hooks'
 import { useSavedBriefs } from '@/lib/data/briefs'
 import { workspacePath } from '@/lib/data/research-task'
-import { t } from '@/lib/i18n'
+import { t } from '@/locales'
 import { buttonStyles, Card, EmptyState, ErrorState, LoadingState } from '@/components/ui/primitives'
 import { RiskBanner } from '@/components/risk-banner'
 

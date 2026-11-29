@@ -3,7 +3,7 @@
 import { animate, motion, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { locale, t } from '@/lib/i18n'
+import { locale, t } from '@/locales'
 import { Badge, type Tone } from './primitives'
 
 type ToastMessage = { title: string; detail?: string }

@@ -8,7 +8,7 @@ import { useConnection } from 'wagmi'
 import { useAgentIdentity } from '@/lib/data/hooks'
 import type { AgentIdentity } from '@/lib/data/types'
 import { AGENT_ID_GUIDE } from '@/lib/data/network'
-import { t } from '@/lib/i18n'
+import { t } from '@/locales'
 import { Badge, Button, StatusDot } from '@/components/ui/primitives'
 import { useWalletDialog } from '@/components/wallet-dialog'
 

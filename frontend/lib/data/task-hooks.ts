@@ -10,7 +10,7 @@ import { useTransactionConfirmation } from '@/components/transactions'
 import { useSaveBrief } from './briefs'
 import { request } from './hooks'
 import { forgetPendingTask, quoteTask, readPendingTask, rememberPendingTask, taskAbi, taskCommitment, type PendingResearchTask, type TaskBrief } from './research-task'
-import { t } from '@/lib/i18n'
+import { t } from '@/locales'
 
 export function useResearchTaskRegistry() {
   return useQuery({ queryKey: ['research-task-registry'], staleTime: 60_000,

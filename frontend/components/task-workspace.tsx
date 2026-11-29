@@ -8,7 +8,7 @@ import { useSavedBriefs } from '@/lib/data/briefs'
 import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
 import { taskAbi, taskCommitment } from '@/lib/data/research-task'
 import { AGENT_ID_REGISTRY } from '@/lib/data/network'
-import { locale, t } from '@/lib/i18n'
+import { locale, t } from '@/locales'
 import { AddressChip } from '@/components/ui/address-chip'
 import { Badge, Card, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
 
