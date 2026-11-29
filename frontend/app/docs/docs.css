@@ -46,8 +46,29 @@ html:has(.docs-page) { scroll-padding-top: 0; }
   scrollbar-width: thin; scrollbar-color: #40516b transparent;
 }
 .docs-menu-button { display: none; }
-.docs-nav-group + .docs-nav-group { margin-top: 1.05rem; }
-.docs-nav-group > p { margin: 0 0 .35rem .65rem; color: var(--landing-muted); font-size: .78rem; font-weight: 780; }
+.docs-nav-group + .docs-nav-group { margin-top: 1.18rem; }
+.docs-nav-title {
+  display: flex;
+  align-items: center;
+  gap: .62rem;
+  margin: 0 .27rem .38rem .15rem;
+  color: #a7b6cd;
+  font-size: .68rem;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: .115em;
+  text-transform: uppercase;
+}
+.docs-nav-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--docs-rule);
+}
+.docs-nav-group:has(a[aria-current=page]) .docs-nav-title { color: var(--docs-accent); }
+.docs-nav-group:has(a[aria-current=page]) .docs-nav-title::after {
+  background: color-mix(in srgb, var(--docs-accent) 30%, var(--docs-rule));
+}
 .docs-nav-group ul { display: grid; gap: .12rem; margin: 0; padding: 0; list-style: none; }
 .docs-nav-group a {
   display: flex; align-items: center; min-height: 42px; border: 1px solid transparent;

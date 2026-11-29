@@ -26,8 +26,8 @@ export function DocsNavigation() {
       onClick={() => setOpen(value => !value)}>{docs.topics}</button>
     <nav id="docs-topics" aria-label={docs.navigation}>
       {(Object.keys(docs.groups) as DocPage['group'][]).map(group => <div className="docs-nav-group" key={group}>
-        <p>{docs.groups[group]}</p>
-        <ul>{docPages.filter(page => page.group === group).map(page => {
+        <h2 className="docs-nav-title" id={'docs-nav-' + group}>{docs.groups[group]}</h2>
+        <ul aria-labelledby={'docs-nav-' + group}>{docPages.filter(page => page.group === group).map(page => {
           const href = docsHref(page.slug)
           return <li key={page.slug}><Link href={href} aria-current={pathname === href ? 'page' : undefined}
             onClick={() => setOpen(false)}>{page.label}</Link></li>
