@@ -7,6 +7,8 @@ const topics = docPages.filter(page => page.slug !== 'overview')
 
 type TopicProps = { params: Promise<{ topic: string }> }
 
+export const dynamicParams = false
+
 export function generateStaticParams() {
   return topics.map(page => ({ topic: page.slug }))
 }
