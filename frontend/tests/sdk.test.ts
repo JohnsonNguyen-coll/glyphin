@@ -3,6 +3,7 @@ import test from 'node:test'
 import { decodeFunctionData, keccak256, stringToHex, type Address } from 'viem'
 import { OFFICIAL_AGENT_ID, abi, createGlyphin, deployment, modules } from '../../backend/sdk/index.js'
 import { actions, parseAction } from '../src/actions.js'
+import { compareSource, evidenceDigest, sourceEvidenceMarkdown, type SourceSnapshot } from '../lib/data/source-evidence.js'
 
 const contracts = Object.fromEntries(modules.map((module, index) => [module, `0x${(index + 1).toString(16).padStart(40, '0')}`]))
 const input = { chainId: 56, rpc: 'https://bsc-dataseed.bnbchain.org', startBlock: 1, agentID: OFFICIAL_AGENT_ID, contracts }
@@ -50,4 +51,21 @@ test('evidence references enter calldata as hashes', () => {
   assert.deepEqual(parseAction(action, form), { args: [3n, keccak256(stringToHex(reference))], value: 0n })
   form.set('1', '0x1234')
   assert.throws(() => parseAction(action, form), /32-byte hash/)
+})
+
+test('source evidence distinguishes source changes from the time of the check and anchors exact report text', () => {
+  const first: SourceSnapshot = {
+    source: 'Governance', url: 'https://example.test/t/1', title: 'Fee update', postCount: 2,
+    capturedAt: '2026-11-26T00:00:00.000Z', lastPostAt: null,
+    originalVersion: 1, originalDigest: '1'.repeat(64),
+  }
+  const same = { ...first, capturedAt: '2026-11-27T00:00:00.000Z' }
+  assert.deepEqual(compareSource(first, same), [])
+  const updated = { ...same, postCount: 3, originalDigest: '2'.repeat(64) }
+  assert.deepEqual(compareSource(first, updated).map(item => item.key), ['Posts', 'Original post SHA-256'])
+  const text = sourceEvidenceMarkdown(updated, first, 'Reviewed observation', 'What changed on-chain?')
+  assert.match(text, /Posts: 2 → 3/)
+  assert.match(text, /What changed on-chain/)
+  assert.equal(evidenceDigest(text), keccak256(stringToHex(text)))
+  assert.notEqual(evidenceDigest(text + '\n'), evidenceDigest(text))
 })

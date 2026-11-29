@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { z } from 'zod'
-import { sources } from './feed.js'
+import { sources } from './feed'
 
 const topicSchema = z.object({
   id: z.number().int().positive(), title: z.string(), posts_count: z.number().int().positive(),

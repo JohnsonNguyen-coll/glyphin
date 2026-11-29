@@ -14,12 +14,14 @@ import { PaginatedList } from '@/components/ui/pagination'
 import { AnchorBadge, CitationChip, Timeline } from '@/components/ui/research-primitives'
 import { StoryVoice } from '@/components/story-voice'
 import { locale, t } from '@/locales'
+import { evidence } from '@/locales/evidence'
 import { Gate } from './gate'
 import { EvidenceCard } from './evidence-card'
+import { SourceEvidencePanel } from './source-evidence-panel'
 import type { Address } from 'viem'
 
-export function WorkspaceChat({ id, brief, version, owner, contract }: {
-  id: string; brief?: TaskBrief; version: bigint; owner: Address; contract: Address;
+export function WorkspaceChat({ id, brief, version, owner, contract, onRecorded }: {
+  id: string; brief?: TaskBrief; version: bigint; owner: Address; contract: Address; onRecorded: () => void;
 }) {
   const { address } = useConnection()
   const records = useSavedBriefs()
@@ -75,12 +77,13 @@ export function WorkspaceChat({ id, brief, version, owner, contract }: {
       </ul>}</PaginatedList> : <p>{t.product.noTasks}</p>}
     </div>
 
-  return <section className="research-chat">
+  return <><section className="research-chat">
     <div className="chat-main">
       <header className="chat-header">
         <h1>{brief?.question ?? t.story.taskLabel.replace('{id}', id)}</h1>
         <Button variant="secondary" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => setHistoryOpen(value => !value)}>{t.product.history}</Button>
         <Button variant="secondary" onClick={() => setDrawer(true)}>{t.product.evidence}</Button>
+        {own && brief && <a className={buttonStyles({ variant: 'secondary' })} href="#source-evidence">{evidence.title}</a>}
       </header>
       <div id={historyId} hidden={!historyOpen} className="chat-history-panel">{historyOpen && history}</div>
       <div className="chat-scroll" ref={viewport} onScroll={event => {
@@ -131,4 +134,10 @@ export function WorkspaceChat({ id, brief, version, owner, contract }: {
       ]} />
     </Drawer>
   </section>
+    {own && brief && <section id="source-evidence"><Gate requires="agentId">
+      <SourceEvidencePanel id={id} owner={owner} contract={contract} version={version} source={brief.source}
+        suggestedNotes={chat.busy ? undefined : [...chat.messages].reverse().find(message => message.role === 'assistant')?.text}
+        onRecorded={() => { onRecorded(); if (version > 0n) void versions.refetch() }} />
+    </Gate></section>}
+  </>
 }

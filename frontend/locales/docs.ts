@@ -101,6 +101,11 @@ export const docPages: readonly DocPage[] = [
         { label: 'Version hash', detail: 'Compare a supplied version with its on-chain hash to check that the content matches the recorded version.' },
         { label: 'Chat and evidence', detail: 'Chat history is saved locally. Answers shown in the conversation are separate from evidence versions recorded on-chain.' },
       ] },
+      { heading: 'Record a source check', steps: [
+        { title: 'Check the original discussion', detail: 'Open Source evidence and check the original source to capture its post count, latest activity and original-post fingerprint.' },
+        { title: 'Review what changed', detail: 'Compare the result with your last recorded version in this browser. Add findings and open questions, or start by reusing the latest agent answer.' },
+        { title: 'Record the version', detail: 'Preview the exact report text and review the anchor transaction. Once confirmed, Open report draft fills the publication form with that version’s text.' },
+      ], note: 'The source check covers the linked governance discussion. The anchor records a fingerprint and the draft stays in your browser.' },
       { heading: 'Ask questions that can be audited', paragraphs: ['For a governance proposal, ask the agent what changed since the original announcement and request the specific sources supporting each claim. Follow up on uncertain findings by asking what evidence would settle them.'] },
       { heading: 'Reopen from another browser', paragraphs: ['A task link opens the chain record. To see the saved brief and conversation, return to the browser and wallet used to create the task.'] },
     ],

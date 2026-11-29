@@ -1,6 +1,6 @@
 'use client'
 import { useRef, useState } from 'react'
-import { encodeFunctionData, formatEther, getAddress, type Address } from 'viem'
+import { encodeFunctionData, formatEther, getAddress, type Address, type Hex } from 'viem'
 import { bsc } from 'viem/chains'
 import { useConfig, useConnection, usePublicClient } from 'wagmi'
 import { getConnection, sendTransaction } from 'wagmi/actions'
@@ -12,6 +12,7 @@ import { t } from '@/locales'
 
 type Action =
   | { method: 'setFollow'; args: [bigint, boolean] }
+  | { method: 'anchorEvidence'; args: [bigint, bigint, Hex] }
   | { method: 'publishReport'; args: [bigint, bigint] }
   | { method: 'setReadDelegation'; args: [`0x${string}`, Address, bigint] }
 
@@ -26,7 +27,7 @@ export function useReviewedWrite() {
   const [error, setError] = useState(false)
   const contract = registry.data?.address
 
-  async function submit(label: string, action: Action, confirmed: () => void, broadcast?: () => void) {
+  async function submit(label: string, action: Action, confirmed: () => void, broadcast?: (hash: Hex) => void) {
     if (!contract || !client || !address || chainId !== bsc.id || preparing.current) return
     preparing.current = true
     setBusy(true); setError(false)
@@ -46,10 +47,10 @@ export function useReviewedWrite() {
           confirmed()
           return true
         })
-        broadcast?.()
+        broadcast?.(hash)
       })
     } catch { setError(true) }
     finally { preparing.current = false; setBusy(false) }
   }
-  return { submit, busy, error, available: !!contract, errorText: t.story.feeFailed }
+  return { submit, busy, error, contract, available: !!contract, errorText: t.story.feeFailed }
 }

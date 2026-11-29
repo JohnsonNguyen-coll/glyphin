@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { encodeAbiParameters, getAddress, keccak256, parseAbiParameters, stringToHex } from 'viem'
 import { bsc } from 'viem/chains'
@@ -10,17 +10,21 @@ import { request } from '@/lib/data/hooks'
 import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
 import { useReviewedWrite } from '@/lib/data/use-reviewed-write'
 import { publishMessage, reportDraftSchema } from '@/lib/data/publication'
+import { readSourceEvidence, sourceEvidenceKey } from '@/lib/data/source-evidence'
 import { registryActions } from '@/lib/contracts/registry'
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui/primitives'
 import { ProgressBar, Stepper } from '@/components/ui/research-primitives'
 import { RiskBanner } from '@/components/risk-banner'
 import { t } from '@/locales'
+import { evidence } from '@/locales/evidence'
 import { Gate } from './gate'
 
 const steps = Object.entries(t.system.steps).map(([id, label]) => ({ id, label }))
 const fields = { title: '', teaser: '', taskId: '', version: '', markdown: '', sources: '', price: '', duration: '30', category: '' }
 
-function Publisher() {
+type EvidenceSeed = { task: string; version: string }
+
+function Publisher({ seed }: { seed?: EvidenceSeed }) {
   const { address } = useConnection()
   const profile = useAnalyst(address ?? '')
   const config = useQuery({ queryKey: ['publication-config'], queryFn: ({ signal }) => request<{ threshold: number | null }>('/api/report-publication', signal) })
@@ -33,8 +37,27 @@ function Publisher() {
   const [message, setMessage] = useState('')
   const [published, setPublished] = useState('')
   const [busy, setBusy] = useState(false)
+  const [seedStatus, setSeedStatus] = useState<'loaded' | 'missing'>()
   const threshold = config.data?.threshold
   const accuracy = profile.data?.accuracy
+  const contractAddress = registry.data?.address
+  useEffect(() => {
+    if (!seed || !address || !contractAddress) return
+    try {
+      const record = readSourceEvidence(sourceEvidenceKey(address, contractAddress, seed.task))
+      const version = record.versions.find(item => item.version === seed.version)
+      if (version) {
+        setValues({
+          ...fields, title: version.snapshot.title.slice(0, 160), taskId: seed.task, version: seed.version,
+          markdown: version.markdown, sources: version.snapshot.url,
+        })
+        setSeedStatus('loaded')
+        return
+      }
+    } catch { /* The publisher can still enter a draft manually. */ }
+    setValues({ ...fields, taskId: seed.task, version: seed.version })
+    setSeedStatus('missing')
+  }, [seed, address, contractAddress])
   if (config.isPending || profile.isPending) return <LoadingState />
   if (config.isError || profile.isError) return <ErrorState detail={t.product.thresholdMissing} onRetry={() => { void config.refetch(); void profile.refetch() }} />
   if (threshold === null || threshold === undefined || !registry.data?.address) return <Card><p>{t.product.thresholdMissing}</p></Card>
@@ -73,6 +96,7 @@ function Publisher() {
   }
   if (published) return <Card role="status"><Link className="story-link" href={'/reports/' + published}>{t.product.previewReport}</Link></Card>
   return <Card className="publish-card"><Stepper label={t.product.publish} steps={steps} activeIndex={step} />
+    {seedStatus && <p role="status">{seedStatus === 'loaded' ? evidence.draftLoaded : evidence.draftMissing}</p>}
     <form className="feature-form" onSubmit={event => { event.preventDefault(); step < 3 ? setStep(step + 1) : void publish() }}>
       {step === 0 && <>{input('title',t.product.reportTitle)}{input('teaser',t.product.teaser,true)}{input('category',t.product.category)}
         {input('taskId',t.product.taskId)}{input('version',t.product.version)}</>}
@@ -85,6 +109,8 @@ function Publisher() {
     </form>
   </Card>
 }
-export function ReportPublish() {
-  return <><header className="page-heading"><h1>{t.product.publish}</h1></header><RiskBanner /><Gate requires="agentId"><Publisher /></Gate></>
+export function ReportPublish({ seed }: { seed?: EvidenceSeed }) {
+  const { address } = useConnection()
+  return <><header className="page-heading"><h1>{t.product.publish}</h1></header><RiskBanner />
+    <Gate requires="agentId"><Publisher key={address + ':' + (seed ? seed.task + ':' + seed.version : '')} seed={seed} /></Gate></>
 }

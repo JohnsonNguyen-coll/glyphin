@@ -37,7 +37,8 @@ export function TaskWorkspace({ id, requestedContract }: { id: string; requested
   if (!isPublic && viewer?.toLowerCase() !== owner.toLowerCase()) return <Gate requires="wallet">
     <EmptyState title={t.story.workspaceMissing} detail={t.story.localOnly} action={back} />
   </Gate>
-  return <><WorkspaceChat key={owner + ':' + address + ':' + id} id={id} contract={address!} brief={brief} version={version} owner={owner} />
+  return <><WorkspaceChat key={owner + ':' + address + ':' + id} id={id} contract={address!} brief={brief}
+    version={version} owner={owner} onRecorded={() => void task.refetch()} />
   <section className="task-workspace feature-card">
     <header className="page-heading"><p className="eyebrow">{t.story.taskLabel.replace('{id}', id)}</p>
       <h1>{brief?.question ?? t.story.workspace}</h1>
