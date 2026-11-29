@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { DocsSearch } from '@/components/docs-search'
 import { docPages, docs, docsHref, type DocPage } from '@/locales/docs'
 
 export function DocsNavigation() {
@@ -22,6 +23,7 @@ export function DocsNavigation() {
   }, [pathname, router])
 
   return <aside className="docs-sidebar" data-open={open}>
+    <DocsSearch />
     <button className="docs-menu-button" type="button" aria-expanded={open} aria-controls="docs-topics"
       onClick={() => setOpen(value => !value)}>{docs.topics}</button>
     <nav id="docs-topics" aria-label={docs.navigation}>
