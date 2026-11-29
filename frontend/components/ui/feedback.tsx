@@ -26,15 +26,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   </ToastContext.Provider>
 }
 
-export function MetricStat({ value, label, delta, tone = 'neutral' }: { value: number; label: string; delta?: string; tone?: Tone }) {
+export function MetricStat({ value, label, delta, tone = 'neutral' }: { value?: number; label: string; delta?: string; tone?: Tone }) {
   const reduced = useReducedMotion()
   const [formatted, setFormatted] = useState(value)
   useEffect(() => {
-    if (reduced || value === 0) { setFormatted(value); return }
+    if (reduced || !value) { setFormatted(value); return }
     const animation = animate(0, value, { duration: .55, onUpdate: setFormatted })
     return () => animation.stop()
   }, [reduced, value])
 
-  return <div className="metric"><span>{label}</span><div><strong aria-hidden="true">{Math.round(formatted).toLocaleString(locale)}</strong>
-    <span className="sr-only">{value.toLocaleString(locale)}</span>{delta && <Badge tone={tone}>{delta}</Badge>}</div></div>
+  return <div className="metric"><span>{label}</span><div><strong aria-hidden="true">{formatted === undefined ? '—' : Math.round(formatted).toLocaleString(locale)}</strong>
+    <span className="sr-only">{value === undefined ? t.home.unavailable : value.toLocaleString(locale)}</span>{delta && <Badge tone={tone}>{delta}</Badge>}</div></div>
 }

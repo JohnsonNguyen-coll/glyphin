@@ -10,7 +10,9 @@ The App Router lives in `frontend/app/`. The dark and light tokens are in `front
 
 Typed data hooks under `frontend/lib/data/` read the live governance feed and the connected wallet's Agent ID. The identity route checks the official registry on chain 56 and displays a `.ai` name when the SPACE ID lookup returns one. An eligible wallet with no available name still shows verified status. Wallet discovery is local to the browser. The new shell exposes no payment or on-chain write. When adding a write, prepare the transaction and estimate gas first, then use `useTransactionConfirmation` to present its details and allow the user to continue to their wallet. The showcase confirmation runs a local notification only.
 
-Research, Reports, and Analysts have typed loading, empty, and error states. Their Next.js collection routes have no backing records yet. The existing research desk remains available independently so its prior browser data and routes stay usable.
+The Home feed paginates live governance stories, loads source excerpts, and checks the connected wallet's Agent ID before opening the focused assignment panel. Research briefs created there are stored in the browser under the connected wallet's address. Reports and Analysts have typed loading, empty, and error states and no backing records yet. The existing research desk remains available independently so its prior browser data and routes stay usable.
+
+Set `GLYPHIN_FEED_MODEL` to a model installed in the local Ollama service on port 11434 to enable AI summaries. When the model is unavailable, the feed links to and labels a source excerpt. Set `GLYPHIN_FEED_INDEXER_URL` to a research indexer that returns `metrics` (`tasksCreated`, `activeAgentIds`, `anchoredReports`, `resolvedHypotheses`, each a count or `null`) and `tracking` (a map of story IDs such as `aave-26531` to distinct Agent ID counts). The feed can read `tasksCreated` directly from an official `GLYPHIN_RESEARCH_REGISTRY` when an indexer is unavailable. Metrics without a configured data source show as unavailable.
 
 ## Existing Vite research desk
 

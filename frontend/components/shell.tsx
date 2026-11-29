@@ -3,15 +3,15 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { BookOpen, FileText, Newspaper, Users } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { useConnection, useConnect, useConnectors, useDisconnect } from 'wagmi'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useConnection } from 'wagmi'
 import { useAgentIdentity } from '@/lib/data/hooks'
 import type { AgentIdentity } from '@/lib/data/types'
 import { AGENT_ID_GUIDE } from '@/lib/data/network'
 import { t } from '@/lib/i18n'
 import { Badge, Button, StatusDot } from '@/components/ui/primitives'
-import { Modal } from '@/components/ui/overlays'
-import { AddressChip } from '@/components/ui/address-chip'
+import { useWalletDialog } from '@/components/wallet-dialog'
+
 
 const routes = [
   { href: '/feed', label: t.nav.feed, icon: Newspaper },
@@ -29,21 +29,11 @@ export function AgentIdPill({ identity, loading, error }: { identity?: AgentIden
 
 function WalletControl() {
   const { address } = useConnection()
-  const { mutate: connect, isPending, isError, reset } = useConnect()
-  const connectors = useConnectors()
-  const { mutate: disconnect } = useDisconnect()
+  const showWallet = useWalletDialog()
   const identity = useAgentIdentity()
   return <div className="wallet-control">
     <AgentIdPill identity={identity.data} loading={!!address && identity.isPending} error={identity.isError} />
-    <Modal title={t.wallet.select} description={t.wallet.description}
-      trigger={<Button variant="secondary">{address ? address.slice(0, 6) + '…' + address.slice(-4) : t.wallet.connect}</Button>}
-      onOpenChange={open => { if (open) reset() }}>
-      {address ? <div className="wallet-list"><AddressChip address={address} /><Button variant="secondary" onClick={() => disconnect()}>{t.wallet.disconnect}</Button></div>
-        : <div className="wallet-list">{connectors.length
-          ? connectors.map(connector => <Button key={connector.uid} disabled={isPending} onClick={() => connect({ connector })}>{isPending ? t.wallet.connecting : connector.name}</Button>)
-          : <p>{t.wallet.unavailable}</p>}
-        {isError && <p role="alert">{t.wallet.failure}</p>}</div>}
-    </Modal>
+    <Button variant="secondary" aria-haspopup="dialog" onClick={showWallet}>{address ? address.slice(0, 6) + '…' + address.slice(-4) : t.wallet.connect}</Button>
   </div>
 }
 
@@ -59,6 +49,16 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
 
 export function Shell({ children, initialTheme }: { children: ReactNode; initialTheme: 'dark' | 'light' }) {
   const [theme, setTheme] = useState(initialTheme)
+  const header = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!header.current) return
+    const element = header.current
+    const update = () => document.documentElement.style.setProperty('--header-h', element.offsetHeight + 'px')
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    update()
+    return () => observer.disconnect()
+  }, [])
   const themeLabel = theme === 'dark' ? t.system.light : t.system.dark
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark'
@@ -69,7 +69,7 @@ export function Shell({ children, initialTheme }: { children: ReactNode; initial
 
   return <div className="app-shell">
     <a className="skip-link" href="#main">{t.nav.skip}</a>
-    <header className="topbar">
+    <header className="topbar" ref={header}>
       <Link className="wordmark" href="/feed"><span className="wordmark-glyph" aria-hidden="true" />{t.brand}</Link>
       <Navigation />
       <div className="top-actions"><WalletControl /><Button variant="ghost" className="theme-button" onClick={toggleTheme}>{themeLabel}</Button></div>

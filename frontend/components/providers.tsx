@@ -8,6 +8,7 @@ import { bsc } from 'wagmi/chains'
 import { RPC } from '@/lib/data/network'
 import { ToastProvider } from '@/components/ui/feedback'
 import { TransactionProvider } from '@/components/transactions'
+import { WalletDialogProvider } from '@/components/wallet-dialog'
 
 // Wallet discovery uses injected EIP-6963 providers. No remote pairing or signing service.
 const config = createConfig({ chains: [bsc], transports: { [bsc.id]: http(RPC) }, ssr: true })
@@ -16,7 +17,7 @@ export function Providers({ children }: { children: ReactNode }) {
   const [query] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }))
   return <WagmiProvider config={config}>
     <QueryClientProvider client={query}>
-      <MotionConfig reducedMotion="user"><ToastProvider><TransactionProvider>{children}</TransactionProvider></ToastProvider></MotionConfig>
+      <MotionConfig reducedMotion="user"><ToastProvider><TransactionProvider><WalletDialogProvider>{children}</WalletDialogProvider></TransactionProvider></ToastProvider></MotionConfig>
     </QueryClientProvider>
   </WagmiProvider>
 }

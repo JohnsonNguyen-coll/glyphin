@@ -15,6 +15,6 @@ export type AgentIdentity =
   | { status: 'not-held' }
   | { status: 'held'; name?: string }
 
-export interface ResearchBrief { id: string; title: string }
+export interface ResearchBrief { id: string; title: string; source?: string }
 export interface Report { id: string; title: string }
 export interface Analyst { id: string; title: string }

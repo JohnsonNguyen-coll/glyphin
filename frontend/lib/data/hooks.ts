@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useConnection } from 'wagmi'
 import type { AgentIdentity, Analyst, FeedSnapshot, Report, ResearchBrief } from './types'
 
-async function request<T>(url: string, signal: AbortSignal): Promise<T> {
+export async function request<T>(url: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal })
   if (!response.ok) throw new Error(String(response.status))
   return response.json() as Promise<T>
