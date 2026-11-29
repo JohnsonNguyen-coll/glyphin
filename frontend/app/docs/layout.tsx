@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { DocsNavigation } from '@/components/docs-navigation'
+import { DocsSearch } from '@/components/docs-search'
 import { PublicFooter } from '@/components/public-footer'
 import { t } from '@/locales'
 import { docs } from '@/locales/docs'
@@ -16,6 +17,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
           <Link className="wordmark" href="/"><span className="wordmark-glyph" aria-hidden="true" />{t.brand}</Link>
           <Link href="/docs" className="docs-brand-label">{docs.label}</Link>
         </div>
+        <DocsSearch />
         <Link className="landing-button" href="/feed">{landing.launch}</Link>
       </nav>
     </header>
