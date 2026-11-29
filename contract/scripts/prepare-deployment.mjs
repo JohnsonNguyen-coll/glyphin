@@ -12,6 +12,7 @@ const parents = {
   TrustGraph: ['PassportRegistry'],
   PolicyVault: [],
   WorkAccess: ['CredentialHub', 'Market'],
+  ResearchRegistry: ['Agent ID registry', 'Settlement attestor'],
 }
 if (!Object.hasOwn(parents, name)) throw new Error(`Choose a contract: ${Object.keys(parents).join(', ')}`)
 const args = name === 'PassportRegistry' ? parents[name] : addresses.map(address => getAddress(address))
