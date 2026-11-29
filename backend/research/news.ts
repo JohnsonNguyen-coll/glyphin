@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { getResearchFeed, sources, type ResearchStory } from './feed'
+import { buildStoryReading, type StoryReading } from './story-reading'
 
 export const categories = ['defi', 'governance', 'tokens', 'wallets', 'creator'] as const
 export type NewsCategory = typeof categories[number]
@@ -14,6 +15,7 @@ export type NewsItem = ResearchStory & {
   tracking: number | null
 }
 export type NewsPage = { stories: NewsItem[]; unavailable: string[]; nextPage: number | null }
+export type StoryDetail = NewsItem & StoryReading
 
 const sourceKeys = ['aave', 'uniswap', 'arbitrum']
 const topic = z.object({
@@ -78,10 +80,12 @@ async function getTopic(id: string) {
   if (!response.ok) throw new Error('Source unavailable')
   const record = topic.parse(await response.json())
   if (record.id !== target.id) throw new Error('Unexpected source topic')
+  const html = record.post_stream.posts.find(post => post.post_number === 1)?.cooked ?? ''
   return {
     story: { url: `${target.source.origin}/t/${encodeURIComponent(record.slug)}/${record.id}`, title: record.title,
       source: target.source.name, publishedAt: record.created_at },
-    text: toPlainText(record.post_stream.posts.find(post => post.post_number === 1)?.cooked ?? ''),
+    html: record.post_stream.posts.slice(0, 10).map(post => post.cooked.slice(0, 12_000)).join('\n'),
+    text: toPlainText(html),
   }
 }
 
@@ -100,12 +104,12 @@ function getSummary(id: string) {
   return result
 }
 
-export async function getStory(id: string, tracking: Record<string, number>): Promise<NewsItem | undefined> {
+export async function getStory(id: string, tracking: Record<string, number>): Promise<StoryDetail | undefined> {
   const result = await getTopic(id)
   if (!result) return
   const description = describe(result.story)
-  const summary = await summarize(result.text)
-  return { ...result.story, ...description, summary: summary.text, summarizedByAI: summary.ai, tracking: tracking[id] ?? null }
+  const reading = await buildStoryReading({ ...result, title: result.story.title, url: result.story.url, toPlainText })
+  return { ...result.story, ...description, ...reading, summary: reading.bullets[0], summarizedByAI: reading.summaryKind === 'ai', tracking: tracking[id] ?? null }
 }
 
 export async function getNewsPage(input: { page: number; category: string; text: string; sort: string }, tracking: Record<string, number>): Promise<NewsPage> {

@@ -20,7 +20,7 @@ export function useSavedBriefs() {
 export function useSaveBrief() {
   const client = useQueryClient()
   return (address: Address, brief: ResearchBrief) => {
-    const list = [brief, ...read(address)]
+    const list = [brief, ...read(address).filter(item => item.id !== brief.id)]
     localStorage.setItem(key(address), JSON.stringify(list))
     client.setQueryData(['briefs', address], list)
   }

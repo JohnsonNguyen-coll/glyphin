@@ -1,3 +1,6 @@
+import type { Address, Hex } from 'viem'
+import type { TaskBrief } from './research-task'
+
 export interface Story {
   url: string
   title: string
@@ -15,6 +18,9 @@ export type AgentIdentity =
   | { status: 'not-held' }
   | { status: 'held'; name?: string }
 
-export interface ResearchBrief { id: string; title: string; source?: string }
+export interface ResearchBrief {
+  id: string; title: string; source?: string;
+  task?: { id: string; contract: Address; hash: Hex; salt: string; brief: TaskBrief };
+}
 export interface Report { id: string; title: string }
 export interface Analyst { id: string; title: string }

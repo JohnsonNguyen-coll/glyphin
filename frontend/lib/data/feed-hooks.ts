@@ -1,7 +1,7 @@
 'use client'
 
 import { useInfiniteQuery, useQuery, type InfiniteData } from '@tanstack/react-query'
-import type { NewsItem, NewsPage } from '../../../backend/research/news'
+import type { NewsPage, StoryDetail } from '../../../backend/research/news'
 import type { ResearchMetrics } from './research-index'
 import { request } from './hooks'
 
@@ -20,7 +20,7 @@ export function useMetrics() {
 }
 
 export function useStory(id: string) {
-  return useQuery({ queryKey: ['story', id], staleTime: 60_000, queryFn: async ({ signal }): Promise<NewsItem | null> => {
+  return useQuery({ queryKey: ['story', id], staleTime: 60_000, queryFn: async ({ signal }): Promise<StoryDetail | null> => {
     const response = await fetch(`/api/stories/${encodeURIComponent(id)}`, { signal })
     if (response.status === 404) return null
     if (!response.ok) throw new Error(String(response.status))
