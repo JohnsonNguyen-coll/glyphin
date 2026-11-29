@@ -4,7 +4,7 @@ Glyphin is a crypto research desk. Read public governance discussions, turn a so
 
 ## Next.js foundation
 
-From the repository root, run `npm ci`, then `npm run dev`. Open `http://127.0.0.1:3000` for the feed or `http://127.0.0.1:3000/design-system` for the component showcase. `npm run build` creates the production build, and `npm start` serves it locally.
+From the repository root, run `npm ci`, then `npm run dev`. Open `http://127.0.0.1:3000` for the landing page, `/feed` for the app, or `/docs` for the project guide. The component showcase is at `/design-system`. `npm run build` creates the production build, and `npm start` serves it locally.
 
 The App Router lives in `frontend/app/`. The dark and light tokens are in `frontend/app/globals.css`, associated Tailwind aliases are in `frontend/tailwind.config.mjs`, and the shadcn configuration is in `frontend/components.json`. Shared UI lives under `frontend/components/ui/`. Interface strings use the English dictionary under `frontend/locales/`. Add a dictionary with the same `Messages` shape to introduce another locale.
 

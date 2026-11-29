@@ -8,6 +8,7 @@ import { useAgentIdentity } from '@/lib/data/hooks'
 import type { AgentIdentity } from '@/lib/data/types'
 import { AGENT_ID_GUIDE } from '@/lib/data/network'
 import { t } from '@/locales'
+import { docs } from '@/locales/docs'
 import { Badge, Button, StatusDot } from '@/components/ui/primitives'
 import { useWalletDialog } from '@/components/wallet-dialog'
 
@@ -75,6 +76,12 @@ export function Shell({ children, initialTheme }: { children: ReactNode; initial
       <div className="top-actions"><WalletControl /><Button variant="ghost" className="theme-button" onClick={toggleTheme}>{themeLabel}</Button></div>
     </header>
     <main id="main" className="app-main" tabIndex={-1}>{children}</main>
-    <footer className="app-footer"><p>{t.footer.disclaimer}</p><Link href="/settings/delegation">{t.product.delegation}</Link></footer>
+    <footer className="app-footer">
+      <p>{t.footer.disclaimer}</p>
+      <div className="app-footer-links">
+        <Link href="/docs">{docs.label}</Link>
+        <Link href="/settings/delegation">{t.product.delegation}</Link>
+      </div>
+    </footer>
   </div>
 }
