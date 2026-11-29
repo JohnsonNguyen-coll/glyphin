@@ -1,18 +1,20 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { createPublicClient, createWalletClient, custom, decodeEventLog, getAddress, http, keccak256, stringToHex, type EIP1193Provider } from 'viem'
-import { bsc } from 'viem/chains'
-import { abi, BNB_RPC, OFFICIAL_AGENT_ID } from '../../backend/sdk/index'
+import type { EIP1193Provider } from 'viem'
 import type { ResearchStory } from '../../backend/research/feed'
+import type { EvidenceSnapshot } from '../../backend/research/evidence'
 import mark from './assets/glyphin-mark.svg'
 import './research.css'
 
 const fmt = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' })
 const registry = import.meta.env.VITE_RESEARCH_REGISTRY as string | undefined
 const missionsKey = 'glyphin.research.missions.v1'
-type Draft = { localId: string; question: string; source: string; days: number; isPublic: boolean; tx?: string; task?: string }
+type Draft = { localId: string; question: string; source: string; days: number; isPublic: boolean; tx?: string; task?: string; snapshots?: EvidenceSnapshot[] }
 
 function getMissions(): Draft[] {
-  try { return JSON.parse(localStorage.getItem(missionsKey) ?? '[]') as Draft[] }
+  try {
+    const saved = JSON.parse(localStorage.getItem(missionsKey) ?? '[]')
+    return Array.isArray(saved) ? saved : []
+  }
   catch { return [] }
 }
 
@@ -39,7 +41,7 @@ function Home() {
       </div>
       <figure className="rs-signal" aria-label="A research signal connecting sources to evidence">
         <div className="rs-grid" /><div className="rs-orbit rs-orbit-one" /><div className="rs-orbit rs-orbit-two" /><div className="rs-orbit rs-orbit-three" />
-        <div className="rs-core"><img src={mark} alt="" /></div>
+        <div className="rs-core" aria-hidden="true"><span /><span /><span /><span /><span /></div>
         <span className="rs-coordinate rs-coordinate-news">Source</span><span className="rs-coordinate rs-coordinate-data">Data</span>
         <span className="rs-coordinate rs-coordinate-result">Evidence</span>
       </figure>
@@ -143,6 +145,10 @@ function ResearchDesk() {
     setMessage('')
     try {
       if (!registry) throw new Error('Research registration is unavailable until the contract is deployed.')
+      const [viem, { bsc }, { abi, BNB_RPC, OFFICIAL_AGENT_ID }] = await Promise.all([
+        import('viem'), import('viem/chains'), import('../../backend/sdk/index'),
+      ])
+      const { createPublicClient, createWalletClient, custom, decodeEventLog, getAddress, http, keccak256, stringToHex } = viem
       const address = getAddress(registry)
       const provider = (window as unknown as { ethereum?: EIP1193Provider }).ethereum
       if (!provider && !draft.tx) throw new Error('Open Glyphin with a compatible wallet that holds your Agent ID.')
@@ -179,6 +185,19 @@ function ResearchDesk() {
     finally { setBusy('') }
   }
 
+  async function checkSource(draft: Draft) {
+    setBusy(draft.localId)
+    setMessage('Checking the original discussion…')
+    try {
+      const response = await fetch(`/api/research/evidence?${new URLSearchParams({ url: draft.source })}`)
+      if (!response.ok) throw new Error((await response.json()).error)
+      const snapshot: EvidenceSnapshot = await response.json()
+      save(drafts.map(item => item.localId === draft.localId ? { ...item, snapshots: [...(item.snapshots ?? []).slice(-19), snapshot] } : item))
+      setMessage('Source checked. The latest evidence is available in Saved research.')
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'The original source could not be checked.') }
+    finally { setBusy('') }
+  }
+
   return <section className="rs-wrap rs-desk">
     <header><p className="rs-kicker">Research desk</p><h1>My research</h1><p>Turn a question into a brief you can register with Agent ID.</p></header>
     <div className="rs-desk-grid">
@@ -199,12 +218,33 @@ function ResearchDesk() {
         {drafts.map(draft => <article key={draft.localId}>
           <p className="rs-kicker">{draft.task ? `Task ${draft.task}` : draft.tx ? 'Registration submitted' : 'Draft on this device'}</p>
           <h3>{draft.question}</h3><p>{draft.days} {draft.days === 1 ? 'day' : 'days'}</p>
+          {draft.source && <button className="rs-button rs-secondary" type="button" disabled={!!busy} onClick={() => void checkSource(draft)}>Check source</button>}
           {(draft.task || draft.tx) && <a className="rs-button rs-secondary" href={`https://bscscan.com/tx/${draft.tx}`} target="_blank" rel="noreferrer">View transaction</a>}
           {!draft.task && registry && <button className="rs-button rs-secondary" type="button" disabled={!!busy} onClick={() => void register(draft)}>{busy === draft.localId ? 'Checking transaction…' : draft.tx ? 'Check registration' : 'Register with Agent ID'}</button>}
+          {!!draft.snapshots?.length && <SourceEvidence snapshots={draft.snapshots} />}
         </article>)}
       </section>
     </div>
     <p className="rs-message" role="status" aria-live="polite">{message}</p>
+  </section>
+}
+
+function SourceEvidence({ snapshots }: { snapshots: EvidenceSnapshot[] }) {
+  const latest = snapshots.at(-1)!
+  const previous = snapshots.at(-2)
+  const changes = previous && [
+    previous.originalDigest !== latest.originalDigest && 'The original post content changed.',
+    previous.postCount !== latest.postCount && `Post count changed from ${previous.postCount} to ${latest.postCount}.`,
+    previous.lastPostAt !== latest.lastPostAt && 'The latest discussion timestamp changed.',
+    previous.title !== latest.title && 'The discussion title changed.',
+  ].filter(Boolean)
+  return <section className="rs-evidence" aria-label="Source evidence">
+    <h4>Source evidence</h4>
+    <a href={latest.url} target="_blank" rel="noreferrer">{latest.title}</a>
+    <p>{latest.postCount} {latest.postCount === 1 ? 'post' : 'posts'} · Checked <time dateTime={latest.capturedAt}>{new Date(latest.capturedAt).toLocaleString()}</time></p>
+    {changes ? changes.length ? <ul>{changes.map(change => <li key={String(change)}>{change}</li>)}</ul>
+      : <p>No change since the previous check.</p> : <p>Baseline captured. Check the source again to compare.</p>}
+    <details><summary>Evidence digest</summary><code>{latest.originalDigest}</code></details>
   </section>
 }
 

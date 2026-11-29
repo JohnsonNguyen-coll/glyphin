@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Landing } from './Landing'
 import { apps, tabs, workspaceTools } from './content'
 import glyphinMark from './assets/glyphin-mark.svg'
 import '@fontsource-variable/space-grotesk'
@@ -38,8 +37,8 @@ function Header({ route, inApp, tab }: { route: string; inApp: boolean; tab: str
         <nav aria-label={inApp ? 'App navigation' : 'Main navigation'}>
           {inApp ? tabs.map(item => <a key={item.key} href={'/app/' + item.key} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>) :
             <>
-              <a href="/#ecosystem" onClick={() => { setOpen(false); trigger.current?.focus({ preventScroll: true }) }}>Ecosystem</a>
-              <a href="/#protocol" onClick={() => { setOpen(false); trigger.current?.focus({ preventScroll: true }) }}>Protocol</a>
+              <a href="/#workflow">How it works</a>
+              <a href="/app">Discover</a>
               <a href="/docs" aria-current={route === '/docs' ? 'page' : undefined}>Docs</a>
             </>}
         </nav>
@@ -49,11 +48,10 @@ function Header({ route, inApp, tab }: { route: string; inApp: boolean; tab: str
   </header>
 }
 
-function Footer({ landing }: { landing: boolean }) {
-  return <footer className={landing ? "footer landing-footer" : "footer"}>
+function Footer() {
+  return <footer className="footer">
     <div className="wrap footer-grid">
       <div className="footer-brand"><Brand /><p>Portable credentials for Agent ID on BNB Chain.</p>
-        {landing && <a className="footer-home-link" href="/app/profile">Open your profile</a>}
       </div>
       <nav aria-label="Apps"><h2>Apps</h2>
         {apps.map(app => <a key={app.key} href={`/app/${app.key}`}>{app.label}</a>)}
@@ -63,7 +61,7 @@ function Footer({ landing }: { landing: boolean }) {
       </nav>
       <nav aria-label="Resources"><h2>Resources</h2>
         <a href="/docs">Documentation</a>
-        <a href="/#protocol">Protocol walkthrough</a>
+        <a href="/#workflow">Research workflow</a>
         <a href="/app">Launch App</a>
       </nav>
     </div>
@@ -108,8 +106,8 @@ function Site() {
     <Header route={route} inApp={inApp} tab={tab} />
     <main id="main" className={inApp ? 'workspace-main' : undefined}>{inApp ? <div className="wrap workspace">
       {active ? <Suspense fallback={<p role="status">Loading workspace…</p>}><Workspace tab={active.key} /></Suspense> : <section className="panel"><h1>Page unavailable</h1><a href="/app">Open workspace</a></section>}
-    </div> : route === '/docs' ? <Docs /> : route === '/' ? <Landing /> : <section className="wrap docs"><h1>Page unavailable</h1><a href="/">Return to Glyphin</a></section>}</main>
-    {!inApp && <Footer landing={route === '/'} />}
+    </div> : route === '/docs' ? <Docs /> : <section className="wrap docs"><h1>Page unavailable</h1><a href="/">Return to Glyphin</a></section>}</main>
+    {!inApp && <Footer />}
   </>
 }
 

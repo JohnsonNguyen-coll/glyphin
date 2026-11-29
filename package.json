@@ -19,7 +19,9 @@
     "premcp": "node contract/scripts/compile.mjs --quiet",
     "mcp": "tsx backend/mcp/server.ts",
     "preindexer": "npm run compile",
-    "indexer": "tsx backend/indexer/server.ts"
+    "indexer": "tsx backend/indexer/server.ts",
+    "research:api": "tsx backend/research/server.ts",
+    "research:mcp": "tsx backend/mcp/research.ts"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "5.3.0",

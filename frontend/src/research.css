@@ -43,8 +43,10 @@
 .rs-orbit-two { width: 81%; height: 81%; transform: rotate(26deg) scaleY(.6); border-color: #8688796b; }
 .rs-orbit-three { width: 91%; height: 91%; transform: rotate(-64deg) scaleY(.57); border-color: #efcb6424; }
 .rs-orbit-three::after { visibility: hidden; }
-.rs-core { display: grid; place-items: center; width: 37%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#624b2e, #211d18 66%, #141410 74%); border: 1px solid #dab5636c; box-shadow: 0 0 72px #efcb6424, inset 0 0 24px #efcb6412; animation: rs-float 7s ease-in-out infinite; }
-.rs-core img { width: 61%; height: 61%; }
+.rs-core { display: flex; justify-content: center; align-items: center; gap: 5%; width: 37%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#3d2c12, #211d18 66%, #141410 74%); border: 1px solid #dab5636c; box-shadow: 0 0 72px #efcb6424, inset 0 0 24px #efcb6412; animation: rs-float 7s ease-in-out infinite; }
+.rs-core span { width: 3%; height: 16%; border-radius: 50vw; background: var(--rs-accent); box-shadow: 0 0 12px #efcb6480; }
+.rs-core span:nth-child(2), .rs-core span:nth-child(4) { height: 30%; }
+.rs-core span:nth-child(3) { height: 53%; }
 .rs-coordinate { white-space: nowrap; color: var(--rs-muted); background: var(--rs-bg); font: 500 .75rem var(--mono); padding: .15rem .4rem; }
 .rs-coordinate-news { top: 24%; left: 8%; }
 .rs-coordinate-data { top: 31%; right: 5%; }
@@ -86,6 +88,11 @@
 .rs-missions article { border-top: 1px solid var(--rs-line); padding-block: 1rem; overflow-wrap: anywhere; }
 .rs-missions h3 { margin-block: .35rem; }
 .rs-missions article .rs-button { margin: .6rem .4rem 0 0; }
+.rs-evidence { margin-top: 1rem; padding: 1rem; border-left: 2px solid var(--rs-accent); background: var(--rs-panel); }
+.rs-evidence h4 { margin: 0 0 .5rem; }
+.rs-evidence a, .rs-evidence summary { color: var(--rs-accent); }
+.rs-evidence details { margin-top: .5rem; }
+.rs-evidence code { display: block; padding-top: .5rem; color: var(--rs-muted); }
 .rs-message { margin-top: 1rem; }
 @media (max-width: 850px) {
   .rs-wrap { width: calc(100% - 48px); }

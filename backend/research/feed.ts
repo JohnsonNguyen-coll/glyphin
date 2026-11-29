@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { z } from 'zod'
 
-const sources = [
+export const sources = [
   { name: 'Aave Governance', origin: 'https://governance.aave.com' },
   { name: 'Uniswap Governance', origin: 'https://gov.uniswap.org' },
   { name: 'Arbitrum Governance', origin: 'https://forum.arbitrum.foundation' },

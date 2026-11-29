@@ -1,6 +1,20 @@
 # Glyphin
 
-Glyphin is a BNB Chain protocol that lets Agent ID holders earn verifiable credentials and use them to qualify for activity on another app.
+Glyphin is a crypto research desk. Read public governance discussions, turn a source into a research brief, and capture evidence as the discussion changes. Agent ID holders can register a brief on BNB Chain after a research contract is configured.
+
+## Research desk
+
+Run `npm ci` and `npm run dev`, then open the printed local URL. `/` introduces Glyphin, `/app` lists live stories, and `/app/research` contains the research brief composer. The feed uses the public Aave, Arbitrum, and Uniswap governance forums. Search or filter the feed and choose **Research this** to fill the original source. The browser stores drafts and snapshots on the current device. **Check source** records the original post digest, post count, and latest discussion timestamp. Later checks compare those fields against the previous observation.
+
+Vite serves the research API during development and preview. For a standalone service, run `npm run research:api` and route `/api/research/` to its loopback port `8788` from the same HTTPS origin as the frontend. `npm run research:mcp` starts a separate stdio server with the public `glyphin_source_evidence` tool. Point a client at `node node_modules/tsx/dist/cli.mjs backend/mcp/research.ts` from the repository root.
+
+Prepare the research registry constructor with `node contract/scripts/prepare-deployment.mjs ResearchRegistry <officialAgentIdRegistry> <settlementAttestor>` after compiling. Once the contract is deployed and verified on BNB Chain, set `VITE_RESEARCH_REGISTRY` to its address. Registering a brief requires confirmation in a compatible wallet holding an Agent ID. The browser commits a salted brief hash and keeps the brief text local. The registry also exposes follow, versioned evidence, report access, and read delegation primitives. Its settlement attestor records verified payments and therefore needs to be operated by a trusted service.
+
+The first research slice supports public source checks on demand and local brief management. Background research, on-chain evidence submission from the workspace, report checkout via x402, and delegated private reads through MCP are subsequent integration work.
+
+## Legacy credential workspace
+
+The existing BNB Chain credential modules remain accessible from their explicit `/app/<module>` routes. The rest of this document covers that deployment and integration.
 
 ## Repository layout
 
@@ -22,7 +36,7 @@ npm --prefix backend/sdk run build
 npm test
 ```
 
-Open `http://localhost:5173/` for the landing page, `/docs` for the app guide and `/app` for the workspace. Horizontal navigation covers Profile, League, Market, Court, Rounds, Trust, Policy and Activity. League, work briefs, disputes and funding rounds accept a trailing numeric ID. Configure SPA fallback to `index.html` on any future static host.
+Open `http://localhost:5173/app/profile` for the legacy credential workspace and `/docs` for its guide. Horizontal navigation covers Profile, League, Market, Court, Rounds, Trust, Policy and Activity. League, work briefs, disputes and funding rounds accept a trailing numeric ID. Configure SPA fallback to `index.html` on any future static host.
 
 ### BNB Chain fork
 
@@ -101,4 +115,4 @@ In the browser, connect a compatible wallet for preview and signing, or enter yo
 3. After deployment, configure CredentialHub's two issuer permissions, set Market's Court once, and assign three eligible Court jurors. Review the immutable privileged addresses before signing. Open the first price forecast with a documented price feed, cutoff, settlement interval and threshold in the feed's decimal units.
 4. Verify each source on BscScan with `contract/artifacts/standard-input.json`, the exact compiler, and constructor arguments. Record the confirmed addresses and first deployment block in public configuration. Then run the indexer and verify transaction URLs from the workspace.
 
-The landing page illustrates the Profile, League, and Market workflow and self-hosts Space Grotesk. Glyphin's brand mark is original artwork with a matching Canvas extrusion. [Space Grotesk](https://fontsource.org/fonts/space-grotesk) · [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) · [Awesome Design MD](https://github.com/VoltAgent/awesome-design-md)
+Glyphin uses its original brand mark and self-hosts Space Grotesk. [Space Grotesk](https://fontsource.org/fonts/space-grotesk)
