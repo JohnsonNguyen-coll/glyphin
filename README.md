@@ -4,7 +4,7 @@ Glyphin is a crypto research desk. Read public governance discussions, turn a so
 
 ## Research desk
 
-Run `npm ci` and `npm run dev`, then open the printed local URL. `/` introduces Glyphin, `/app` lists live stories, and `/app/research` contains the research brief composer. The feed uses the public Aave, Arbitrum, and Uniswap governance forums. Search or filter the feed and choose **Research this** to fill the original source. The browser stores drafts and snapshots on the current device. **Check source** records the original post digest, post count, and latest discussion timestamp. Later checks compare those fields against the previous observation.
+Run `npm ci` and `npm run dev`, then open the printed local URL. `/` introduces Glyphin, `/app` lists live stories, `/app/research/new` opens the brief composer, and `/app/research` shows saved research. Open `/app/profile` to check the Agent ID status of a BNB Chain wallet. The feed uses the public Aave, Arbitrum, and Uniswap governance forums. Search or filter the feed and choose **Research this** to fill the original source. The browser stores drafts and snapshots on the current device. **Check source** records the original post digest, post count, and latest discussion timestamp. Later checks compare those fields against the previous observation.
 
 Vite serves the research API during development and preview. For a standalone service, run `npm run research:api` and route `/api/research/` to its loopback port `8788` from the same HTTPS origin as the frontend. `npm run research:mcp` starts a separate stdio server with the public `glyphin_source_evidence` tool. Point a client at `node node_modules/tsx/dist/cli.mjs backend/mcp/research.ts` from the repository root.
 
@@ -36,7 +36,7 @@ npm --prefix backend/sdk run build
 npm test
 ```
 
-Open `http://localhost:5173/app/profile` for the legacy credential workspace and `/docs` for its guide. Horizontal navigation covers Profile, League, Market, Court, Rounds, Trust, Policy and Activity. League, work briefs, disputes and funding rounds accept a trailing numeric ID. Configure SPA fallback to `index.html` on any future static host.
+Open `http://localhost:5173/app/profile/credentials` for the legacy credential workspace and `/docs` for its guide. Horizontal navigation covers Profile, League, Market, Court, Rounds, Trust, Policy and Activity. League, work briefs, disputes and funding rounds accept a trailing numeric ID. Configure SPA fallback to `index.html` on any future static host.
 
 ### BNB Chain fork
 

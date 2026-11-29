@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
 import type { EIP1193Provider } from 'viem'
 import type { ResearchStory } from '../../backend/research/feed'
 import type { EvidenceSnapshot } from '../../backend/research/evidence'
@@ -8,6 +8,13 @@ import './research.css'
 const fmt = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' })
 const registry = import.meta.env.VITE_RESEARCH_REGISTRY as string | undefined
 const missionsKey = 'glyphin.research.missions.v1'
+const Profile = lazy(async () => ({ default: (await import('./ResearchProfile')).ResearchProfile }))
+const appTabs = [
+  { href: '/app', label: 'Discover' },
+  { href: '/app/research/new', label: 'New research' },
+  { href: '/app/research', label: 'My research' },
+  { href: '/app/profile', label: 'Profile' },
+]
 type Draft = { localId: string; question: string; source: string; days: number; isPublic: boolean; tx?: string; task?: string; snapshots?: EvidenceSnapshot[] }
 
 function getMissions(): Draft[] {
@@ -18,15 +25,15 @@ function getMissions(): Draft[] {
   catch { return [] }
 }
 
-function Nav({ isApp }: { isApp: boolean }) {
-  return <header className="rs-nav"><div className="rs-wrap">
+function Nav({ route }: { route: string }) {
+  const isApp = route !== '/'
+  return <header className="rs-nav" data-app={isApp}><div>
     <a className="rs-brand" href="/"><img src={mark} alt="" />Glyphin</a>
     <nav aria-label="Main navigation">
-      {isApp ? <><a href="/app" aria-current={location.pathname === '/app' ? 'page' : undefined}>Discover</a>
-        <a href="/app/research" aria-current={location.pathname === '/app/research' ? 'page' : undefined}>My research</a></>
+      {isApp ? appTabs.map(({ href, label }) => <a key={href} href={href} aria-current={route === href ? 'page' : undefined}>{label}</a>)
         : <><a href="#workflow">How it works</a><a href="/app">Discover</a></>}
     </nav>
-    <a className="rs-button rs-primary" href={isApp ? '/app/research#new' : '/app'}>{isApp ? 'New research' : 'Explore Glyphin'}</a>
+    {!isApp && <a className="rs-button rs-primary" href="/app">Explore Glyphin</a>}
   </div></header>
 }
 
@@ -91,40 +98,33 @@ function ResearchFeed() {
           {stories.length ? <div className="rs-stories">{stories.map(story => <article key={story.url}>
             <div className="rs-story-meta"><span>{story.source}</span><time dateTime={story.publishedAt}>{fmt.format(new Date(story.publishedAt))}</time></div>
             <h2><a href={story.url} target="_blank" rel="noreferrer">{story.title}</a></h2>
-            <a className="rs-button rs-secondary" href={`/app/research?${new URLSearchParams({ source: story.url, title: story.title })}#new`}>Research this</a>
+            <a className="rs-button rs-secondary" href={`/app/research/new?${new URLSearchParams({ source: story.url, title: story.title })}`}>Research this</a>
           </article>)}</div> : <p className="rs-empty" role="status">No stories match this search.</p>}</>}
   </section>
 }
 
 type SpeechCapture = { start(): void; stop(): void; lang: string; onresult?: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onerror?: () => void; onend?: () => void }
 
-function ResearchDesk() {
+function ResearchComposer() {
   const [initial] = useState(() => new URLSearchParams(location.search))
   const [question, setQuestion] = useState('')
   const [source, setSource] = useState(initial.get('source') ?? '')
   const [days, setDays] = useState(7)
   const [isPublic, setPublic] = useState(false)
-  const [drafts, setDrafts] = useState(getMissions)
-  const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
   const [speech, setSpeech] = useState<SpeechCapture>()
   const speechWindow = window as unknown as { SpeechRecognition?: new () => SpeechCapture; webkitSpeechRecognition?: new () => SpeechCapture }
   const Recognizer = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition
   useEffect(() => () => speech?.stop(), [speech])
 
-  function save(next: Draft[]) {
-    localStorage.setItem(missionsKey, JSON.stringify(next))
-    setDrafts(next)
-  }
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!question.trim()) { setMessage('Enter a research question.'); return }
     if (source && !/^https?:\/\//i.test(source)) { setMessage('Use an HTTP or HTTPS source link.'); return }
     try {
-      save([{ localId: crypto.randomUUID(), question: question.trim(), source: source.trim(), days, isPublic }, ...drafts])
-      setQuestion('')
-      setMessage('Draft saved on this device.')
+      const draft = { localId: crypto.randomUUID(), question: question.trim(), source: source.trim(), days, isPublic }
+      localStorage.setItem(missionsKey, JSON.stringify([draft, ...getMissions()]))
+      window.location.assign('/app/research?saved=1')
     } catch { setMessage('This browser could not save the draft.') }
   }
 
@@ -138,6 +138,32 @@ function ResearchDesk() {
     capture.onend = () => setSpeech(undefined)
     try { capture.start(); setSpeech(capture) }
     catch { setMessage('Voice input could not start.') }
+  }
+
+  return <section className="rs-wrap rs-desk">
+    <header><h1>New research</h1><p>Define a question, add a source, and choose a research window.</p></header>
+    <form className="rs-form rs-composer" onSubmit={submit}>
+      {initial.get('title') && <p>{initial.get('title')}</p>}
+      <label>Research question<textarea required maxLength={1200} rows={4} value={question} onChange={event => setQuestion(event.target.value)} placeholder="What happened to liquidity after the governance vote?" /></label>
+      {Recognizer && <button type="button" className="rs-button rs-secondary" onClick={dictate}>{speech ? 'Stop recording' : 'Dictate question'}</button>}
+      <label>Source link <span>Optional</span><input type="url" maxLength={2048} value={source} onChange={event => setSource(event.target.value)} placeholder="https://…" /></label>
+      <div className="rs-form-row"><label>Research window<select value={days} onChange={event => setDays(Number(event.target.value))}>
+        <option value={1}>1 day</option><option value={7}>7 days</option><option value={14}>14 days</option><option value={30}>30 days</option>
+      </select></label><label className="rs-check"><input type="checkbox" checked={isPublic} onChange={event => setPublic(event.target.checked)} /> Allow on-chain follows</label></div>
+      <button type="submit" className="rs-button rs-primary">Save draft</button>
+      {message && <p role="status">{message}</p>}
+    </form>
+  </section>
+}
+
+function ResearchDesk() {
+  const [drafts, setDrafts] = useState(getMissions)
+  const [busy, setBusy] = useState('')
+  const [message, setMessage] = useState(() => new URLSearchParams(location.search).get('saved') === '1' ? 'Draft saved on this device.' : '')
+
+  function save(next: Draft[]) {
+    localStorage.setItem(missionsKey, JSON.stringify(next))
+    setDrafts(next)
   }
 
   async function register(draft: Draft) {
@@ -199,21 +225,10 @@ function ResearchDesk() {
   }
 
   return <section className="rs-wrap rs-desk">
-    <header><p className="rs-kicker">Research desk</p><h1>My research</h1><p>Turn a question into a brief you can register with Agent ID.</p></header>
-    <div className="rs-desk-grid">
-      <form className="rs-form" id="new" onSubmit={submit}>
-        <h2>New research</h2>{initial.get('title') && <p>{initial.get('title')}</p>}
-        <label>Research question<textarea required maxLength={1200} rows={4} value={question} onChange={event => setQuestion(event.target.value)} placeholder="What happened to liquidity after the governance vote?" /></label>
-        {Recognizer && <button type="button" className="rs-button rs-secondary" onClick={dictate}>{speech ? 'Stop recording' : 'Dictate question'}</button>}
-        <label>Source link <span>Optional</span><input type="url" maxLength={2048} value={source} onChange={event => setSource(event.target.value)} placeholder="https://…" /></label>
-        <div className="rs-form-row"><label>Research window<select value={days} onChange={event => setDays(Number(event.target.value))}>
-          <option value={1}>1 day</option><option value={7}>7 days</option><option value={14}>14 days</option><option value={30}>30 days</option>
-        </select></label><label className="rs-check"><input type="checkbox" checked={isPublic} onChange={event => setPublic(event.target.checked)} /> Allow on-chain follows</label></div>
-        <button type="submit" className="rs-button rs-primary" disabled={!!busy}>Save draft</button>
-      </form>
+    <header><h1>My research</h1><p>Open your briefs and compare the evidence you've collected.</p></header>
+    {message && <p className="rs-message" role="status">{message}</p>}
       <section className="rs-missions" aria-label="Saved research">
-        <h2>Saved research</h2>
-        {!drafts.length && <p>Drafts appear here after you save a research brief.</p>}
+        {!drafts.length && <div className="rs-empty"><p>Your saved briefs will appear here.</p><a className="rs-button rs-primary" href="/app/research/new">Start a brief</a></div>}
         {!registry && !!drafts.length && <p>Registration becomes available after the research contract is deployed.</p>}
         {drafts.map(draft => <article key={draft.localId}>
           <p className="rs-kicker">{draft.task ? `Task ${draft.task}` : draft.tx ? 'Registration submitted' : 'Draft on this device'}</p>
@@ -224,8 +239,6 @@ function ResearchDesk() {
           {!!draft.snapshots?.length && <SourceEvidence snapshots={draft.snapshots} />}
         </article>)}
       </section>
-    </div>
-    <p className="rs-message" role="status" aria-live="polite">{message}</p>
   </section>
 }
 
@@ -251,8 +264,10 @@ function SourceEvidence({ snapshots }: { snapshots: EvidenceSnapshot[] }) {
 export function ResearchSite({ route }: { route: string }) {
   return <div className="rs-site">
     <a className="skip" href="#main">Skip to content</a>
-    <Nav isApp={route !== '/'} />
-    <main id="main">{route === '/' ? <Home /> : route === '/app' ? <ResearchFeed /> : <ResearchDesk />}</main>
+    <Nav route={route} />
+    <main id="main">{route === '/' ? <Home /> : route === '/app' ? <ResearchFeed />
+      : route === '/app/profile' ? <Suspense fallback={<p className="rs-wrap rs-desk" role="status">Loading profile…</p>}><Profile /></Suspense>
+        : route === '/app/research/new' ? <ResearchComposer /> : <ResearchDesk />}</main>
     <footer className="rs-footer"><div className="rs-wrap"><a className="rs-brand" href="/"><img src={mark} alt="" />Glyphin</a>
       <nav aria-label="Footer"><a href="/app">Discover</a><a href="/app/research">My research</a></nav></div></footer>
   </div>

@@ -35,7 +35,7 @@ function Header({ route, inApp, tab }: { route: string; inApp: boolean; tab: str
         aria-controls="site-navigation" onClick={() => setOpen(value => !value)}>{open ? 'Close menu' : 'Menu'}</button>
       <div className="nav-links" id="site-navigation" data-open={open}>
         <nav aria-label={inApp ? 'App navigation' : 'Main navigation'}>
-          {inApp ? tabs.map(item => <a key={item.key} href={'/app/' + item.key} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>) :
+          {inApp ? tabs.map(item => <a key={item.key} href={item.key === 'profile' ? '/app/profile/credentials' : '/app/' + item.key} aria-current={tab === item.key ? 'page' : undefined}>{item.label}</a>) :
             <>
               <a href="/#workflow">How it works</a>
               <a href="/app">Discover</a>
@@ -100,7 +100,8 @@ function Site() {
   const inApp = route === '/app' || route.startsWith('/app/')
   const tab = route.split('/')[2] || 'profile'
   const active = tabs.find(item => item.key === tab)
-  if (route === '/' || route === '/app' || route === '/app/research') return <ResearchSite route={route} />
+  if (route === '/app/research' && window.location.hash === '#new') return <ResearchSite route="/app/research/new" />
+  if (['/', '/app', '/app/research', '/app/research/new', '/app/profile'].includes(route)) return <ResearchSite route={route} />
   return <>
     <a className="skip" href="#main">Skip to content</a>
     <Header route={route} inApp={inApp} tab={tab} />
