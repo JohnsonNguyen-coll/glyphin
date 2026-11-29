@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useConnection } from 'wagmi'
 import { useSavedBriefs } from '@/lib/data/briefs'
 import { useResearchChat } from '@/lib/data/chat'
@@ -9,7 +9,8 @@ import { useWorkspaceVersions } from '@/lib/data/workspace-hooks'
 import { workspacePath, type TaskBrief } from '@/lib/data/research-task'
 import { useToast } from '@/components/ui/feedback'
 import { Drawer, Tabs } from '@/components/ui/overlays'
-import { Button, Card, EmptyState, ErrorState, StatusDot, buttonStyles } from '@/components/ui/primitives'
+import { Button, Card, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
+import { PaginatedList } from '@/components/ui/pagination'
 import { AnchorBadge, CitationChip, Timeline } from '@/components/ui/research-primitives'
 import { StoryVoice } from '@/components/story-voice'
 import { locale, t } from '@/locales'
@@ -24,8 +25,8 @@ export function WorkspaceChat({ id, brief, version, owner, contract }: {
   const records = useSavedBriefs()
   const registry = useResearchTaskRegistry()
   const versions = useWorkspaceVersions(id, registry.data?.address === contract && version > 0n)
-  const [side, setSide] = useState(true)
-  const [mobile, setMobile] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const historyId = useId()
   const [drawer, setDrawer] = useState(false)
   const [search, setSearch] = useState('')
   const [prompt, setPrompt] = useState('')
@@ -37,27 +38,13 @@ export function WorkspaceChat({ id, brief, version, owner, contract }: {
   const own = address?.toLowerCase() === owner.toLowerCase()
   const chat = useResearchChat(owner + ':' + contract + ':' + id, brief?.storyId ?? '', brief ? { source: t.story.original, url: brief.source } : undefined)
   const last = [...chat.messages].reverse().find(message => message.role === 'user')
-  const tasks = records.data?.filter(record => record.task && record.title.toLowerCase().includes(search.toLowerCase())).slice(0, 50) ?? []
-  const dayStart = new Date().setHours(0, 0, 0, 0)
-  const taskGroups = [
-    { label: t.product.today, items: tasks.filter(record => record.createdAt && Date.parse(record.createdAt) >= dayStart) },
-    { label: t.product.week, items: tasks.filter(record => record.createdAt && Date.parse(record.createdAt) < dayStart && Date.parse(record.createdAt) >= dayStart - 6 * 86400000) },
-    { label: t.product.earlier, items: tasks.filter(record => !record.createdAt || Date.parse(record.createdAt) < dayStart - 6 * 86400000) },
-  ]
+  const tasks = records.data?.filter(record => record.task && record.title.toLowerCase().includes(search.toLowerCase())) ?? []
   const jump = () => { if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; setAtBottom(true) }
-
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 800px)')
-    const update = () => { setMobile(media.matches); setSide(!media.matches) }
-    update()
-    media.addEventListener('change', update)
-    return () => media.removeEventListener('change', update)
-  }, [])
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault(); setSide(true); requestAnimationFrame(() => searchField.current?.focus())
+        event.preventDefault(); setHistoryOpen(true); requestAnimationFrame(() => searchField.current?.focus())
       }
     }
     window.addEventListener('keydown', key)
@@ -73,26 +60,29 @@ export function WorkspaceChat({ id, brief, version, owner, contract }: {
   }
 
   const history = <div className="chat-history-content">
+    <div className="chat-history-controls">
       <Link href="/feed" className={buttonStyles({ variant: 'secondary' })}>{t.product.newTask}</Link>
       <input className="text-input" type="search" ref={searchField} value={search} onChange={e => setSearch(e.target.value)} placeholder={t.product.searchTasks} aria-label={t.product.searchTasks} />
-      {records.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void records.refetch()} /> : tasks.length ? taskGroups.filter(group => group.items.length).map(group => <section key={group.label}><h2 className="chat-group-heading">{group.label}</h2><ul>
-        {group.items.map(record => record.task && <li key={record.id}>
-          <Link title={record.title} href={workspacePath(record.task.id, record.task.contract)} aria-current={record.task.id === id ? 'page' : undefined}>
-            <StatusDot label={record.title} tone="neutral" />
+    </div>
+      {records.isPending ? <LoadingState /> : records.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void records.refetch()} />
+        : tasks.length ? <PaginatedList key={search} label={t.product.history} items={tasks} size={6}>{visible => <ul>
+        {visible.map(record => record.task && <li key={record.id}>
+          <Link href={workspacePath(record.task.id, record.task.contract)}
+            aria-current={record.task.id === id && record.task.contract.toLowerCase() === contract.toLowerCase() ? 'page' : undefined}>
+            {record.title}
           </Link>
         </li>)}
-      </ul></section>) : <p>{t.product.noTasks}</p>}
+      </ul>}</PaginatedList> : <p>{t.product.noTasks}</p>}
     </div>
 
-  return <section className="research-chat" data-sidebar={side && !mobile}>
-    {mobile ? <Drawer title={t.product.history} description={t.product.searchTasks} open={side} onOpenChange={setSide}>{history}</Drawer>
-      : side && <aside className="chat-sidebar">{history}</aside>}
+  return <section className="research-chat">
     <div className="chat-main">
       <header className="chat-header">
-        <Button variant="secondary" aria-expanded={side} onClick={() => setSide(value => !value)}>{t.product.history}</Button>
         <h1>{brief?.question ?? t.story.taskLabel.replace('{id}', id)}</h1>
+        <Button variant="secondary" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => setHistoryOpen(value => !value)}>{t.product.history}</Button>
         <Button variant="secondary" onClick={() => setDrawer(true)}>{t.product.evidence}</Button>
       </header>
+      <div id={historyId} hidden={!historyOpen} className="chat-history-panel">{historyOpen && history}</div>
       <div className="chat-scroll" ref={viewport} onScroll={event => {
         const node = event.currentTarget
         setAtBottom(node.scrollHeight - node.scrollTop - node.clientHeight < 60)

@@ -8,6 +8,7 @@ import { Badge, Card, DataTable, EmptyState, ErrorState, LoadingState } from '@/
 import { MetricStat } from '@/components/ui/feedback'
 import { ProgressBar } from '@/components/ui/research-primitives'
 import { Tabs } from '@/components/ui/overlays'
+import { PaginatedList } from '@/components/ui/pagination'
 import { AgentLabel } from './gate'
 
 const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
@@ -15,9 +16,9 @@ export function AnalystDirectory() {
   const query = useCatalog('analysts')
   return <><header className="page-heading"><h1>{t.product.analysts}</h1><p>{t.product.analystsText}</p></header>
     {query.isPending ? <LoadingState /> : query.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void query.refetch()} />
-      : query.data.length ? <div className="news-grid">{query.data.map(item => <Card key={item.address} className="feature-card">
+      : query.data.length ? <PaginatedList label={t.product.analysts} items={query.data}>{visible => <div className="news-grid">{visible.map(item => <Card key={item.address} className="feature-card">
         <Link className="story-link" href={'/analyst/' + item.address}><AgentLabel name={item.name} /></Link><AddressChip address={item.address} />
-        <MetricStat value={item.accuracy} label={t.product.accuracy} /></Card>)}</div> : <EmptyState title={t.product.noAnalysts} detail={t.product.noRecords} />}</>
+        <MetricStat value={item.accuracy} label={t.product.accuracy} /></Card>)}</div>}</PaginatedList> : <EmptyState title={t.product.noAnalysts} detail={t.product.noRecords} />}</>
 }
 
 export function AnalystProfileView({ address }: { address: string }) {

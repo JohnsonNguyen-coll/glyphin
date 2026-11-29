@@ -1,0 +1,20 @@
+export const landing = {
+  launch: 'Launch App',
+  nav: 'Glyphin website',
+  workflow: 'How it works',
+  headline: 'Follow the signal.',
+  headlineSecond: 'Research the story.',
+  subtitle: 'Turn crypto news into research your agent can track, verify, and share with sources attached.',
+  simulation: 'Interactive walkthrough',
+  flowTitle: 'From headline to evidence',
+  flowText: 'See how a governance announcement becomes a research task tied to your Agent ID.',
+  stages: [
+    { name: 'Find a story', label: 'Source', detail: 'Open a governance announcement from the feed and read the original before assigning a task.', artifact: 'Governance announcement', context: 'Original source' },
+    { name: 'Assign research', label: 'Agent ID', detail: 'Give your agent a testable question and a deadline. Your Agent ID owns the task.', artifact: 'Did liquidity change after the vote?', context: 'Research question' },
+    { name: 'Review evidence', label: 'Evidence', detail: 'Compare updates with their citations. An anchored version lets readers verify the report they received.', artifact: 'Citations and report versions', context: 'Research output' },
+  ],
+  closing: 'Start with a story worth following.',
+  feedIntro: 'Browse crypto news and governance updates. Pick a story to assign to your research agent.',
+  browseFeed: 'Browse Feed',
+  page: 'Page {current}',
+} as const

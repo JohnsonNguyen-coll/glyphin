@@ -8,6 +8,7 @@ import { t } from '@/locales'
 import { Card, Badge, Button, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
 import { AnchorBadge, CitationChip } from '@/components/ui/research-primitives'
 import { RiskBanner } from '@/components/risk-banner'
+import { PaginatedList } from '@/components/ui/pagination'
 import { AgentLabel, Gate } from './gate'
 
 export function ReportsMarket() {
@@ -34,14 +35,15 @@ export function ReportsMarket() {
         <option value="newest">{t.product.newest}</option><option value="rated">{t.product.rated}</option><option value="unlocked">{t.product.mostUnlocked}</option></select>
     </div></Card>
     {reports.isPending ? <LoadingState /> : reports.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void reports.refetch()} />
-      : rows?.length ? <div className="news-grid">{rows.map(item => <Card className="feature-card" key={item.id}>
+      : rows?.length ? <PaginatedList key={JSON.stringify([category, min, max, accuracy, sort])} label={t.product.reports} items={rows}>
+        {visible => <div className="news-grid">{visible.map(item => <Card className="feature-card" key={item.id}>
         <div className="show-controls"><Badge>{item.category}</Badge><Badge>{t.product.updated}</Badge></div>
         <h2><Link href={'/reports/' + item.id}>{item.title}</Link></h2><p className="news-summary">{item.teaser}</p>
         <div className="show-controls"><Link href={'/analyst/' + item.creator}><AgentLabel name={item.name} /></Link>
           {item.accuracy !== undefined && <Badge>{item.accuracy}%</Badge>}</div>
         <strong>{item.price} USDC</strong>{item.unlocks !== undefined && <p>{t.product.unlockedBy.replace('{count}', String(item.unlocks))}</p>}
         <Link className={buttonStyles({ variant: 'secondary' })} href={'/reports/' + item.id}>{t.product.previewReport}</Link>
-      </Card>)}</div> : <EmptyState title={t.product.noRecords} detail={t.product.reportEmpty} />}
+      </Card>)}</div>}</PaginatedList> : <EmptyState title={t.product.noRecords} detail={t.product.reportEmpty} />}
   </>
 }
 

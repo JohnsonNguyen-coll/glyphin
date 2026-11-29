@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BookOpen, FileText, ListChecks, Newspaper, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useConnection } from 'wagmi'
 import { useAgentIdentity } from '@/lib/data/hooks'
@@ -12,13 +11,12 @@ import { t } from '@/locales'
 import { Badge, Button, StatusDot } from '@/components/ui/primitives'
 import { useWalletDialog } from '@/components/wallet-dialog'
 
-
 const routes = [
-  { href: '/feed', label: t.nav.feed, icon: Newspaper },
-  { href: '/research', label: t.nav.research, icon: BookOpen },
-  { href: '/tasks', label: t.product.tasks, icon: ListChecks },
-  { href: '/reports', label: t.nav.reports, icon: FileText },
-  { href: '/analysts', label: t.nav.analysts, icon: Users },
+  { href: '/feed', label: t.nav.feed },
+  { href: '/research', label: t.nav.research },
+  { href: '/tasks', label: t.product.tasks },
+  { href: '/reports', label: t.nav.reports },
+  { href: '/analysts', label: t.nav.analysts },
 ]
 
 export function AgentIdPill({ identity, loading, error }: { identity?: AgentIdentity; loading?: boolean; error?: boolean }) {
@@ -38,19 +36,19 @@ function WalletControl() {
   </div>
 }
 
-function Navigation({ mobile = false }: { mobile?: boolean }) {
-  const current = usePathname()
-  return <nav className={mobile ? 'mobile-nav' : 'desktop-nav'} aria-label={mobile ? t.nav.mobile : t.nav.main}>
-    {routes.map(({ href, label, icon: Icon }) => {
-      const active = current === href || current.startsWith(href + '/') || current === '/' && href === '/feed'
-      return <Link key={href} href={href} aria-current={active ? 'page' : undefined}>{mobile && <Icon size={18} aria-hidden="true" />}{label}</Link>
-    })}
+function Navigation({ current }: { current: string }) {
+  const section = current.startsWith('/story/') ? '/feed' : current.startsWith('/analyst/') ? '/analysts' : current
+  return <nav className="workspace-nav" aria-label={t.nav.main}>
+    {routes.map(({ href, label }) => <Link key={href} href={href}
+      aria-current={current === href ? 'page' : section === href || section.startsWith(href + '/') ? 'true' : undefined}>{label}</Link>)}
   </nav>
 }
 
 export function Shell({ children, initialTheme }: { children: ReactNode; initialTheme: 'dark' | 'light' }) {
+  const current = usePathname()
   const [theme, setTheme] = useState(initialTheme)
   const header = useRef<HTMLElement>(null)
+
   useEffect(() => {
     if (!header.current) return
     const element = header.current
@@ -60,6 +58,7 @@ export function Shell({ children, initialTheme }: { children: ReactNode; initial
     update()
     return () => observer.disconnect()
   }, [])
+
   const themeLabel = theme === 'dark' ? t.system.light : t.system.dark
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark'
@@ -71,12 +70,11 @@ export function Shell({ children, initialTheme }: { children: ReactNode; initial
   return <div className="app-shell">
     <a className="skip-link" href="#main">{t.nav.skip}</a>
     <header className="topbar" ref={header}>
-      <Link className="wordmark" href="/feed"><span className="wordmark-glyph" aria-hidden="true" />{t.brand}</Link>
-      <Navigation />
+      <Link className="wordmark" href="/"><span className="wordmark-glyph" aria-hidden="true" />{t.brand}</Link>
+      <Navigation current={current} />
       <div className="top-actions"><WalletControl /><Button variant="ghost" className="theme-button" onClick={toggleTheme}>{themeLabel}</Button></div>
     </header>
     <main id="main" className="app-main" tabIndex={-1}>{children}</main>
     <footer className="app-footer"><p>{t.footer.disclaimer}</p><Link href="/settings/delegation">{t.product.delegation}</Link></footer>
-    <Navigation mobile />
   </div>
 }

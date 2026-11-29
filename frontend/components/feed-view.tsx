@@ -1,16 +1,17 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import type { NewsItem } from '../../backend/research/news'
 import type { Story } from '@/lib/data/types'
-import { useMetrics, useNewsFeed } from '@/lib/data/feed-hooks'
-import { AGENT_ID_GUIDE } from '@/lib/data/network'
+import { useMetrics, useNewsPage } from '@/lib/data/feed-hooks'
 import { locale, t } from '@/locales'
 import { Badge, Button, buttonStyles, Card, Chip, EmptyState, ErrorState, Skeleton, type Column } from '@/components/ui/primitives'
 import { MetricStat } from '@/components/ui/feedback'
 import { useStoryTrack } from '@/components/story-track'
 import { Onboarding } from '@/components/features/onboarding'
+import { Pagination } from '@/components/ui/pagination'
+import { landing } from '@/locales/landing'
 
 const formatDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const relativeTime = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
@@ -72,56 +73,49 @@ export function FeedView() {
   const [text, setText] = useState('')
   const [filter, setFilter] = useState('')
   const [sort, setSort] = useState('latest')
+  const [page, setPage] = useState(0)
   const gate = useStoryTrack()
-  const feed = useNewsFeed({ category, text: filter, sort })
-  const target = useRef<HTMLDivElement>(null)
-  const items = useMemo(() => Array.from(new Map(feed.data?.pages.flatMap(page => page.stories.map(story => [story.id, story] as const))).values()), [feed.data])
-  const { fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = feed
+  const feed = useNewsPage({ category, text: filter, sort }, page)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const reducedMotion = useReducedMotion()
+  const items = feed.data?.stories ?? []
+  const hasNextPage = feed.data?.nextPage != null
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setFilter(text), 250)
+    if (text === filter) return
+    const timer = window.setTimeout(() => { setFilter(text); setPage(0) }, 250)
     return () => window.clearTimeout(timer)
-  }, [text])
+  }, [text, filter])
 
-  useEffect(() => {
-    if (!target.current || !hasNextPage || isFetchingNextPage || isFetchNextPageError) return
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) void fetchNextPage({ cancelRefetch: false })
-    }, { rootMargin: '0px 0px 180px' })
-    observer.observe(target.current)
-    return () => observer.disconnect()
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError])
+  function changePage(index: number) {
+    setPage(index)
+    heading.current?.focus({ preventScroll: true })
+    heading.current?.scrollIntoView({ block: 'start' })
+  }
 
-  return <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .24 }}>
-    <section className="home-hero">
-      <h1>{t.home.headline}</h1><p>{t.home.subtitle}</p>
-      <div className="hero-actions"><a className={buttonStyles()} href="#feed-results">{t.home.explore}</a>
-        <a className={buttonStyles({ variant: 'secondary' })} href={AGENT_ID_GUIDE} target="_blank" rel="noreferrer">{t.wallet.getId}</a></div>
-    </section>
+  return <motion.div initial={reducedMotion ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .24 }}>
+    <header className="workspace-feed-head"><div><h1>{t.feed.title}</h1><p>{landing.feedIntro}</p></div></header>
     <MetricStrip />
     <Onboarding />
     <section className="home-feed" id="feed-results" aria-labelledby="feed-title">
-      <h2 id="feed-title">{t.nav.feed}</h2>
+      <h2 id="feed-title" ref={heading} tabIndex={-1}>{t.feed.latest}</h2>
       <div className="sticky-filters"><div className="chips" role="group" aria-label={t.home.filterLabel}>
-        {Object.entries(t.home.categories).map(([key, label]) => <Chip key={key} pressed={category === key} onClick={() => setCategory(key)}>{label}</Chip>)}
+        {Object.entries(t.home.categories).map(([key, label]) => <Chip key={key} pressed={category === key} onClick={() => { setCategory(key); setPage(0) }}>{label}</Chip>)}
       </div><div className="filter-fields">
         <input type="search" className="text-input" aria-label={t.feed.search} placeholder={t.feed.search} value={text} maxLength={200} onChange={event => setText(event.target.value)} />
-        <select className="text-input" aria-label={t.home.sort} value={sort} onChange={event => setSort(event.target.value)}>
+        <select className="text-input" aria-label={t.home.sort} value={sort} onChange={event => { setSort(event.target.value); setPage(0) }}>
           <option value="latest">{t.home.latest}</option><option value="tracked">{t.home.mostTracked}</option>
         </select>
       </div></div>
       {gate.error && <p className="notice" role="alert">{t.wallet.unknown}</p>}
-      {feed.data?.pages.some(page => page.unavailable.length > 0) && <p className="notice" role="status">{t.feed.partial}</p>}
+      {!!feed.data?.unavailable.length && <p className="notice" role="status">{t.feed.partial}</p>}
       {feed.isError && !items.length ? <ErrorState detail={t.feed.failed} onRetry={() => void feed.refetch()} />
         : !feed.isPending && !items.length ? <EmptyState title={t.feed.empty} detail={t.feed.emptyText} />
           : <div className="news-grid">{items.map(story => <NewsCard key={story.id} story={story}
             checking={gate.checking} onTrack={() => void gate.track(story.id)} />)}
-            {(feed.isPending || isFetchingNextPage) && <><span className="sr-only" role="status">{t.common.loading}</span>
-              {Array.from({ length: feed.isPending ? 6 : 3 }, (_, index) => <NewsSkeleton key={index} />)}</>}</div>}
-      {isFetchNextPageError ? <ErrorState detail={t.feed.failed} onRetry={() => void fetchNextPage()} />
-        : hasNextPage && <div ref={target} className="news-sentinel">
-          <Button variant="secondary" disabled={isFetchingNextPage} onClick={() => void fetchNextPage({ cancelRefetch: false })}>{t.home.more}</Button>
-        </div>}
+            {feed.isPending && <><span className="sr-only" role="status">{t.common.loading}</span>
+              {Array.from({ length: 6 }, (_, index) => <NewsSkeleton key={index} />)}</>}</div>}
+      {(page > 0 || hasNextPage) && <Pagination label={t.nav.feed} page={page} canAdvance={hasNextPage} pending={feed.isPending} onChange={changePage} />}
     </section>
     {gate.gate}
   </motion.div>
