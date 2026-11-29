@@ -7,6 +7,7 @@ import '@fontsource-variable/space-grotesk'
 import './styles.css'
 import './landing.css'
 import './workspace.css'
+import { ResearchSite } from './ResearchSite'
 
 const Workspace = lazy(async () => ({ default: (await import('./workspace')).Workspace }))
 function Brand() {
@@ -101,6 +102,7 @@ function Site() {
   const inApp = route === '/app' || route.startsWith('/app/')
   const tab = route.split('/')[2] || 'profile'
   const active = tabs.find(item => item.key === tab)
+  if (route === '/' || route === '/app' || route === '/app/research') return <ResearchSite route={route} />
   return <>
     <a className="skip" href="#main">Skip to content</a>
     <Header route={route} inApp={inApp} tab={tab} />
