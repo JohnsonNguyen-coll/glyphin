@@ -19,7 +19,7 @@ export type AgentIdentity =
   | { status: 'held'; name?: string }
 
 export interface ResearchBrief {
-  id: string; title: string; source?: string;
+  id: string; title: string; source?: string; createdAt?: string;
   task?: { id: string; contract: Address; hash: Hex; salt: string; brief: TaskBrief };
 }
 export interface Report { id: string; title: string }

@@ -14,7 +14,7 @@ import { useWalletDialog } from '@/components/wallet-dialog'
 import { Button, buttonStyles, Card } from '@/components/ui/primitives'
 import { StoryVoice } from './story-voice'
 
-export function StoryAssign({ story, focusAssignment }: { story: StoryDetail; focusAssignment: boolean }) {
+export function StoryAssign({ story, focusAssignment, initialPrompt }: { story: StoryDetail; focusAssignment: boolean; initialPrompt?: string }) {
   const identity = useAgentIdentity()
   const { address } = useConnection()
   const switchChain = useSwitchChain()
@@ -22,7 +22,7 @@ export function StoryAssign({ story, focusAssignment }: { story: StoryDetail; fo
   const heading = useRef<HTMLHeadingElement>(null)
   const formId = useId()
   const suggested = t.story.suggested.replace('{title}', story.title).slice(0, 1200)
-  const [question, setQuestion] = useState(suggested)
+  const [question, setQuestion] = useState(initialPrompt?.trim().slice(0, 1200) || suggested)
   const [duration, setDuration] = useState<7 | 14 | 30>(7)
   const [isPublic, setPublic] = useState(false)
   const [sources, setSources] = useState<ResearchSource[]>(['official', 'governance', 'onchain'])

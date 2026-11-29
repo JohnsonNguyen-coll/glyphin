@@ -1,2 +1,2 @@
-import { CollectionView } from '@/components/collection-view'
-export default function ReportsPage() { return <CollectionView section="reports" /> }
+import { ReportsMarket } from '@/components/features/reports'
+export default function ReportsPage() { return <ReportsMarket /> }

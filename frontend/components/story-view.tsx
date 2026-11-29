@@ -8,7 +8,7 @@ import { StoryAssign } from './story-assign'
 
 const timestamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
 
-export function StoryView({ id, focusAssignment }: { id: string; focusAssignment: boolean }) {
+export function StoryView({ id, focusAssignment, initialPrompt }: { id: string; focusAssignment: boolean; initialPrompt?: string }) {
   const story = useStory(id)
   if (story.isPending) return <Card><LoadingState /></Card>
   if (story.isError) return <Card><ErrorState detail={t.feed.failed} onRetry={() => void story.refetch()} /></Card>
@@ -43,6 +43,6 @@ export function StoryView({ id, focusAssignment }: { id: string; focusAssignment
         </li>)}</ul> : <p>{t.story.noSources}</p>}
       </section>
     </article>
-    <StoryAssign key={source.id} story={source} focusAssignment={focusAssignment} />
+    <StoryAssign key={source.id} story={source} focusAssignment={focusAssignment} initialPrompt={initialPrompt} />
   </div>
 }

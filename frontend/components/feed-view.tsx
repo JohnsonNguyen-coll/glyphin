@@ -10,6 +10,7 @@ import { locale, t } from '@/locales'
 import { Badge, Button, buttonStyles, Card, Chip, EmptyState, ErrorState, Skeleton, type Column } from '@/components/ui/primitives'
 import { MetricStat } from '@/components/ui/feedback'
 import { useStoryTrack } from '@/components/story-track'
+import { Onboarding } from '@/components/features/onboarding'
 
 const formatDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const relativeTime = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
@@ -98,6 +99,7 @@ export function FeedView() {
         <a className={buttonStyles({ variant: 'secondary' })} href={AGENT_ID_GUIDE} target="_blank" rel="noreferrer">{t.wallet.getId}</a></div>
     </section>
     <MetricStrip />
+    <Onboarding />
     <section className="home-feed" id="feed-results" aria-labelledby="feed-title">
       <h2 id="feed-title">{t.nav.feed}</h2>
       <div className="sticky-filters"><div className="chips" role="group" aria-label={t.home.filterLabel}>

@@ -1,0 +1,90 @@
+'use client'
+import Link from 'next/link'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { encodeAbiParameters, getAddress, keccak256, parseAbiParameters, stringToHex } from 'viem'
+import { bsc } from 'viem/chains'
+import { usePublicClient, useConnection, useWalletClient } from 'wagmi'
+import { useAnalyst } from '@/lib/data/catalog-hooks'
+import { request } from '@/lib/data/hooks'
+import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
+import { useReviewedWrite } from '@/lib/data/use-reviewed-write'
+import { publishMessage, reportDraftSchema } from '@/lib/data/publication'
+import { registryActions } from '@/lib/contracts/registry'
+import { Button, Card, ErrorState, LoadingState } from '@/components/ui/primitives'
+import { ProgressBar, Stepper } from '@/components/ui/research-primitives'
+import { RiskBanner } from '@/components/risk-banner'
+import { t } from '@/locales'
+import { Gate } from './gate'
+
+const steps = Object.entries(t.system.steps).map(([id, label]) => ({ id, label }))
+const fields = { title: '', teaser: '', taskId: '', version: '', markdown: '', sources: '', price: '', duration: '30', category: '' }
+
+function Publisher() {
+  const { address } = useConnection()
+  const profile = useAnalyst(address ?? '')
+  const config = useQuery({ queryKey: ['publication-config'], queryFn: ({ signal }) => request<{ threshold: number | null }>('/api/report-publication', signal) })
+  const registry = useResearchTaskRegistry()
+  const client = usePublicClient({ chainId: bsc.id })
+  const wallet = useWalletClient({ chainId: bsc.id })
+  const write = useReviewedWrite()
+  const [step, setStep] = useState(0)
+  const [values, setValues] = useState(fields)
+  const [message, setMessage] = useState('')
+  const [published, setPublished] = useState('')
+  const [busy, setBusy] = useState(false)
+  const threshold = config.data?.threshold
+  const accuracy = profile.data?.accuracy
+  if (config.isPending || profile.isPending) return <LoadingState />
+  if (config.isError || profile.isError) return <ErrorState detail={t.product.thresholdMissing} onRetry={() => { void config.refetch(); void profile.refetch() }} />
+  if (threshold === null || threshold === undefined || !registry.data?.address) return <Card><p>{t.product.thresholdMissing}</p></Card>
+  if (accuracy === undefined || accuracy < threshold) return <Card><h2>{t.product.threshold}</h2><ProgressBar label={t.product.nextTier} value={accuracy ?? 0} max={threshold || 100} /><p>{threshold}%</p></Card>
+  const assign = (field: keyof typeof fields, value: string) => setValues(current => ({ ...current, [field]: value }))
+  const input = (field: keyof typeof fields, label: string, multiline = false) => <label>{label}{multiline
+    ? <textarea className="text-input" rows={field === 'markdown' ? 12 : 3} required={field !== 'sources'} value={values[field]} onChange={e => assign(field, e.target.value)} />
+    : <input className="text-input" required value={values[field]} onChange={e => assign(field, e.target.value)} />}</label>
+
+  async function publish() {
+    setMessage('')
+    const parsed = reportDraftSchema.safeParse({ ...values, duration: Number(values.duration), sources: values.sources.split(/\s+/).filter(Boolean) })
+    const contract = registry.data?.address
+    if (!parsed.success || !address || !client || !wallet.data || !contract) { setMessage(t.product.invalid); return }
+    setBusy(true)
+    try {
+      const draft = parsed.data
+      const tuple = [BigInt(draft.taskId), BigInt(draft.version)] as const
+      const id = keccak256(encodeAbiParameters(parseAbiParameters('uint256, uint64'), tuple))
+      const evidence = await client.readContract({ address: contract, abi: registryActions, functionName: 'evidence', args: tuple })
+      if (evidence !== keccak256(stringToHex(draft.markdown))) { setMessage(t.product.evidenceUnavailable); return }
+      const finish = async () => {
+        try {
+          const expires = Date.now() + 180000
+          const signature = await wallet.data!.signMessage({ account: address, message: publishMessage(location.origin, draft, id, address, expires) })
+          const response = await fetch('/api/report-publication', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, draft, address, expires, signature }) })
+          if (!response.ok) throw new Error('Metadata unavailable')
+          setPublished(id)
+        } catch { setMessage(t.product.publisherMissing) }
+      }
+      const seller = await client.readContract({ address: contract, abi: registryActions, functionName: 'sellers', args: [id] })
+      if (getAddress(seller) === getAddress(address)) await finish()
+      else await write.submit(t.product.publish, { method: 'publishReport', args: [...tuple] }, () => { void finish() })
+    } catch { setMessage(t.common.unexpected) }
+    finally { setBusy(false) }
+  }
+  if (published) return <Card role="status"><Link className="story-link" href={'/reports/' + published}>{t.product.previewReport}</Link></Card>
+  return <Card className="publish-card"><Stepper label={t.product.publish} steps={steps} activeIndex={step} />
+    <form className="feature-form" onSubmit={event => { event.preventDefault(); step < 3 ? setStep(step + 1) : void publish() }}>
+      {step === 0 && <>{input('title',t.product.reportTitle)}{input('teaser',t.product.teaser,true)}{input('category',t.product.category)}
+        {input('taskId',t.product.taskId)}{input('version',t.product.version)}</>}
+      {step === 1 && <>{input('markdown',t.product.markdown,true)}{input('sources',t.product.references,true)}</>}
+      {step === 2 && <>{input('price',t.product.price)}{input('duration',t.product.accessDuration)}</>}
+      {step === 3 && <><h2>{values.title}</h2><p>{values.teaser}</p><strong>{values.price} USDC</strong></>}
+      <div className="show-controls">{step > 0 && <Button variant="secondary" onClick={() => setStep(step - 1)}>{t.ui.previous}</Button>}
+        <Button type="submit" disabled={busy || write.busy}>{step === 3 ? t.product.publish : t.ui.next}</Button></div>
+      {(message || write.error) && <p role="alert">{message || write.errorText}</p>}
+    </form>
+  </Card>
+}
+export function ReportPublish() {
+  return <><header className="page-heading"><h1>{t.product.publish}</h1></header><RiskBanner /><Gate requires="agentId"><Publisher /></Gate></>
+}

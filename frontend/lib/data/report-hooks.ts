@@ -1,0 +1,114 @@
+'use client'
+import { useState } from 'react'
+import { x402Client } from '@x402/core/client'
+import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from '@x402/core/http'
+import { registerExactEvmScheme } from '@x402/evm/exact/client'
+import { getAddress, parseUnits, type Hex } from 'viem'
+import { bsc } from 'viem/chains'
+import { useConfig, useConnection, usePublicClient, useWalletClient } from 'wagmi'
+import { getConnection } from 'wagmi/actions'
+import { useTransactionConfirmation } from '@/components/transactions'
+import { useResearchTaskRegistry } from './task-hooks'
+import { reportReadMessage } from './report-access'
+import { registryActions } from '@/lib/contracts/registry'
+import type { ReportCard } from './catalog-schema'
+import type { Citation } from '@/components/ui/research-primitives'
+import { t } from '@/locales'
+
+type Content = { markdown: string; sources: Citation[] }
+const submitted = new Map<string, Hex>()
+const signed = new Map<string, string>()
+
+function rememberAuthorization(key: string, until: number) {
+  try { localStorage.setItem('glyphin.x402.' + key, String(until)) } catch { /* In-memory protection is still active. */ }
+}
+
+function authorizationPending(key: string) {
+  try { return Number(localStorage.getItem('glyphin.x402.' + key)) > Date.now() } catch { return false }
+}
+
+export function useReportAccess(report: ReportCard) {
+  const { address } = useConnection()
+  const wallet = useWalletClient({ chainId: bsc.id })
+  const config = useConfig()
+  const publicClient = usePublicClient({ chainId: bsc.id })
+  const registry = useResearchTaskRegistry()
+  const confirm = useTransactionConfirmation()
+  const [unlocked, setUnlocked] = useState<{ owner: string; content: Content }>()
+  const [working, setWorking] = useState(false)
+  const [error, setError] = useState(false)
+  const [uncertainOwner, setUncertainOwner] = useState('')
+  const key = address ? report.id + ':' + address.toLowerCase() : ''
+  const [settling, setSettling] = useState(() => key ? submitted.get(key) : undefined)
+  const contract = registry.data?.address
+
+  async function read() {
+    if (!address || !wallet.data || !contract) return
+    setWorking(true); setError(false)
+    try {
+      const expires = Date.now() + 180000
+      const signature = await wallet.data.signMessage({ account: address, message: reportReadMessage(location.origin, report.id, address, expires) })
+      const response = await fetch('/api/report-content/' + report.id, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address, expires, signature }) })
+      if (!response.ok) throw new Error('Access unavailable')
+      setUnlocked({ owner: address, content: await response.json() })
+    } catch { setError(true) }
+    finally { setWorking(false) }
+  }
+
+  async function unlock() {
+    if (!wallet.data || !address || !publicClient || !contract || working) return
+    setWorking(true); setError(false)
+    try {
+      if (await publicClient.readContract({ address: contract, abi: registryActions, functionName: 'canReadReport', args: [report.id, address, address] })) {
+        await read(); return
+      }
+      if (submitted.has(key)) { setSettling(submitted.get(key)); return }
+      if (authorizationPending(key) && !signed.has(key)) { setUncertainOwner(key); return }
+      const route = '/api/report-payment/' + report.id
+      const response = await fetch(route)
+      const header = response.headers.get('Payment-Required')
+      if (response.status !== 402 || !header) throw new Error('Payment unavailable')
+      const { price, decimals } = await response.json() as { price: string; decimals: number }
+      const request = decodePaymentRequiredHeader(header)
+      const offer = request.accepts[0]
+      if (request.x402Version !== 2 || request.accepts.length !== 1 || offer.network !== 'eip155:56' || offer.scheme !== 'exact'
+        || getAddress(offer.payTo) !== getAddress(report.creator) || price !== report.price || offer.amount !== parseUnits(price, decimals).toString()) throw new Error('Offer changed')
+      confirm({ action: t.product.unlock, amount: price, token: 'USDC', contract: getAddress(offer.asset), recipient: getAddress(offer.payTo), network: bsc.name, gasEstimate: '0 BNB' }, async track => {
+        const connected = getConnection(config)
+        if (connected.address !== address || connected.chainId !== bsc.id) throw new Error('Wallet changed')
+        const client = registerExactEvmScheme(new x402Client(), { networks: ['eip155:56'], signer: {
+          address, signTypedData: data => {
+            if (data.primaryType !== 'TransferWithAuthorization' || String(data.domain.chainId) !== '56'
+              || String(data.domain.verifyingContract).toLowerCase() !== offer.asset.toLowerCase()
+              || String(data.message.to).toLowerCase() !== offer.payTo.toLowerCase()
+              || String(data.message.from).toLowerCase() !== address.toLowerCase()
+              || String(data.message.value) !== offer.amount) throw new Error('Unexpected payment authorization')
+            return wallet.data!.signTypedData({ ...data, account: address, types: data.types as Parameters<typeof wallet.data.signTypedData>[0]['types'] })
+          },
+        } })
+        let signature = signed.get(key)
+        if (!signature) {
+          const payment = await client.createPaymentPayload(request)
+          signature = encodePaymentSignatureHeader(payment)
+          signed.set(key, signature)
+          rememberAuthorization(key, Date.now() + 900000)
+        }
+        const result = await fetch(route, { method: 'POST', headers: { 'Payment-Signature': signature } })
+        if (!result.ok) throw new Error('Could not confirm settlement')
+        const { hash } = await result.json() as { hash: Hex }
+        submitted.set(key, hash); setSettling(hash)
+        track(hash, async () => {
+          const receipt = await publicClient.waitForTransactionReceipt({ hash, confirmations: 2, timeout: 35000 })
+          if (receipt.status !== 'success') { submitted.delete(key); signed.delete(key); rememberAuthorization(key, 0) }
+          return receipt.status === 'success'
+        })
+      })
+    } catch { setError(true) }
+    finally { setWorking(false) }
+  }
+  return {
+    content: unlocked?.owner === address ? unlocked?.content : undefined, error, working, read, unlock, uncertain: !!key && uncertainOwner === key,
+    settling: key && submitted.has(key) ? settling || submitted.get(key) : undefined,
+  }
+}

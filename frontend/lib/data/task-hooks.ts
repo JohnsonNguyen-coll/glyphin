@@ -92,7 +92,7 @@ export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, e
     }
     let localSaved = false
     try {
-      save(task.owner, { id: task.contract + ':' + taskId, title: task.brief.question, source: task.brief.source,
+      save(task.owner, { id: task.contract + ':' + taskId, title: task.brief.question, source: task.brief.source, createdAt: new Date().toISOString(),
         task: { id: taskId, contract: task.contract, hash: confirmed.transactionHash, salt: task.salt, brief: task.brief } })
       localSaved = true
       forgetPendingTask(task)
@@ -112,7 +112,7 @@ export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, e
     const intent = { owner, contract, brief, salt: salt.current, digest: taskCommitment(brief, salt.current) }
     try {
       const estimate = await quoteTask(client, contract, owner, intent.digest, brief.isPublic)
-      openConfirm({ action: t.story.create, amount: '0 BNB', contract, network: bsc.name, gasEstimate: estimate.fee }, async () => {
+      openConfirm({ action: t.story.create, amount: '0', token: 'BNB', contract, network: bsc.name, gasEstimate: estimate.fee }, async track => {
         setSending(true)
         try {
           const connected = getConnection(config)
@@ -123,6 +123,16 @@ export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, e
           const task = { ...intent, hash }
           rememberPendingTask(task)
           setPending(task)
+          track(hash, async () => {
+            const confirmed = await client.waitForTransactionReceipt({ hash, confirmations: 2, timeout: 35_000 })
+            return confirmed.status === 'success' && confirmed.logs.some(log => {
+              if (log.address.toLowerCase() !== contract.toLowerCase()) return false
+              try {
+                const event = decodeEventLog({ abi: taskAbi, eventName: 'TaskCreated', data: log.data, topics: log.topics })
+                return event.args.owner.toLowerCase() === owner.toLowerCase() && event.args.briefHash === intent.digest && event.args.isPublic === brief.isPublic
+              } catch { return false }
+            })
+          })
         } catch (error) { setFailure(t.story.walletFailed); throw error }
         finally { setSending(false) }
       })

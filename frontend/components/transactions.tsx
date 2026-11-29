@@ -1,60 +1,92 @@
 'use client'
-
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
-import type { Address } from 'viem'
+import type { Address, Hex } from 'viem'
 import { t } from '@/locales'
 import { Modal } from '@/components/ui/overlays'
+import { AddressChip } from '@/components/ui/address-chip'
 import { Button } from '@/components/ui/primitives'
 
 export interface TransactionReview {
-  action: string
-  amount: string
-  contract: Address
-  network: string
-  gasEstimate?: string
+  action: string; amount: string; contract: Address; network: string; gasEstimate?: string; token?: string; recipient?: Address;
 }
+type Track = (hash: Hex, verify: () => Promise<boolean>) => void
+type Operation = { review: TransactionReview; submit: (track: Track) => Promise<void> }
+type Receipt = { hash: Hex; verify: () => Promise<boolean>; status: 'pending' | 'success' | 'failed' | 'unavailable' }
 
-export function TxConfirmModal({ review, busy, error, onCancel, onConfirm }: {
-  review?: TransactionReview; busy: boolean; error?: boolean; onCancel: () => void; onConfirm: () => void;
-}) {
-  return <Modal open={!!review} onOpenChange={open => { if (!open && !busy) onCancel() }} dismissible={!busy} title={t.tx.title} description={t.tx.description}>
-    {review && <><strong>{review.action}</strong><dl className="tx-details">
-      <div><dt>{t.tx.amount}</dt><dd>{review.amount}</dd></div><div><dt>{t.tx.contract}</dt><dd>{review.contract}</dd></div>
-      <div><dt>{t.tx.network}</dt><dd>{review.network}</dd></div><div><dt>{t.tx.gas}</dt><dd>{review.gasEstimate || t.tx.feeMissing}</dd></div>
-    </dl>{error && <p role="alert">{t.tx.failure}</p>}
-    <div className="dialog-actions"><Button variant="secondary" disabled={busy} onClick={onCancel}>{t.common.cancel}</Button>
-      <Button disabled={busy || !review.gasEstimate} onClick={onConfirm}>{busy ? t.tx.wait : t.common.confirm}</Button></div></>}
-  </Modal>
-}
-
-const TxContext = createContext<(review: TransactionReview, onConfirm: () => Promise<void>) => void>(() => {})
+const TxContext = createContext<(review: TransactionReview, submit: Operation['submit']) => void>(() => {})
 export const useTransactionConfirmation = () => useContext(TxContext)
 
 export function TransactionProvider({ children }: { children: ReactNode }) {
-  const [pending, setPending] = useState<{ review: TransactionReview; continueInWallet: () => Promise<void> }>()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const [operation, setOperation] = useState<Operation>()
+  const [receipt, setReceipt] = useState<Receipt>()
+  const [walletBusy, setWalletBusy] = useState(false)
+  const [walletError, setWalletError] = useState(false)
   const active = useRef(false)
-  const returnFocus = useRef<HTMLElement | null>(null)
+  const target = useRef<HTMLElement | null>(null)
 
-  function dismiss() { setPending(undefined); requestAnimationFrame(() => returnFocus.current?.focus()) }
-
-  async function confirm() {
-    if (!pending?.review.gasEstimate || active.current) return
-    active.current = true
-    setBusy(true)
-    setError(false)
-    try { await pending.continueInWallet(); dismiss() }
-    catch { setError(true) }
-    finally { setBusy(false); active.current = false }
+  function close() {
+    if (walletBusy) return
+    setOperation(undefined); setReceipt(undefined)
+    requestAnimationFrame(() => target.current?.focus())
   }
 
-  return <TxContext.Provider value={(review, continueInWallet) => {
-    if (pending || active.current) return
-    returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setError(false)
-    setPending({ review, continueInWallet })
+  async function verify(item: Receipt) {
+    setReceipt(item)
+    try {
+      const status = await item.verify() ? 'success' : 'failed'
+      setReceipt(current => current?.hash === item.hash ? { ...item, status } : current)
+    } catch { setReceipt(current => current?.hash === item.hash ? { ...item, status: 'unavailable' } : current) }
+  }
+
+  async function confirm() {
+    if (!operation?.review.gasEstimate || active.current || receipt) return
+    active.current = true
+    setWalletBusy(true); setWalletError(false)
+    let tracked = false
+    try {
+      await operation.submit((hash, check) => {
+        tracked = true
+        void verify({ hash, verify: check, status: 'pending' })
+      })
+      if (!tracked) { setOperation(undefined); requestAnimationFrame(() => target.current?.focus()) }
+    } catch { setWalletError(true) }
+    finally { setWalletBusy(false); active.current = false }
+  }
+
+  return <TxContext.Provider value={(review, submit) => {
+    if (operation || active.current) return
+    target.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setWalletError(false); setReceipt(undefined); setOperation({ review, submit })
   }}>{children}
-    <TxConfirmModal review={pending?.review} busy={busy} error={error} onCancel={dismiss} onConfirm={() => void confirm()} />
+    <TxConfirmModal review={operation?.review} walletBusy={walletBusy} walletError={walletError} receipt={receipt}
+      onClose={close} onVerify={item => void verify(item)} onConfirm={() => void confirm()} />
   </TxContext.Provider>
+}
+
+function TxConfirmModal({ review, walletBusy, walletError, receipt, onClose, onVerify, onConfirm }: {
+  review?: TransactionReview; walletBusy: boolean; walletError: boolean; receipt?: Receipt;
+  onClose: () => void; onVerify: (item: Receipt) => void; onConfirm: () => void;
+}) {
+  return <Modal open={!!review} dismissible={!walletBusy} onOpenChange={open => { if (!open) onClose() }}
+    title={review?.action ?? t.tx.title} description={t.tx.description}>
+    {review && <><dl className="tx-details">
+      <div><dt>{t.tx.amount}</dt><dd>{review.amount}</dd></div>
+      {review.token && <div><dt>{t.product.token}</dt><dd>{review.token}</dd></div>}
+      <div><dt>{t.tx.contract}</dt><dd><AddressChip address={review.contract} /></dd></div>
+      {review.recipient && <div><dt>{t.product.recipient}</dt><dd><AddressChip address={review.recipient} /></dd></div>}
+      <div><dt>{t.tx.network}</dt><dd>{review.network}</dd></div>
+      <div><dt>{t.tx.gas}</dt><dd>{review.gasEstimate || t.tx.feeMissing}</dd></div>
+    </dl>
+    <p>{t.product.txWarning}</p>
+    {walletError && <p role="alert">{t.tx.failure}</p>}
+    {receipt && <section className="assignment-feedback" role="status">
+      <strong>{t.product.receipt[receipt.status]}</strong>
+      <p><a className="story-link" href={`https://bscscan.com/tx/${receipt.hash}`} target="_blank" rel="noreferrer">{t.common.explorer}</a></p>
+    </section>}
+    <div className="dialog-actions">
+      <Button variant="secondary" disabled={walletBusy} onClick={onClose}>{receipt ? t.common.close : t.common.cancel}</Button>
+      {receipt?.status === 'unavailable' && <Button onClick={() => onVerify({ ...receipt, status: 'pending' })}>{t.story.checkReceipt}</Button>}
+      {!receipt && <Button disabled={walletBusy || !review.gasEstimate} onClick={onConfirm}>{walletBusy ? t.tx.wait : t.common.confirm}</Button>}
+    </div></>}
+  </Modal>
 }

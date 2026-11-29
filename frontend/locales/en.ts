@@ -1,4 +1,7 @@
+import { product } from './product'
+
 export const en = {
+  product,
   brand: 'Glyphin',
   nav: { feed: 'Feed', research: 'Research', reports: 'Reports', analysts: 'Analysts', main: 'Main navigation', mobile: 'Mobile navigation', system: 'Design system', skip: 'Skip to content' },
   footer: { disclaimer: 'Information only, not investment advice.' },

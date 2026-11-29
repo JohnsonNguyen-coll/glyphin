@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BookOpen, FileText, Newspaper, Users } from 'lucide-react'
+import { BookOpen, FileText, ListChecks, Newspaper, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useConnection } from 'wagmi'
 import { useAgentIdentity } from '@/lib/data/hooks'
@@ -16,6 +16,7 @@ import { useWalletDialog } from '@/components/wallet-dialog'
 const routes = [
   { href: '/feed', label: t.nav.feed, icon: Newspaper },
   { href: '/research', label: t.nav.research, icon: BookOpen },
+  { href: '/tasks', label: t.product.tasks, icon: ListChecks },
   { href: '/reports', label: t.nav.reports, icon: FileText },
   { href: '/analysts', label: t.nav.analysts, icon: Users },
 ]
@@ -41,7 +42,7 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
   const current = usePathname()
   return <nav className={mobile ? 'mobile-nav' : 'desktop-nav'} aria-label={mobile ? t.nav.mobile : t.nav.main}>
     {routes.map(({ href, label, icon: Icon }) => {
-      const active = current === href || current === '/' && href === '/feed'
+      const active = current === href || current.startsWith(href + '/') || current === '/' && href === '/feed'
       return <Link key={href} href={href} aria-current={active ? 'page' : undefined}>{mobile && <Icon size={18} aria-hidden="true" />}{label}</Link>
     })}
   </nav>
@@ -75,7 +76,7 @@ export function Shell({ children, initialTheme }: { children: ReactNode; initial
       <div className="top-actions"><WalletControl /><Button variant="ghost" className="theme-button" onClick={toggleTheme}>{themeLabel}</Button></div>
     </header>
     <main id="main" className="app-main" tabIndex={-1}>{children}</main>
-    <footer className="app-footer"><p>{t.footer.disclaimer}</p><Link href="/design-system">{t.nav.system}</Link></footer>
+    <footer className="app-footer"><p>{t.footer.disclaimer}</p><div className="show-controls"><Link href="/settings/delegation">{t.product.delegation}</Link><Link href="/design-system">{t.nav.system}</Link></div></footer>
     <Navigation mobile />
   </div>
 }
