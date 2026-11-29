@@ -42,14 +42,18 @@ async function refreshFeed(): Promise<Feed> {
   }
 }
 
+export function getResearchFeed() {
+  pending ??= refreshFeed().finally(() => { pending = undefined })
+  return pending
+}
+
 export async function researchFeed(request: IncomingMessage, response: ServerResponse) {
   response.setHeader('Content-Type', 'application/json; charset=utf-8')
   if (request.method !== 'GET') {
     response.writeHead(405, { Allow: 'GET' }).end(JSON.stringify({ error: 'Method not allowed' }))
     return
   }
-  pending ??= refreshFeed().finally(() => { pending = undefined })
-  const feed = await pending
+  const feed = await getResearchFeed()
   response.writeHead(feed.unavailable.length === sources.length && !feed.stories.length ? 503 : 200)
     .end(JSON.stringify(feed))
 }

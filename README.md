@@ -2,9 +2,19 @@
 
 Glyphin is a crypto research desk. Read public governance discussions, turn a source into a research brief, and capture evidence as the discussion changes. Agent ID holders can register a brief on BNB Chain after a research contract is configured.
 
-## Research desk
+## Next.js foundation
 
-Run `npm ci` and `npm run dev`, then open the printed local URL. `/` introduces Glyphin, `/app` lists live stories, `/app/research/new` opens the brief composer, and `/app/research` shows saved research. Open `/app/profile` to check the Agent ID status of a BNB Chain wallet. The feed uses the public Aave, Arbitrum, and Uniswap governance forums. Search or filter the feed and choose **Research this** to fill the original source. The browser stores drafts and snapshots on the current device. **Check source** records the original post digest, post count, and latest discussion timestamp. Later checks compare those fields against the previous observation.
+From the repository root, run `npm ci`, then `npm run dev`. Open `http://127.0.0.1:3000` for the feed or `http://127.0.0.1:3000/design-system` for the component showcase. `npm run build` creates the production build, and `npm start` serves it locally.
+
+The App Router lives in `frontend/app/`. The dark and light tokens are in `frontend/app/globals.css`, associated Tailwind aliases are in `frontend/tailwind.config.mjs`, and the shadcn configuration is in `frontend/components.json`. Shared UI lives under `frontend/components/ui/`. Interface strings use the English dictionary under `frontend/lib/i18n/`. Add a dictionary with the same `Messages` shape to introduce another locale.
+
+Typed data hooks under `frontend/lib/data/` read the live governance feed and the connected wallet's Agent ID. The identity route checks the official registry on chain 56 and displays a `.ai` name when the SPACE ID lookup returns one. An eligible wallet with no available name still shows verified status. Wallet discovery is local to the browser. The new shell exposes no payment or on-chain write. When adding a write, prepare the transaction and estimate gas first, then use `useTransactionConfirmation` to present its details and allow the user to continue to their wallet. The showcase confirmation runs a local notification only.
+
+Research, Reports, and Analysts have typed loading, empty, and error states. Their Next.js collection routes have no backing records yet. The existing research desk remains available independently so its prior browser data and routes stay usable.
+
+## Existing Vite research desk
+
+Run `npm ci` and `npm run dev:legacy`, then open the printed local URL. `/` introduces Glyphin, `/app` lists live stories, `/app/research/new` opens the brief composer, and `/app/research` shows saved research. Open `/app/profile` to check the Agent ID status of a BNB Chain wallet. The feed uses the public Aave, Arbitrum, and Uniswap governance forums. Search or filter the feed and choose **Research this** to fill the original source. The browser stores drafts and snapshots on the current device. **Check source** records the original post digest, post count, and latest discussion timestamp. Later checks compare those fields against the previous observation.
 
 Vite serves the research API during development and preview. For a standalone service, run `npm run research:api` and route `/api/research/` to its loopback port `8788` from the same HTTPS origin as the frontend. `npm run research:mcp` starts a separate stdio server with the public `glyphin_source_evidence` tool. Point a client at `node node_modules/tsx/dist/cli.mjs backend/mcp/research.ts` from the repository root.
 
@@ -20,7 +30,7 @@ The existing BNB Chain credential modules remain accessible from their explicit 
 
 | Directory | Contents |
 |---|---|
-| `frontend/` | Vite entry and configuration, React source under `src/`, and UI integration tests under `tests/`. The production build goes to `frontend/dist/`. |
+| `frontend/` | Next.js App Router, shared UI and typed data, alongside the prior Vite research desk under `src/`. Outputs are `.next/` for Next.js and `dist/` for Vite. |
 | `backend/` | MCP server under `mcp/`, event indexer under `indexer/`, shared connection code under `shared/`, reusable TypeScript SDK under `sdk/`, and agent skills under `skills/`. |
 | `contract/` | Solidity source under `src/`, compile and deployment scripts under `scripts/`, and Anvil fork tests under `tests/`. Generated verification artifacts go to `contract/artifacts/`. |
 
@@ -30,8 +40,8 @@ Run the npm scripts from the repository root. The contract compiler also generat
 
 ```powershell
 npm ci
-npm run dev
-npm run build
+npm run dev:legacy
+npm run build:legacy
 npm --prefix backend/sdk run build
 npm test
 ```
@@ -46,7 +56,7 @@ Set `GLYPHIN_FORK_URL` to an archive-capable HTTPS BNB Chain endpoint in your sh
 npm run chain
 npm run deploy:local
 npm run indexer
-npm run dev
+npm run dev:legacy
 ```
 
 The fork is bound to loopback on port 8545 and has chain ID **31337**. The deployment script checks that chain ID and reads the official Agent ID name before deploying. It writes the ignored `frontend/public/deployment.local.json`, which the app validates before enabling transactions. Public upstreams may restrict historical state or rate-limit fork requests, so choose an endpoint with archive support. On the fork, the Agent ID contract and state come from BNB Chain. Browser users still need a wallet with an Agent ID in that state to register. An arbitrary new local account does not automatically qualify.
