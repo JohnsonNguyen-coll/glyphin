@@ -2,13 +2,13 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getAddress } from 'viem'
-import { useConnection, usePublicClient } from 'wagmi'
-import { bsc } from 'viem/chains'
+import { useConnection } from 'wagmi'
 import { hashSchema, nonzeroWallet } from '@/lib/data/catalog-schema'
 import { request } from '@/lib/data/hooks'
 import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
 import { useReviewedWrite } from '@/lib/data/use-reviewed-write'
-import { registryActions } from '@/lib/contracts/registry'
+import { useDelegations } from '@/lib/data/delegation-hooks'
+import { latestDelegations } from '@/lib/data/delegation-types'
 import { AddressChip } from '@/components/ui/address-chip'
 import { Button, Card, DataTable, EmptyState, ErrorState, LoadingState } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/feedback'
@@ -17,18 +17,21 @@ import { RiskBanner } from '@/components/risk-banner'
 import { locale, t } from '@/locales'
 import { Gate } from './gate'
 
-type Entry = { id: `0x${string}`; delegate: `0x${string}`; at: string; action: 'read' | 'revoke' }
 const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
-function readHistory(key: string): Entry[] {
-  try { const entries: unknown = JSON.parse(localStorage.getItem(key) ?? '[]'); return Array.isArray(entries) ? entries : [] }
-  catch { return [] }
+function statusOf(expiry: string) {
+  const seconds = BigInt(expiry)
+  return seconds === 0n ? t.product.revoked : seconds <= BigInt(Math.floor(Date.now() / 1000)) ? t.product.taskStatus.expired : t.product.taskStatus.active
+}
+function expiryLabel(expiry: string) {
+  const seconds = BigInt(expiry)
+  return seconds > 0n && seconds <= 8_640_000_000_000n ? fmt.format(Number(seconds) * 1000) : '—'
 }
 
 function SettingsForm() {
   const { address } = useConnection()
   const registry = useResearchTaskRegistry()
-  const chain = usePublicClient({ chainId: bsc.id })
-  const store = 'glyphin.delegation.' + address?.toLowerCase() + '.' + registry.data?.address
+  const history = useDelegations(address)
+  const toast = useToast()
   const write = useReviewedWrite()
   const [report, setReport] = useState('')
   const [delegate, setDelegate] = useState('')
@@ -36,24 +39,8 @@ function SettingsForm() {
   const [cap, setCap] = useState('')
   const [hours, setHours] = useState<24 | 168 | 720>(24)
   const [error, setError] = useState('')
-  const [revision, setRevision] = useState(0)
-  const windowHistory = useQuery({ queryKey: ['delegation-history', store, revision], queryFn: () => readHistory(store) })
-  const status = useQuery({
-    queryKey: ['delegations', store, revision], enabled: !!address && !!chain && !!registry.data?.address,
-    refetchInterval: 30_000,
-    queryFn: async () => {
-      const unique = new Map<string, Entry>()
-      for (const entry of readHistory(store)) {
-        const key = entry.id + ':' + entry.delegate
-        if (!unique.has(key)) unique.set(key, entry)
-      }
-      return Promise.all([...unique.values()].map(async entry => {
-        const expiry = await chain!.readContract({ address: registry.data!.address!, abi: registryActions,
-          functionName: 'readDelegations', args: [entry.id, address!, entry.delegate] })
-        return { ...entry, expiry: Number(expiry) }
-      }))
-    },
-  })
+  const changes = history.data?.pages.flatMap(page => page.changes) ?? []
+  const rows = latestDelegations(changes)
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -61,14 +48,13 @@ function SettingsForm() {
     const id = hashSchema.safeParse(report.trim())
     const wallet = nonzeroWallet.safeParse(delegate.trim())
     if (!id.success || !wallet.success || getAddress(wallet.data) === address) { setError(t.product.invalid); return }
-    const record: Entry = { id: id.data, delegate: getAddress(wallet.data), at: new Date().toISOString(), action: 'read' }
-    void write.submit(t.product.newDelegation, { method: 'setReadDelegation', args: [record.id, record.delegate, BigInt(Math.floor(Date.now()/1000) + hours*3600)] }, () => remember(record))
+    void write.submit(t.product.newDelegation, { method: 'setReadDelegation', args: [id.data, getAddress(wallet.data), BigInt(Math.floor(Date.now()/1000) + hours*3600)] },
+      () => refreshHistory(t.product.delegationRecorded))
   }
 
-  function remember(entry: Entry) {
-    try { localStorage.setItem(store, JSON.stringify([entry, ...readHistory(store)].slice(0, 100))) }
-    catch { setError(t.common.unexpected) }
-    setRevision(value => value + 1)
+  function refreshHistory(title: string) {
+    toast({ title })
+    void history.refetch()
   }
 
   return <>
@@ -89,23 +75,26 @@ function SettingsForm() {
       </form>
     </Card>
     <Card className="feature-card"><h2>{t.product.delegations}</h2>
-      {status.isFetching && !status.data ? <LoadingState /> : status.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void status.refetch()} />
-        : status.data?.length ? <DataTable label={t.product.delegations} pageSize={6} rows={status.data} rowKey={row => row.id + row.delegate}
+      {history.isPending ? <LoadingState /> : history.isError && !history.data ? <ErrorState detail={t.common.unexpected} onRetry={() => void history.refetch()} />
+        : rows.length ? <DataTable label={t.product.delegations} pageSize={6} rows={rows} rowKey={row => row.report + row.delegate}
           columns={[
+            { key:'report',label:t.product.reportId,render:row => <a className="story-link" title={row.report} href={'/reports/' + row.report}>{row.report.slice(0, 10)}…{row.report.slice(-6)}</a> },
             { key:'wallet',label:t.product.delegate,render:row => <AddressChip address={row.delegate} /> },
             { key:'scope',label:t.product.scope,render:() => t.product.scopes.read },
             { key:'cap',label:t.product.spendCap,render:() => '—' },
             { key:'used',label:t.product.used,render:() => '—' },
-            { key:'expiry',label:t.product.expiry,render:row => row.expiry ? fmt.format(row.expiry * 1000) : '—' },
-            { key:'status',label:t.product.status,render:row => row.expiry === 0 ? t.product.revoked : row.expiry * 1000 <= Date.now() ? t.product.taskStatus.expired : t.product.taskStatus.active },
-            { key:'revoke',label:t.product.revoke,render:row => row.expiry > 0 && <Revoke onConfirm={() => {
-              void write.submit(t.product.revoke, { method: 'setReadDelegation', args: [row.id, row.delegate, 0n] }, () => remember({ ...row, action:'revoke', at:new Date().toISOString() }))
+            { key:'expiry',label:t.product.expiry,render:row => expiryLabel(row.expiresAt) },
+            { key:'status',label:t.product.status,render:row => statusOf(row.expiresAt) },
+            { key:'revoke',label:t.product.revoke,render:row => row.expiresAt !== '0' && <Revoke onConfirm={() => {
+              void write.submit(t.product.revoke, { method: 'setReadDelegation', args: [row.report, row.delegate, 0n] }, () => refreshHistory(t.product.revoked))
             }} /> },
-          ]} /> : <EmptyState title={t.product.noDelegations} detail={t.product.noRecords} />}
+          ]} /> : <EmptyState title={t.product.noDelegations} detail={history.data?.pages[0]?.configured ? t.product.delegationHistoryEmpty : t.product.configuration} />}
+      {history.hasNextPage && <Button variant="secondary" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
+        {history.isFetchingNextPage ? t.common.loading : history.isFetchNextPageError ? t.common.retry : t.product.olderDelegations}</Button>}
     </Card>
-    <Card className="feature-card"><h2>{t.product.activity}</h2>
-      {windowHistory.isPending ? <LoadingState /> : windowHistory.data?.length ? <ul className="collection-list">{windowHistory.data.map((entry,index) =>
-        <li key={entry.at + index}>{entry.action === 'revoke' ? t.product.revoked : t.product.scopes.read} · <time dateTime={entry.at}>{fmt.format(new Date(entry.at))}</time></li>)}</ul> : <p>{t.product.noRecords}</p>}
+    <Card className="feature-card"><h2>{t.product.delegationHistory}</h2>
+      {history.isPending ? <LoadingState /> : changes.length ? <ul className="collection-list">{changes.map(entry =>
+        <li key={entry.transaction + ':' + entry.logIndex}>{entry.expiresAt === '0' ? t.product.revoked : t.product.delegationRecorded} · <time dateTime={entry.at}>{fmt.format(new Date(entry.at))}</time> · <a className="story-link" href={'https://bscscan.com/tx/' + entry.transaction} target="_blank" rel="noreferrer">{t.common.explorer}</a></li>)}</ul> : <p>{t.product.noRecords}</p>}
     </Card>
   </>
 }
@@ -119,12 +108,12 @@ function Revoke({ onConfirm }: { onConfirm: () => void }) {
 }
 
 export function DelegationSettings() {
-  const config = useQuery({ queryKey: ['mcp-config'], queryFn: ({ signal }) => request<{ endpoint: string | null }>('/api/delegation-config', signal) })
+  const config = useQuery({ queryKey: ['mcp-config'], queryFn: ({ signal }) => request<{ endpoint: string | null; local: boolean }>('/api/delegation-config', signal) })
   const toast = useToast()
   return <><header className="page-heading"><h1>{t.product.delegation}</h1></header><RiskBanner />
     <Card className="feature-card"><h2>{t.product.connectAssistant}</h2><p>{t.product.mcpDescription}</p>
       {config.isPending ? <LoadingState /> : config.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void config.refetch()} /> : config.data.endpoint
-        ? <><code>{config.data.endpoint}</code><Button variant="secondary" onClick={async () => {
+        ? <><code>{config.data.endpoint}</code>{config.data.local && <p>{t.product.localMcp}</p>}<Button variant="secondary" onClick={async () => {
           try { await navigator.clipboard.writeText(config.data.endpoint!); toast({ title: t.product.endpointCopied }) } catch { toast({ title: t.common.copyFailed }) }
         }}>{t.product.copyEndpoint}</Button></> : <p>{t.product.endpointMissing}</p>}
       <p>{t.product.delegationSafety}</p></Card>

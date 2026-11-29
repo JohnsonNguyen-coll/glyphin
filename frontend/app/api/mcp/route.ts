@@ -6,12 +6,13 @@ import { chainReader, configuredRegistry } from '@/lib/data/catalog-server'
 import { hashSchema, taskIdSchema, walletSchema } from '@/lib/data/catalog-schema'
 import { verifiedReport } from '@/lib/data/paid-report-server'
 import { registryActions } from '@/lib/contracts/registry'
+import { requestOrigin } from '@/lib/data/request-origin'
 
 const result = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value) }] })
 const failure = (message: string) => ({ ...result({ error: message }), isError: true })
 
 export async function POST(request: Request) {
-  const origin = new URL(request.url).origin
+  const origin = requestOrigin(request)
   if (request.headers.get('origin') && request.headers.get('origin') !== origin) return new Response(null, { status: 403 })
   const server = new McpServer({ name: 'glyphin', version: '1.0.0' })
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })

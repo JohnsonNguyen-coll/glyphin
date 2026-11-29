@@ -37,6 +37,7 @@ export const product = {
   result: 'Result', nextTier: 'Reputation tier', noRecords: 'No records available', overview: 'Overview',
   connectAssistant: 'Connect assistant', mcpDescription: 'Add this endpoint to a compatible assistant. Authentication uses a wallet message signature.',
   endpointMissing: 'A remote MCP endpoint has not been configured.', copyEndpoint: 'Copy endpoint', endpointCopied: 'Endpoint copied',
+  localMcp: 'This local endpoint is available to MCP clients running on this device.',
   newDelegation: 'Create delegation', delegations: 'Active delegations', scope: 'Scope', expiry: 'Expiry', spendCap: 'Spend cap', used: 'Used',
   scopes: { read: 'Read only', create: 'Read + create tasks', pay: 'Pay up to a USDC cap' },
   scopesUnavailable: 'The deployed registry supports report-level read delegation. Task creation and spending scopes need a compatible contract.',
@@ -44,5 +45,7 @@ export const product = {
   duration: { '24': '24 hours', '168': '7 days', '720': '30 days' },
   delegationSafety: 'Keep wallet confirmation enabled for payment actions. Glyphin does not use QR or pairing-code login or store a server login session.',
   noDelegations: 'No recorded delegations', confirmRevocation: 'Revoke this assistant’s report access?',
+  delegationHistory: 'Delegation transactions', delegationRecorded: 'Read access granted',
+  delegationHistoryEmpty: 'No grants or revocations in the blocks checked so far.', olderDelegations: 'Load older blocks',
   invalid: 'Check the required fields and try again.', configuration: 'This action requires a configured research registry.',
 }
