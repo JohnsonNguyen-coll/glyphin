@@ -14,7 +14,6 @@ const searchIndex = docPages.flatMap(page => page.sections.map(section => ({
     ...(section.paragraphs ?? []),
     ...(section.steps ?? []).map(step => step.title + ' ' + step.detail),
     ...(section.entries ?? []).map(entry => entry.label + ' ' + entry.detail),
-    section.code,
     section.note,
   ].join(' ').toLowerCase(),
 })))

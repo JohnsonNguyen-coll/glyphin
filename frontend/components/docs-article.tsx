@@ -7,7 +7,7 @@ export function DocsArticle({ page }: { page: DocPage }) {
   const previous = docPages[index - 1]
   const next = docPages[index + 1]
 
-  const guides = docPages.filter(item => ['quickstart', 'research', 'reports', 'mcp', 'local-setup', 'troubleshooting'].includes(item.slug))
+  const guides = docPages.filter(item => ['quickstart', 'research', 'reports', 'identity', 'mcp', 'architecture'].includes(item.slug))
   const outline = <ul>
     {page.slug === 'overview' && <li><a href="#guides">{docs.guideIndex}</a></li>}
     {page.sections.map(section => <li key={section.heading}><a href={'#' + docsSectionId(section.heading)}>{section.heading}</a></li>)}
@@ -41,7 +41,6 @@ export function DocsArticle({ page }: { page: DocPage }) {
         {section.entries && <dl className="docs-reference">{section.entries.map(entry => <div key={entry.label}>
           <dt>{entry.label}</dt><dd>{entry.detail}</dd>
         </div>)}</dl>}
-        {section.code && <pre className="docs-code"><code>{section.code}</code></pre>}
         {section.note && <aside className="docs-note"><p>{section.note}</p></aside>}
       </section>)}
       <nav className="docs-pagination" aria-label={docs.pageNavigation}>

@@ -109,10 +109,6 @@ html:has(.docs-page) { scroll-padding-top: 0; }
 .docs-reference > div + div { border-top: 1px solid var(--docs-rule); }
 .docs-reference dt { color: var(--landing-ink); font-weight: 760; overflow-wrap: anywhere; }
 .docs-reference dd { margin: 0; color: var(--landing-muted); }
-.docs-code {
-  margin: .3rem 0 0; padding: .85rem 1rem; border: 1px solid var(--docs-rule);
-  border-radius: 10px; background: #0e1829; color: #c8f5e4; overflow-x: auto; font-size: .9rem;
-}
 .docs-note { border-inline-start: 2px solid #66bcae; border-radius: 0 8px 8px 0; padding: .75rem .9rem; background: var(--docs-active); font-size: .9rem; }
 .docs-guide-index { margin-bottom: 2rem; border-top: 1px solid var(--docs-rule); padding-top: 1.4rem; }
 .docs-guide-index h2 { margin-bottom: .9rem; }
