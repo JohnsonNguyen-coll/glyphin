@@ -76,7 +76,7 @@ export function Shell({ children, initialTheme }: { children: ReactNode; initial
       <div className="top-actions"><WalletControl /><Button variant="ghost" className="theme-button" onClick={toggleTheme}>{themeLabel}</Button></div>
     </header>
     <main id="main" className="app-main" tabIndex={-1}>{children}</main>
-    <footer className="app-footer"><p>{t.footer.disclaimer}</p><div className="show-controls"><Link href="/settings/delegation">{t.product.delegation}</Link><Link href="/design-system">{t.nav.system}</Link></div></footer>
+    <footer className="app-footer"><p>{t.footer.disclaimer}</p><Link href="/settings/delegation">{t.product.delegation}</Link></footer>
     <Navigation mobile />
   </div>
 }
