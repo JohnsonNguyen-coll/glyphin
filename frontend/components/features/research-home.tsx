@@ -259,10 +259,7 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
               {chat.storageError && <p role="alert">{copy.storage}</p>}
             </form>
             {!hasActivity && !activeContext && <section className="desk-starters" aria-labelledby={formId + '-examples'}>
-              <header>
-                <h3 id={formId + '-examples'}>{copy.starterLabel}</h3>
-                <Link href="/docs/quickstart">{copy.researchGuide}</Link>
-              </header>
+              <h3 id={formId + '-examples'}>{copy.starterLabel}</h3>
               <ul>{copy.starters.map(({ topic, prompt, detail }) => <li key={topic}>
                 <button type="button" onClick={() => {
                   writeDraft(prompt)
@@ -273,6 +270,7 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
                   <span className="desk-starter-detail">{detail}</span>
                 </button>
               </li>)}</ul>
+              <Link href="/docs/quickstart">{copy.researchGuide}</Link>
             </section>}
           </div></div>
         </div> },

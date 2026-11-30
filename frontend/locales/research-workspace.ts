@@ -1,7 +1,7 @@
 export const researchWorkspace = {
   deskTab: 'Agent chat',
-  startTitle: 'What would you like to research?',
-  startDescription: 'Ask about a crypto topic, a protocol, or a story you’re following.',
+  startTitle: 'Start with a question.',
+  startDescription: 'Explore a crypto concept, get up to speed on recent news, or dig into a specific story.',
   question: 'Your question',
   startPlaceholder: 'Ask a question…',
   starterLabel: 'Start with an example',
