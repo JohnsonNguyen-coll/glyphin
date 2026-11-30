@@ -355,6 +355,8 @@ html { scroll-padding-block: calc(var(--header-h, 66px) + 1.65rem) 5rem; }
 #source-evidence { scroll-margin-top: calc(var(--header-h, 66px) + 1.5rem); margin-block: 1rem 1.65rem; }
 .source-evidence .tx-details dd { overflow-wrap: anywhere; }
 .source-evidence-preview { white-space: pre-wrap; overflow-wrap: anywhere; padding: .8rem; border-radius: .6rem; background: var(--background); }
+.source-evidence-public-preview { max-height: 45vh; overflow-y: auto; }
+.research-data-tools { margin-block: 1rem; min-width: 0; overflow-wrap: anywhere; }
 .chat-header { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .65rem; border-bottom: 1px solid var(--border); }
 .chat-header h1 { flex: 1 1 210px; font-size: clamp(1.15rem, 2vw, 1.6rem); letter-spacing: -.04em; overflow-wrap: anywhere; }
 .chat-scroll { flex: 1; min-height: 270px; max-height: 60dvh; overflow: auto; padding: clamp(.75rem,3vw,1.75rem); }

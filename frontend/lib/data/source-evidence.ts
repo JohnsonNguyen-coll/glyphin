@@ -13,6 +13,7 @@ const draftSchema = z.object({
   snapshot: sourceSnapshot,
   markdown: z.string().min(1).max(100_000),
   version: taskIdSchema.refine(value => BigInt(value) < 2n ** 64n),
+  sources: z.array(url).max(8).optional(),
 })
 const submittedSchema = draftSchema.extend({ transaction: hashSchema })
 const recordSchema = z.object({ pending: submittedSchema.optional(), versions: z.array(submittedSchema) })

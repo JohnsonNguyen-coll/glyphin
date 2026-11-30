@@ -24,6 +24,6 @@ export function EvidenceCard({ item, previous, onAsk }: { item: WorkspaceVersion
         {tool.title} {tool.sources.map((source,number) => <CitationChip citation={source} key={source.url + number} number={number + 1} />)}
       </li>)}</ul></details>}
       {onAsk && <Button variant="secondary" onClick={() => onAsk(content.summary)}>{t.product.askUpdate}</Button>}
-    </> : <p>{t.product.noEvidence}</p>}
+    </> : item.markdown ? <pre className="source-evidence-preview">{item.markdown}</pre> : <p>{t.product.noEvidence}</p>}
   </Card>
 }

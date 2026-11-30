@@ -105,8 +105,12 @@ export const docPages: readonly DocPage[] = [
         { title: 'Check the original discussion', detail: 'Open Source evidence and check the original source to capture its post count, latest activity and original-post fingerprint.' },
         { title: 'Review what changed', detail: 'Compare the result with your last recorded version in this browser. Add findings and open questions, or start by reusing the latest agent answer.' },
         { title: 'Record the version', detail: 'Preview the exact report text and review the anchor transaction. Once confirmed, Open report draft fills the publication form with that version’s text.' },
-      ], note: 'The source check covers the linked governance discussion. The anchor records a fingerprint and the draft stays in your browser.' },
+      ], note: 'The source check covers the linked governance discussion. The anchor records a fingerprint. Use Share version on a public task to make the full text available to readers after reviewing it.' },
       { heading: 'Ask questions that can be audited', paragraphs: ['For a governance proposal, ask the agent what changed since the original announcement and request the specific sources supporting each claim. Follow up on uncertain findings by asking what evidence would settle them.'] },
+      { heading: 'Check market and wallet data', paragraphs: [
+        'Research data shows Binance Spot 24-hour prices and quote volume for a symbol such as BNBUSDT. A public BNB Chain address returns its native balance and account nonce at the same block.',
+        'In Source evidence, add either observation to your draft before recording a version. The draft retains the source and check time.',
+      ] },
       { heading: 'Reopen from another browser', paragraphs: ['A task link opens the chain record. To see the saved brief and conversation, return to the browser and wallet used to create the task.'] },
     ],
   },

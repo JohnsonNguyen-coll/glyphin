@@ -49,7 +49,7 @@ function Publisher({ seed }: { seed?: EvidenceSeed }) {
       if (version) {
         setValues({
           ...fields, title: version.snapshot.title.slice(0, 160), taskId: seed.task, version: seed.version,
-          markdown: version.markdown, sources: version.snapshot.url,
+          markdown: version.markdown, sources: [version.snapshot.url, ...(version.sources ?? [])].join('\n'),
         })
         setSeedStatus('loaded')
         return

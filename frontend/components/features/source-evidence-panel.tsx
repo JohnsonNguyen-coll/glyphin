@@ -5,35 +5,47 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { parseEventLogs, type Address } from 'viem'
 import { bsc } from 'viem/chains'
-import { usePublicClient } from 'wagmi'
+import { usePublicClient, useWalletClient } from 'wagmi'
 import { AnchorBadge } from '@/components/ui/research-primitives'
 import { Button, Card, buttonStyles } from '@/components/ui/primitives'
+import { Modal } from '@/components/ui/overlays'
 import { registryActions } from '@/lib/contracts/registry'
+import { shareEvidenceMessage } from '@/lib/data/public-evidence'
+import { observationMarkdown, type ResearchObservation } from '@/lib/data/research-observations'
 import {
   compareSource, evidenceDigest, readSourceEvidence, saveSourceEvidence, sourceEvidenceKey, sourceEvidenceMarkdown,
-  sourceSnapshot, type EvidenceRecord, type SourceSnapshot,
+  sourceSnapshot, type EvidenceRecord, type SourceSnapshot, type SubmittedEvidence,
 } from '@/lib/data/source-evidence'
 import { useReviewedWrite } from '@/lib/data/use-reviewed-write'
 import { t } from '@/locales'
 import { evidence } from '@/locales/evidence'
+import { observations } from '@/locales/observations'
+import { ResearchDataTools } from './research-data-tools'
 
-export function SourceEvidencePanel({ id, owner, contract, version, source, suggestedNotes, onRecorded }: {
-  id: string; owner: Address; contract: Address; version: bigint; source: string; suggestedNotes?: string; onRecorded: () => void
+export function SourceEvidencePanel({ id, owner, contract, version, source, isPublic, suggestedNotes, onRecorded }: {
+  id: string; owner: Address; contract: Address; version: bigint; source: string; isPublic: boolean; suggestedNotes?: string; onRecorded: () => void
 }) {
   const key = sourceEvidenceKey(owner, contract, id)
   const cache = useQueryClient()
   const saved = useQuery({ queryKey: key, queryFn: () => readSourceEvidence(key), staleTime: Infinity })
   const write = useReviewedWrite()
   const client = usePublicClient({ chainId: bsc.id })
+  const wallet = useWalletClient({ chainId: bsc.id })
   const [snapshot, setSnapshot] = useState<SourceSnapshot>()
   const [notes, setNotes] = useState('')
   const [questions, setQuestions] = useState('')
+  const [observed, setObserved] = useState<ResearchObservation[]>([])
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
+  const [sharing, setSharing] = useState<SubmittedEvidence>()
+  const [shareBusy, setShareBusy] = useState(false)
+  const [shareError, setShareError] = useState(false)
+  const [shared, setShared] = useState('')
   const pending = saved.data?.pending
   const baseline = saved.data?.versions.at(-1)?.snapshot
   const changes = snapshot && baseline ? compareSource(baseline, snapshot) : []
-  const markdown = snapshot ? sourceEvidenceMarkdown(snapshot, baseline, notes, questions) : ''
+  const markdown = snapshot ? [sourceEvidenceMarkdown(snapshot, baseline, notes, questions),
+    ...observed.map(observationMarkdown)].join('\n\n') : ''
   const receipt = useQuery({
     queryKey: ['source-evidence-receipt', pending?.transaction],
     enabled: !!pending && !!client,
@@ -61,7 +73,7 @@ export function SourceEvidencePanel({ id, owner, contract, version, source, sugg
         { ...pending, transaction: confirmed.transactionHash }] : saved.data.versions,
     }
     if (!match) setMessage(evidence.receiptFailed)
-    else { setSnapshot(undefined); setNotes(''); setQuestions('') }
+    else { setSnapshot(undefined); setNotes(''); setQuestions(''); setObserved([]) }
     store(record)
     onRecorded()
   }, [pending, receipt.data, saved.data, contract, owner, id, onRecorded])
@@ -85,9 +97,27 @@ export function SourceEvidencePanel({ id, owner, contract, version, source, sugg
     const record = saved.data
     try { saveSourceEvidence(key, record) }
     catch { setMessage(evidence.storageFailed); return }
-    const draft = { snapshot, markdown, version: String(version + 1n) }
+    const draft = { snapshot, markdown, version: String(version + 1n), sources: [...new Set(observed.map(item => item.source))] }
     await write.submit(evidence.review, { method: 'anchorEvidence', args: [BigInt(id), version, evidenceDigest(markdown)] },
       onRecorded, transaction => store({ ...record, pending: { ...draft, transaction } }))
+  }
+
+  async function share() {
+    if (!sharing || !isPublic || shareBusy || !wallet.data || write.contract?.toLowerCase() !== contract.toLowerCase()) return
+    setShareBusy(true)
+    setShareError(false)
+    try {
+      const intent = { version: sharing.version, transaction: sharing.transaction, markdown: sharing.markdown, owner, expires: Date.now() + 180000 }
+      const signature = await wallet.data.signMessage({ account: owner, message: shareEvidenceMessage(location.origin, contract, id, intent) })
+      const result = await fetch('/api/research-versions/' + id, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...intent, signature }),
+      })
+      if (!result.ok) throw new Error('Publication unavailable')
+      setShared(evidence.shareSuccess)
+      setSharing(undefined)
+      onRecorded()
+    } catch { setShareError(true) }
+    finally { setShareBusy(false) }
   }
 
   return <Card className="feature-card source-evidence">
@@ -108,6 +138,18 @@ export function SourceEvidencePanel({ id, owner, contract, version, source, sugg
         <label>{evidence.questions}<textarea className="text-input" rows={2} maxLength={6000} value={questions}
           disabled={!!pending} onChange={event => setQuestions(event.target.value)} /></label>
       </div>
+      {!pending && <details><summary>{observations.title}</summary>
+        <ResearchDataTools onAttach={result => {
+          const other = observed.filter(item => item.source !== result.source)
+          if (other.length >= 8) return false
+          setObserved([...other, result])
+          return true
+        }} />
+      </details>}
+      {observed.map(item => <div className="show-controls" key={item.source}>
+        <a href={item.source} target="_blank" rel="noreferrer" className="story-link">{item.kind === 'spot' ? item.symbol : item.address}</a>
+        <Button variant="ghost" disabled={!!pending} onClick={() => setObserved(current => current.filter(value => value.source !== item.source))}>{observations.remove}</Button>
+      </div>)}
       <details><summary>{evidence.preview}</summary><pre className="source-evidence-preview">{markdown}</pre></details>
       <p>{evidence.privacy}</p>
       <Button disabled={!saved.data || !!pending || write.busy || write.contract?.toLowerCase() !== contract.toLowerCase()}
@@ -120,13 +162,21 @@ export function SourceEvidencePanel({ id, owner, contract, version, source, sugg
       </div>
     </div>}
     {(message || write.error || saved.isError) && <p role="alert">{message || (saved.isError ? evidence.storageFailed : write.errorText)}</p>}
+    {shared && <p role="status">{shared}</p>}
     {!!saved.data?.versions.length && <div className="feature-card"><h3>{evidence.history}</h3>
       {[...saved.data.versions].reverse().map(item => <div className="show-controls" key={item.version}>
         <strong>{t.product.version} {item.version}</strong>
         <AnchorBadge anchor={{ digest: evidenceDigest(item.markdown), transaction: item.transaction }} />
+        {isPublic && <Button variant="secondary" onClick={() => { setSharing(item); setShareError(false); setShared('') }}>{evidence.share}</Button>}
         <Link className={buttonStyles({ variant: 'secondary' })}
           href={`/reports/new?task=${id}&version=${item.version}`}>{evidence.publish}</Link>
       </div>)}
     </div>}
+    <Modal open={!!sharing} dismissible={!shareBusy} title={evidence.shareTitle} description={evidence.shareDetail}
+      onOpenChange={open => { if (!open) setSharing(undefined) }}>
+      <pre className="source-evidence-preview source-evidence-public-preview">{sharing?.markdown}</pre>
+      {shareError && <p role="alert">{evidence.shareFailed}</p>}
+      <Button disabled={shareBusy || !wallet.data} onClick={() => void share()}>{shareBusy ? t.tx.wait : evidence.share}</Button>
+    </Modal>
   </Card>
 }

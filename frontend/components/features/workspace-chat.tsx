@@ -135,7 +135,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, onRecorded 
     </Drawer>
   </section>
     {own && brief && <section id="source-evidence"><Gate requires="agentId">
-      <SourceEvidencePanel id={id} owner={owner} contract={contract} version={version} source={brief.source}
+      <SourceEvidencePanel id={id} owner={owner} contract={contract} version={version} source={brief.source} isPublic={brief.isPublic}
         suggestedNotes={chat.busy ? undefined : [...chat.messages].reverse().find(message => message.role === 'assistant')?.text}
         onRecorded={() => { onRecorded(); if (version > 0n) void versions.refetch() }} />
     </Gate></section>}

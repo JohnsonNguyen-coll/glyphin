@@ -9,6 +9,9 @@ const content = z.object({
   tools: z.array(z.object({ title: z.string().max(120), sources: sourcesSchema })).max(15).optional(),
 })
 export const manifestSchema = z.array(z.object({ version: count, body: z.string().max(150000) })).max(50)
-export const workspaceVersion = z.object({ version: count, at: date, transaction: hashSchema, digest: hashSchema, content: content.optional() })
+export const workspaceVersion = z.object({
+  version: count, at: date, transaction: hashSchema, digest: hashSchema,
+  content: content.optional(), markdown: z.string().max(100_000).optional(),
+})
 export type WorkspaceVersion = z.infer<typeof workspaceVersion>
 export const versionContent = content

@@ -1,2 +1,6 @@
 import { CollectionView } from '@/components/collection-view'
-export default function ResearchPage() { return <CollectionView section="research" /> }
+import { ResearchDataTools } from '@/components/features/research-data-tools'
+
+export default function ResearchPage() {
+  return <><CollectionView section="research" /><ResearchDataTools /></>
+}

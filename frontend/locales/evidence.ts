@@ -24,4 +24,9 @@ export const evidence = {
   draftLoaded: 'Loaded the exact text from your recorded evidence version. Changing the text requires a new anchor.',
   draftMissing: 'This version’s draft is unavailable in the connected wallet’s browser.',
   fromAnswer: 'Use answer in evidence draft',
+  share: 'Share version',
+  shareTitle: 'Share this evidence publicly',
+  shareDetail: 'People who open this public task can read the full text, notes and attached data. Review the exact text before signing.',
+  shareSuccess: 'Evidence shared on this public task.',
+  shareFailed: 'Glyphin could not share the version. Check your wallet and try again.',
 } as const

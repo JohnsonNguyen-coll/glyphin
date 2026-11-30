@@ -4,6 +4,7 @@ import { decodeFunctionData, keccak256, stringToHex, type Address } from 'viem'
 import { OFFICIAL_AGENT_ID, abi, createGlyphin, deployment, modules } from '../../backend/sdk/index.js'
 import { actions, parseAction } from '../src/actions.js'
 import { compareSource, evidenceDigest, sourceEvidenceMarkdown, type SourceSnapshot } from '../lib/data/source-evidence.js'
+import { shareEvidenceMessage, shareEvidenceSchema } from '../lib/data/public-evidence.js'
 
 const contracts = Object.fromEntries(modules.map((module, index) => [module, `0x${(index + 1).toString(16).padStart(40, '0')}`]))
 const input = { chainId: 56, rpc: 'https://bsc-dataseed.bnbchain.org', startBlock: 1, agentID: OFFICIAL_AGENT_ID, contracts }
@@ -68,4 +69,18 @@ test('source evidence distinguishes source changes from the time of the check an
   assert.match(text, /What changed on-chain/)
   assert.equal(evidenceDigest(text), keccak256(stringToHex(text)))
   assert.notEqual(evidenceDigest(text + '\n'), evidenceDigest(text))
+})
+
+test('sharing evidence signs the exact text for one task, version, transaction and origin', () => {
+  const intent = shareEvidenceSchema.parse({
+    owner: OFFICIAL_AGENT_ID, version: '1', transaction: '0x' + 'a'.repeat(64),
+    markdown: '## Evidence\nOne verified source', expires: Date.now() + 180_000, signature: '0x1234',
+  })
+  const origin = 'https://glyphin.example'
+  const message = shareEvidenceMessage(origin, contracts.Market, '42', intent)
+  assert.notEqual(message, shareEvidenceMessage(origin, contracts.Market, '43', intent))
+  assert.notEqual(message, shareEvidenceMessage(origin, contracts.Market, '42', { ...intent, markdown: intent.markdown + '\n' }))
+  assert.notEqual(message, shareEvidenceMessage('https://another.example', contracts.Market, '42', intent))
+  assert.ok(message.includes(intent.transaction))
+  assert.ok(message.includes(evidenceDigest(intent.markdown)))
 })

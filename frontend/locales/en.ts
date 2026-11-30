@@ -74,7 +74,7 @@ export const en = {
     localOnly: 'The brief’s text and settings are available on the device that created it.',
   },
   sections: {
-    research: { title: 'Research', subtitle: 'Turn a public discussion into a research brief.', empty: 'No research in this workspace', detail: 'The existing research desk is available while this workspace is being connected.', action: 'Open the research desk' },
+    research: { title: 'Research', subtitle: 'Return to your tasks or check current market and wallet data.', empty: 'No research in this workspace', detail: 'Pick a story in Feed and choose Track with agent. Saved tasks for your connected wallet appear here.', action: 'Open the research desk' },
     reports: { title: 'Reports', subtitle: 'Published research and its supporting evidence.', empty: 'No reports available', detail: 'Published reports will appear here when a report source is connected.' },
     analysts: { title: 'Analysts', subtitle: 'Discover researchers and confirm their on-chain identity.', empty: 'No analysts available', detail: 'Analyst profiles will appear here when a profile source is connected.' },
   },
