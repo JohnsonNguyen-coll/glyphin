@@ -113,6 +113,9 @@ function Publisher({ seed }: { seed?: EvidenceSeed }) {
 }
 export function ReportPublish({ seed }: { seed?: EvidenceSeed }) {
   const { address } = useConnection()
-  return <><header className="page-heading"><h1>{t.product.publish}</h1></header><RiskBanner />
+  return <><header className="page-heading report-reader-heading">
+    <Link className="report-back" href="/reports">{t.product.backToReports}</Link>
+    <h1>{t.product.publish}</h1><p>{t.product.reportCreatorDetail}</p>
+  </header><RiskBanner />
     <Gate requires="agentId"><Publisher key={address + ':' + (seed ? seed.task + ':' + seed.version : '')} seed={seed} /></Gate></>
 }

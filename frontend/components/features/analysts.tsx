@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 import { useAnalyst, useCatalog } from '@/lib/data/catalog-hooks'
 import { locale, t } from '@/locales'
 import { AddressChip } from '@/components/ui/address-chip'
-import { Badge, Card, DataTable, EmptyState, ErrorState, LoadingState } from '@/components/ui/primitives'
+import { Badge, Card, DataTable, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
 import { MetricStat } from '@/components/ui/feedback'
 import { ProgressBar } from '@/components/ui/research-primitives'
 import { Tabs } from '@/components/ui/overlays'
@@ -14,11 +14,12 @@ import { AgentLabel } from './gate'
 const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
 export function AnalystDirectory() {
   const query = useCatalog('analysts')
-  return <><header className="page-heading"><h1>{t.product.analysts}</h1><p>{t.product.analystsText}</p></header>
+  return <section className="analyst-directory"><header className="page-heading analyst-directory-heading"><h1>{t.product.analysts}</h1><p>{t.product.analystsText}</p></header>
     {query.isPending ? <LoadingState /> : query.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void query.refetch()} />
-      : query.data.length ? <PaginatedList label={t.product.analysts} items={query.data}>{visible => <div className="news-grid">{visible.map(item => <Card key={item.address} className="feature-card">
+      : query.data.length ? <PaginatedList label={t.product.analysts} items={query.data}>{visible => <div className="news-grid">{visible.map(item => <Card key={item.address} className="feature-card analyst-directory-card">
         <Link className="story-link" href={'/analyst/' + item.address}><AgentLabel name={item.name} /></Link><AddressChip address={item.address} />
-        <MetricStat value={item.accuracy} label={t.product.accuracy} /></Card>)}</div>}</PaginatedList> : <EmptyState title={t.product.noAnalysts} detail={t.product.noRecords} />}</>
+        <MetricStat value={item.accuracy} label={t.product.accuracy} /></Card>)}</div>}</PaginatedList> : <Card className="analyst-directory-card"><EmptyState title={t.product.noAnalysts} detail={t.product.noAnalystsDetail}
+          action={<Link href="/reports" className={buttonStyles({ variant: 'secondary' })}>{t.nav.reports}</Link>} /></Card>}</section>
 }
 
 export function AnalystProfileView({ address }: { address: string }) {

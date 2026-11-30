@@ -115,7 +115,7 @@ export function TaskExplorer() {
   return <>
     <header className="page-heading section-heading workflow-heading"><div><h1>{t.product.tasks}</h1><p>{t.product.tasksIntro}</p></div>{start}</header>
     {(query.isPending || all.length > 0) && <div className="home-metrics">{t.product.taskMetrics.map((label, index) => <Card key={label}>{query.isPending ? <LoadingState /> : <MetricStat value={totals[index]} label={label} />}</Card>)}</div>}
-    <Card className="feature-toolbar">
+    <Card className="feature-toolbar task-toolbar">
       <div className="show-controls workflow-scope" role="group" aria-label={t.product.taskScope}>
         {(['all','mine','following'] as const).map(item => <FilterPill key={item} pressed={tab === item} onClick={() => setTab(item)}>{t.product[item]}</FilterPill>)}
       </div>

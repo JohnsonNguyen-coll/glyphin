@@ -12,6 +12,7 @@ import { AnchorBadge, CitationChip } from '@/components/ui/research-primitives'
 import { RiskBanner } from '@/components/risk-banner'
 import { PaginatedList } from '@/components/ui/pagination'
 import { Dropdown } from '@/components/ui/dropdown'
+import { Drawer } from '@/components/ui/overlays'
 import { AgentLabel, Gate } from './gate'
 
 const published = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
@@ -29,7 +30,7 @@ function ReportPrice({ report }: { report: ReportCard }) {
 function ReportListing({ item }: { item: ReportCard }) {
   const href = '/reports/' + item.id
   const author = item.name || `${item.creator.slice(0, 6)}…${item.creator.slice(-4)}`
-  return <article className="card report-list-card">
+  return <article className="report-list-card">
     <div className="report-card-meta">
       <span className="report-category">{item.category}</span>
       <time dateTime={item.updated}>{published.format(new Date(item.updated))}</time>
@@ -51,21 +52,24 @@ function SampleReports() {
   return <section className="report-samples" aria-labelledby="report-sample-title">
     <h2 id="report-sample-title">{reportSamples.title}</h2>
     <p>{reportSamples.description}</p>
-    <div className="report-sample-list">
-      {reportSamples.items.map(item => <details className="report-sample" key={item.title}>
-        <summary>
-          <span className="report-category">{item.category}</span>
-          <span className="report-sample-title">{item.title}</span>
-          <span className="report-sample-summary">{item.summary}</span>
-          <span className="report-sample-action"><strong>{reportSamples.free}</strong>
-            <span className="report-sample-read">{reportSamples.read}</span><span className="report-sample-close">{reportSamples.close}</span></span>
-        </summary>
-        <div className="report-sample-content">
-          <h3>{reportSamples.findings}</h3><p>{item.finding}</p>
-          <h3>{reportSamples.nextCheck}</h3><p>{item.next}</p>
-          <a href={item.source.url} target="_blank" rel="noreferrer">{item.source.label}</a>
+    <div className="report-list">
+      {reportSamples.items.map(item => <article className="report-list-card" key={item.title}>
+        <div className="report-card-meta"><span className="report-category">{item.category}</span></div>
+        <div className="report-list-copy">
+          <h3>{item.title}</h3>
+          <p>{item.summary}</p>
         </div>
-      </details>)}
+        <div className="report-card-footer"><strong className="report-price">{reportSamples.free}</strong>
+          <Drawer title={item.title} description={item.summary}
+            trigger={<Button variant="secondary" aria-label={`${reportSamples.read}: ${item.title}`}>{reportSamples.read}</Button>}>
+            <div className="report-sample-content">
+              <section><h3>{reportSamples.findings}</h3><p>{item.finding}</p></section>
+              <section><h3>{reportSamples.nextCheck}</h3><p>{item.next}</p></section>
+              <a href={item.source.url} target="_blank" rel="noreferrer">{item.source.label}</a>
+            </div>
+          </Drawer>
+        </div>
+      </article>)}
     </div>
   </section>
 }
@@ -111,17 +115,16 @@ export function ReportsMarket() {
       </div>}
       {reports.isPending ? <LoadingState /> : reports.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void reports.refetch()} />
         : rows?.length ? <PaginatedList key={JSON.stringify([query, category, min, max, accuracy, sort])} label={t.product.reportLibrary} items={rows}>
-          {visible => <div className="news-grid">{visible.map(item => <ReportListing key={item.id} item={item} />)}</div>}
+          {visible => <div className="report-list">{visible.map(item => <ReportListing key={item.id} item={item} />)}</div>}
         </PaginatedList> : reports.data.length ? <EmptyState title={t.product.reportEmpty} detail={t.product.tryDifferentFilters}
           action={<Button variant="secondary" onClick={() => { setSearch(''); setCategory(''); setMin(''); setMax(''); setAccuracy('') }}>{t.product.clearFilters}</Button>} />
-          : <div className="report-market-empty">
-            <div><h3>{t.product.noReports}</h3><p>{t.product.noReportsDetail}</p>
-              <Link className={buttonStyles({ variant: 'secondary' })} href="/research">{t.product.startResearch}</Link></div>
-            <div><h3>{t.product.reportCreatorTitle}</h3><p>{t.product.reportCreatorDetail}</p>
-              <Link href="/docs/reports">{t.product.reportGuide}</Link></div>
-          </div>}
+          : <p className="report-market-empty">{t.product.noReports}</p>}
     </section>
     <SampleReports />
+    <section className="report-creator" aria-labelledby="report-creator-title">
+      <div><h2 id="report-creator-title">{t.product.reportCreatorTitle}</h2><p>{t.product.reportCreatorDetail}</p></div>
+      <Link href="/docs/reports" className={buttonStyles({ variant: 'secondary' })}>{t.product.reportGuide}</Link>
+    </section>
   </div>
 }
 
