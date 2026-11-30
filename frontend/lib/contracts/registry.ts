@@ -1,6 +1,7 @@
 import { parseAbi } from 'viem'
 export const registryActions = parseAbi([
   'function agentID() view returns (address)',
+  'function settlementAttestor() view returns (address)',
   'function taskCount() view returns (uint256)',
   'function isAgent(address holder) view returns (bool)',
   'function tasks(uint256 id) view returns (address owner, address publisher, bytes32 briefHash, bool isPublic, uint64 version)',
@@ -12,6 +13,9 @@ export const registryActions = parseAbi([
   'function sellers(bytes32 reportId) view returns (address)',
   'function evidence(uint256 id, uint64 version) view returns (bytes32)',
   'function canReadReport(bytes32 reportId, address holder, address reader) view returns (bool)',
+  'function grantPaidAccess(bytes32 reportId, address buyer, bytes32 paymentId)',
+  'function usedPayments(bytes32 paymentId) view returns (bool)',
+  'event AccessGranted(bytes32 indexed reportId, address indexed buyer, bytes32 indexed paymentId)',
   'function setReadDelegation(bytes32 reportId, address delegate, uint64 expiresAt)',
   'function readDelegations(bytes32 reportId, address holder, address delegate) view returns (uint64)',
 ])

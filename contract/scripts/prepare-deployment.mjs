@@ -1,4 +1,4 @@
-import { encodeDeployData, getAddress } from 'viem'
+import { encodeDeployData, getAddress, zeroAddress } from 'viem'
 import { AGENT_ID, artifact } from './deploy.mjs'
 
 const [name, ...addresses] = process.argv.slice(2)
@@ -18,6 +18,9 @@ if (!Object.hasOwn(parents, name)) throw new Error(`Choose a contract: ${Object.
 const args = name === 'PassportRegistry' ? parents[name] : addresses.map(address => getAddress(address))
 if (args.length !== parents[name].length || (name === 'PassportRegistry' && addresses.length)) {
   throw new Error(`Expected constructor addresses for ${parents[name].join(', ')}`)
+}
+if (name === 'ResearchRegistry' && (args[0] !== AGENT_ID || args[1] === zeroAddress)) {
+  throw new Error('ResearchRegistry requires the official BNB Chain Agent ID registry and a nonzero settlement attestor')
 }
 const { abi, bytecode } = artifact(name)
 const data = encodeDeployData({ abi, bytecode, args })

@@ -1,7 +1,19 @@
-import { getAddress, isAddress, zeroAddress } from 'viem'
+import { getAddress } from 'viem'
+import { bsc } from 'viem/chains'
+import { registryActions } from '@/lib/contracts/registry'
+import { chainReader, configuredRegistry } from '@/lib/data/catalog-server'
+import { AGENT_ID_REGISTRY } from '@/lib/data/network'
 
-export function GET() {
-  const value = process.env.GLYPHIN_RESEARCH_REGISTRY
-  const address = value && isAddress(value) && getAddress(value) !== zeroAddress ? getAddress(value) : null
-  return Response.json({ address })
+export async function GET() {
+  const address = configuredRegistry()
+  if (!address) return Response.json({ address: null })
+  try {
+    const [chain, identity, attestor] = await Promise.all([
+      chainReader.getChainId(),
+      chainReader.readContract({ address, abi: registryActions, functionName: 'agentID' }),
+      chainReader.readContract({ address, abi: registryActions, functionName: 'settlementAttestor' }),
+    ])
+    if (chain !== bsc.id || getAddress(identity) !== AGENT_ID_REGISTRY) return new Response(null, { status: 503 })
+    return Response.json({ address, attestor })
+  } catch { return new Response(null, { status: 503 }) }
 }
