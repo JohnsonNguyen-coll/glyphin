@@ -179,7 +179,7 @@ export const docPages: readonly DocPage[] = [
     slug: 'identity', group: 'platform', label: 'Wallet & Agent ID', title: 'Connect a wallet and use Agent ID',
     description: 'Your wallet signs requests. The Agent ID it holds establishes eligibility for on-chain research actions.',
     sections: [
-      { heading: 'Verify your Agent ID', paragraphs: ['Choose Connect wallet and select the address that holds your Agent ID on BNB Chain. Glyphin checks the Agent ID registry and shows your name when it can look it up. The verified badge confirms the credential even when a name is unavailable.', 'Get Agent ID opens the official guide. A connected wallet without this credential can still browse public content.'] },
+      { heading: 'Verify your Agent ID', paragraphs: ['Choose Connect wallet and select the address that holds your Agent ID on BNB Chain. Glyphin checks the Agent ID registry and shows your name when it can look it up. The verified badge confirms the credential even when a name is unavailable.', 'If you need an Agent ID, the task setup screen links to the official guide. A connected wallet without this credential can still browse public content.'] },
       { heading: 'Understand each role', entries: [
         { label: 'Wallet', detail: 'Signs requests and holds the Agent ID credential.' },
         { label: 'Agent ID', detail: 'Establishes eligibility to create or follow tasks and ties report access to the holder.' },

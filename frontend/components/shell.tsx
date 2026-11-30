@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useConnection } from 'wagmi'
 import { useAgentIdentity } from '@/lib/data/hooks'
 import type { AgentIdentity } from '@/lib/data/types'
@@ -32,7 +32,7 @@ function WalletControl() {
   const showWallet = useWalletDialog()
   const identity = useAgentIdentity()
   return <div className="wallet-control">
-    <AgentIdPill identity={identity.data} loading={!!address && identity.isPending} error={identity.isError} />
+    {address && identity.data?.status === 'held' && <AgentIdPill identity={identity.data} />}
     <Button variant="secondary" aria-haspopup="dialog" onClick={showWallet}>{address ? address.slice(0, 6) + '…' + address.slice(-4) : t.wallet.connect}</Button>
   </div>
 }
@@ -45,9 +45,8 @@ function Navigation({ current }: { current: string }) {
   </nav>
 }
 
-export function Shell({ children, initialTheme }: { children: ReactNode; initialTheme: 'dark' | 'light' }) {
+export function Shell({ children }: { children: ReactNode }) {
   const current = usePathname()
-  const [theme, setTheme] = useState(initialTheme)
   const header = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -60,20 +59,12 @@ export function Shell({ children, initialTheme }: { children: ReactNode; initial
     return () => observer.disconnect()
   }, [])
 
-  const themeLabel = theme === 'dark' ? t.system.light : t.system.dark
-  function toggleTheme() {
-    const next = theme === 'dark' ? 'light' : 'dark'
-    setTheme(next)
-    document.documentElement.dataset.theme = next
-    document.cookie = 'glyphin-theme=' + next + '; Path=/; Max-Age=31536000; SameSite=Lax'
-  }
-
   return <div className="app-shell">
     <a className="skip-link" href="#main">{t.nav.skip}</a>
     <header className="topbar" ref={header}>
       <Link className="wordmark" href="/"><span className="wordmark-glyph" aria-hidden="true" />{t.brand}</Link>
       <Navigation current={current} />
-      <div className="top-actions"><WalletControl /><Button variant="ghost" className="theme-button" onClick={toggleTheme}>{themeLabel}</Button></div>
+      <div className="top-actions"><WalletControl /></div>
     </header>
     <main id="main" className="app-main" tabIndex={-1}>{children}</main>
     <footer className="app-footer">
