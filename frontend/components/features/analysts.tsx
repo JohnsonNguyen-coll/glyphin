@@ -18,8 +18,8 @@ export function AnalystDirectory() {
     {query.isPending ? <LoadingState /> : query.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void query.refetch()} />
       : query.data.length ? <PaginatedList label={t.product.analysts} items={query.data}>{visible => <div className="news-grid">{visible.map(item => <Card key={item.address} className="feature-card analyst-directory-card">
         <Link className="story-link" href={'/analyst/' + item.address}><AgentLabel name={item.name} /></Link><AddressChip address={item.address} />
-        <MetricStat value={item.accuracy} label={t.product.accuracy} /></Card>)}</div>}</PaginatedList> : <Card className="analyst-directory-card"><EmptyState title={t.product.noAnalysts} detail={t.product.noAnalystsDetail}
-          action={<Link href="/reports" className={buttonStyles({ variant: 'secondary' })}>{t.nav.reports}</Link>} /></Card>}</section>
+        <MetricStat value={item.accuracy} label={t.product.accuracy} /></Card>)}</div>}</PaginatedList> : <div className="analyst-directory-empty"><EmptyState title={t.product.noAnalysts} detail={t.product.noAnalystsDetail}
+          action={<Link href="/reports" className={buttonStyles({ variant: 'secondary' })}>{t.product.browseReports}</Link>} /></div>}</section>
 }
 
 export function AnalystProfileView({ address }: { address: string }) {

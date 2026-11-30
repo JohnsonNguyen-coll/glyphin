@@ -62,7 +62,8 @@ function NewsSkeleton() {
 function MetricStrip() {
   const metrics = useMetrics()
   const keys = Object.keys(t.home.metrics) as (keyof typeof t.home.metrics)[]
-  return <section className="home-metrics" aria-label={t.home.metricsLabel}>
+  if (!metrics.isPending && !keys.some(key => metrics.data?.[key] != null)) return null
+  return <section className="home-metrics feed-metrics" aria-label={t.home.metricsLabel}>
     {keys.map(key => <Card key={key}>{metrics.isPending
       ? <div role="status"><span className="sr-only">{t.home.metrics[key]} {t.common.loading}</span><Skeleton className="h-12 w-24" /></div>
       : <MetricStat label={t.home.metrics[key]} value={metrics.data?.[key] ?? undefined} />}</Card>)}
@@ -97,7 +98,6 @@ export function FeedView() {
   return <motion.div initial={reducedMotion ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .24 }}>
     <header className="workspace-feed-head"><div><h1>{t.feed.title}</h1><p>{landing.feedIntro}</p></div></header>
     <MetricStrip />
-    <Onboarding />
     <section className="home-feed" id="feed-results" aria-labelledby="feed-title">
       <h2 id="feed-title" ref={heading} tabIndex={-1}>{t.feed.latest}</h2>
       <div className="sticky-filters"><div className="chips" role="group" aria-label={t.home.filterLabel}>
@@ -114,9 +114,10 @@ export function FeedView() {
           : <div className="news-grid">{items.map(story => <NewsCard key={story.id} story={story}
             checking={gate.checking} onTrack={() => void gate.track(story.id)} />)}
             {feed.isPending && <><span className="sr-only" role="status">{t.common.loading}</span>
-              {Array.from({ length: 6 }, (_, index) => <NewsSkeleton key={index} />)}</>}</div>}
+              {Array.from({ length: 8 }, (_, index) => <NewsSkeleton key={index} />)}</>}</div>}
       {(page > 0 || hasNextPage) && <Pagination label={t.nav.feed} page={page} canAdvance={hasNextPage} pending={feed.isPending} onChange={changePage} />}
     </section>
+    <Onboarding />
     {gate.gate}
   </motion.div>
 }

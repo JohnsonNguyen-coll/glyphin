@@ -115,7 +115,7 @@ export function TaskExplorer() {
   return <>
     <header className="page-heading section-heading workflow-heading"><div><h1>{t.product.tasks}</h1><p>{t.product.tasksIntro}</p></div>{start}</header>
     {(query.isPending || all.length > 0) && <div className="home-metrics">{t.product.taskMetrics.map((label, index) => <Card key={label}>{query.isPending ? <LoadingState /> : <MetricStat value={totals[index]} label={label} />}</Card>)}</div>}
-    <Card className="feature-toolbar task-toolbar">
+    <div className="feature-toolbar task-toolbar">
       <div className="show-controls workflow-scope" role="group" aria-label={t.product.taskScope}>
         {(['all','mine','following'] as const).map(item => <FilterPill key={item} pressed={tab === item} onClick={() => setTab(item)}>{t.product[item]}</FilterPill>)}
       </div>
@@ -130,11 +130,11 @@ export function TaskExplorer() {
         <span>{t.product.status}</span>
         {(['active','resolved','confirmed','refuted'] as const).map(item => <FilterPill key={item} pressed={status === item} onClick={() => setStatus(status === item ? '' : item)}>{t.product.taskStatus[item]}</FilterPill>)}
       </div></>}
-    </Card>
-    <Card>{query.isPending || tab === 'following' && !!address && all.length > 0 && following.isPending ? <LoadingState />
+    </div>
+    <section className="task-results" aria-label={t.product.tasks}>{query.isPending || tab === 'following' && !!address && all.length > 0 && following.isPending ? <LoadingState />
       : query.isError || tab === 'following' && following.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void (query.isError ? query.refetch() : following.refetch())} />
-      : rows.length ? <DataTable label={t.product.tasks} rows={rows} columns={columns} rowKey={row => row.id} pageSize={10} />
-        : empty}</Card>
+      : rows.length ? <DataTable label={t.product.tasks} rows={rows} columns={columns} rowKey={row => row.id} pageSize={8} />
+        : empty}</section>
     <Drawer title={t.product.preview} description={preview ? title(preview) : t.product.task} open={!!preview} onOpenChange={open => { if (!open) setPreview(undefined) }}>
       {preview && <div className="feature-toolbar"><p>{preview.latestUpdate ?? t.product.noEvidence}</p><p>{t.product.hypothesis} · {preview.hypothesis ?? '—'}</p><p>{t.product.evidenceCount} · {qty(preview.versions)}</p>
         <Link className={buttonStyles()} href={workspacePath(preview.id, preview.contract)}>{t.story.workspace}</Link>

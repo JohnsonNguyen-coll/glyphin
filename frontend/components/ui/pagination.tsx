@@ -17,7 +17,7 @@ export function Pagination({ label, page, total, canAdvance, pending, onChange }
   </nav>
 }
 
-export function PaginatedList<Item>({ label, items, size = 9, children }: {
+export function PaginatedList<Item>({ label, items, size = 8, children }: {
   label: string; items: readonly Item[]; size?: number; children: (visible: readonly Item[]) => ReactNode;
 }) {
   const [current, setCurrent] = useState(0)

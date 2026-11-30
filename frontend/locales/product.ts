@@ -35,7 +35,7 @@ export const product = {
   reportEmpty: 'No published reports match your filters.', noReports: 'No reports available yet',
   reportCreatorTitle: 'Publish your research', reportCreatorDetail: 'Record evidence in a research task to prepare a report for publication.',
   reportGuide: 'Read the publishing guide',
-  backToReports: 'Back to reports', reportMissing: 'This report is unavailable in the marketplace.',
+  backToReports: 'Back to reports', browseReports: 'Browse reports', reportMissing: 'This report is unavailable in the marketplace.',
   reportFilters: 'Price and analyst filters', reportAccuracy: 'Analyst accuracy', readReport: 'Read report',
   newest: 'Newest', rated: 'Top rated', mostUnlocked: 'Most unlocked', minPrice: 'Minimum price', maxPrice: 'Maximum price', minAccuracy: 'Minimum creator accuracy',
   updated: 'Updated', unlockedBy: 'Unlocked by {count} Agent IDs', publish: 'Publish a report', previewReport: 'Free preview', access: 'Report access',

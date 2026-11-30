@@ -25,7 +25,7 @@ const topic = z.object({
   post_stream: z.object({ posts: z.array(z.object({ post_number: z.number(), cooked: z.string() })) }),
 })
 const summaries = new Map<string, { expires: number; result: Promise<{ text?: string; ai: boolean }> }>()
-const pageSize = 9
+const pageSize = 8
 
 function getCategory(text: string): NewsCategory {
   if (/\b(wallets?|seed phrases?|hardware wallets?|custody)\b/iu.test(text)) return 'wallets'
