@@ -1,5 +1,5 @@
 'use client'
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getAddress } from 'viem'
 import { useConnection } from 'wagmi'
@@ -13,6 +13,7 @@ import { AddressChip } from '@/components/ui/address-chip'
 import { Button, Card, DataTable, EmptyState, ErrorState, LoadingState } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/feedback'
 import { Modal } from '@/components/ui/overlays'
+import { Dropdown } from '@/components/ui/dropdown'
 import { RiskBanner } from '@/components/risk-banner'
 import { locale, t } from '@/locales'
 import { Gate } from './gate'
@@ -28,6 +29,7 @@ function expiryLabel(expiry: string) {
 }
 
 function SettingsForm() {
+  const formId = useId()
   const { address } = useConnection()
   const registry = useResearchTaskRegistry()
   const history = useDelegations(address)
@@ -60,15 +62,18 @@ function SettingsForm() {
   return <>
     <Card className="feature-card"><h2>{t.product.newDelegation}</h2>
       <form className="feature-form" onSubmit={submit}>
-        <label>{t.product.scope}<select className="text-input" value={scope} onChange={e => setScope(e.target.value as typeof scope)}>
-          {Object.entries(t.product.scopes).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
-        </select></label>
+        <div><label htmlFor={formId + '-scope'}>{t.product.scope}</label>
+          <Dropdown id={formId + '-scope'} value={scope} onChange={setScope}
+            options={(['read', 'create', 'pay'] as const).map(value => ({ value, label: t.product.scopes[value] }))} />
+        </div>
         {scope === 'pay' && <label>{t.product.spendCap}<input type="number" min="0" className="text-input" value={cap} onChange={event => setCap(event.target.value)} /></label>}
         {scope !== 'read' && <p role="status">{t.product.scopesUnavailable}</p>}
         <label>{t.product.reportId}<input required className="text-input" value={report} onChange={event => setReport(event.target.value)} /></label>
         <label>{t.product.delegate}<input required className="text-input" value={delegate} onChange={event => setDelegate(event.target.value)} /></label>
-        <label>{t.product.expiry}<select className="text-input" value={hours} onChange={event => setHours(Number(event.target.value) as typeof hours)}>
-          {Object.entries(t.product.duration).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <div><label htmlFor={formId + '-expiry'}>{t.product.expiry}</label>
+          <Dropdown id={formId + '-expiry'} value={String(hours)} onChange={value => setHours(Number(value) as typeof hours)}
+            options={Object.entries(t.product.duration).map(([value, label]) => ({ value, label }))} />
+        </div>
         <p>{t.product.allowed}</p>{registry.data?.address ? <AddressChip address={registry.data.address} /> : <p>{t.product.configuration}</p>}
         <Button type="submit" disabled={scope !== 'read' || !write.available || write.busy}>{t.product.newDelegation}</Button>
         {(error || write.error) && <p role="alert">{error || write.errorText}</p>}

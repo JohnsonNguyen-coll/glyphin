@@ -8,6 +8,7 @@ import { StoryAssign } from '@/components/story-assign'
 import { useNewsPage } from '@/lib/data/feed-hooks'
 import type { NewsItem } from '../../../backend/research/news'
 import { Tabs } from '@/components/ui/overlays'
+import { Dropdown } from '@/components/ui/dropdown'
 import { Button, Card } from '@/components/ui/primitives'
 import { researchWorkspace as copy } from '@/locales/research-workspace'
 import { t } from '@/locales'
@@ -42,13 +43,13 @@ export function ResearchHome() {
               <textarea id={formId + '-question'} rows={3} className="text-input" placeholder={copy.startPlaceholder}
                 maxLength={1200} required value={question} onChange={event => setQuestion(event.target.value)} />
               <div className="research-start-controls">
-                <label htmlFor={formId + '-source'}>{copy.selectedSource}
-                  <select id={formId + '-source'} className="text-input" required value={sourceId}
-                    disabled={!sources.length} onChange={event => setSourceId(event.target.value)}>
-                    <option value="">{feed.isPending ? copy.loadingSources : sources.length ? copy.chooseSource : copy.noSources}</option>
-                    {sources.map(source => <option value={source.id} key={source.id}>{source.title}</option>)}
-                  </select>
-                </label>
+                <div className="research-start-source">
+                  <label htmlFor={formId + '-source'}>{copy.selectedSource}</label>
+                  <Dropdown id={formId + '-source'} required value={sourceId} disabled={!sources.length}
+                    placeholder={feed.isPending ? copy.loadingSources : sources.length ? copy.chooseSource : copy.noSources}
+                    options={sources.map(source => ({ value: source.id, label: source.title, detail: source.source }))}
+                    onChange={setSourceId} />
+                </div>
                 <Button type="submit" disabled={!question.trim() || !selectedSource}>{copy.reviewTask}</Button>
               </div>
             </div>

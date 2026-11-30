@@ -9,6 +9,7 @@ import { Card, Badge, Button, EmptyState, ErrorState, LoadingState, buttonStyles
 import { AnchorBadge, CitationChip } from '@/components/ui/research-primitives'
 import { RiskBanner } from '@/components/risk-banner'
 import { PaginatedList } from '@/components/ui/pagination'
+import { Dropdown } from '@/components/ui/dropdown'
 import { AgentLabel, Gate } from './gate'
 
 export function ReportsMarket() {
@@ -27,12 +28,13 @@ export function ReportsMarket() {
     <Link href="/reports/new" className={buttonStyles()}>{t.product.publish}</Link></header>
     <RiskBanner />
     <Card className="feature-toolbar"><div className="show-controls">
-      <select className="text-input" value={category} aria-label={t.product.category} onChange={e => setCategory(e.target.value)}><option value="">{t.product.category}</option>{categories.map(item => <option key={item}>{item}</option>)}</select>
+      <Dropdown label={t.product.category} value={category} onChange={setCategory}
+        options={[{ value: '', label: t.product.category }, ...categories.map(item => ({ value: item, label: item }))]} />
       <input type="number" min="0" className="text-input" aria-label={t.product.minPrice} placeholder={t.product.minPrice} value={min} onChange={e => setMin(e.target.value)} />
       <input type="number" min="0" className="text-input" aria-label={t.product.maxPrice} placeholder={t.product.maxPrice} value={max} onChange={e => setMax(e.target.value)} />
       <input type="number" min="0" max="100" className="text-input" aria-label={t.product.minAccuracy} placeholder={t.product.minAccuracy} value={accuracy} onChange={e => setAccuracy(e.target.value)} />
-      <select className="text-input" value={sort} aria-label={t.product.sort} onChange={e => setSort(e.target.value)}>
-        <option value="newest">{t.product.newest}</option><option value="rated">{t.product.rated}</option><option value="unlocked">{t.product.mostUnlocked}</option></select>
+      <Dropdown label={t.product.sort} value={sort} onChange={setSort}
+        options={[{ value: 'newest', label: t.product.newest }, { value: 'rated', label: t.product.rated }, { value: 'unlocked', label: t.product.mostUnlocked }]} />
     </div></Card>
     {reports.isPending ? <LoadingState /> : reports.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void reports.refetch()} />
       : rows?.length ? <PaginatedList key={JSON.stringify([category, min, max, accuracy, sort])} label={t.product.reports} items={rows}>

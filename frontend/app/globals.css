@@ -230,7 +230,7 @@ html { scroll-padding-block: calc(var(--header-h, 66px) + 1.65rem) 5rem; }
 .sticky-filters { position: sticky; top: calc(var(--header-h, 66px) + 1.45rem); z-index: 10; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .65rem; background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: var(--radius); padding: .6rem .75rem; margin-bottom: 1rem; }
 .filter-fields { display: flex; align-items: center; gap: .5rem; max-width: 100%; }
 .filter-fields input { width: min(13rem, 100%); }
-.filter-fields select { flex: none; }
+.filter-fields .dropdown-trigger { flex: 0 1 auto; }
 .news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: .85rem; }
 .news-card { display: flex; flex-direction: column; gap: .72rem; min-width: 0; padding: 1.1rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); transition: transform .18s ease, border-color .18s ease; }
 .news-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ring) 38%, var(--border)); }
@@ -335,7 +335,7 @@ html { scroll-padding-block: calc(var(--header-h, 66px) + 1.65rem) 5rem; }
 .feature-form { display: grid; gap: 1rem; max-width: 760px; }
 .feature-form label { display: grid; gap: .4rem; }
 .feature-form textarea { border-radius: .65rem; resize: vertical; }
-.feature-form input,.feature-form textarea,.feature-form select { width: min(100%, 760px); }
+.feature-form input,.feature-form textarea { width: min(100%, 760px); }
 .feature-card code { overflow-wrap: anywhere; }
 .onboarding-card > ol { margin-top: .4rem; }
 .onboarding-card > .badge { justify-self: start; }

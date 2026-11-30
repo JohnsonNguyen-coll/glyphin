@@ -11,6 +11,7 @@ import { MetricStat } from '@/components/ui/feedback'
 import { useStoryTrack } from '@/components/story-track'
 import { Onboarding } from '@/components/features/onboarding'
 import { Pagination } from '@/components/ui/pagination'
+import { Dropdown } from '@/components/ui/dropdown'
 import { landing } from '@/locales/landing'
 
 const formatDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
@@ -103,9 +104,8 @@ export function FeedView() {
         {Object.entries(t.home.categories).map(([key, label]) => <Chip key={key} pressed={category === key} onClick={() => { setCategory(key); setPage(0) }}>{label}</Chip>)}
       </div><div className="filter-fields">
         <input type="search" className="text-input" aria-label={t.feed.search} placeholder={t.feed.search} value={text} maxLength={200} onChange={event => setText(event.target.value)} />
-        <select className="text-input" aria-label={t.home.sort} value={sort} onChange={event => { setSort(event.target.value); setPage(0) }}>
-          <option value="latest">{t.home.latest}</option><option value="tracked">{t.home.mostTracked}</option>
-        </select>
+        <Dropdown label={t.home.sort} value={sort} onChange={value => { setSort(value); setPage(0) }}
+          options={[{ value: 'latest', label: t.home.latest }, { value: 'tracked', label: t.home.mostTracked }]} />
       </div></div>
       {gate.error && <p className="notice" role="alert">{t.wallet.unknown}</p>}
       {!!feed.data?.unavailable.length && <p className="notice" role="status">{t.feed.partial}</p>}

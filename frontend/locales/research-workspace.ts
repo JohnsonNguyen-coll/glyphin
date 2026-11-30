@@ -1,10 +1,10 @@
 export const researchWorkspace = {
   newResearch: 'New research',
   startTitle: 'What do you want to research?',
-  startDescription: 'Ask a question and choose an article for the agent to investigate.',
+  startDescription: 'Choose an article from Feed for the agent to use when answering your question.',
   question: 'Research question',
   startPlaceholder: 'What changed, and what should I watch next?',
-  selectedSource: 'Source article',
+  selectedSource: 'Article to research',
   loadingSources: 'Loading recent articles…',
   noSources: 'No recent articles available',
   chooseSource: 'Choose a recent article',

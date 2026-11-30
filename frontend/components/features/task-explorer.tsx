@@ -1,4 +1,5 @@
 'use client'
+import { Dropdown } from '@/components/ui/dropdown'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useConnection, useReadContract, useReadContracts } from 'wagmi'
@@ -105,9 +106,10 @@ export function TaskExplorer() {
       </div>
       <div className="show-controls">
         <input type="search" className="text-input" aria-label={t.product.searchTasks} placeholder={t.product.searchTasks} value={search} onChange={e => setSearch(e.target.value)} />
-        <select className="text-input" aria-label={t.product.category} value={category} onChange={e => setCategory(e.target.value)}><option value="">{t.product.category}</option>
-          {categories.map(item => <option key={item}>{item}</option>)}</select>
-        <select className="text-input" aria-label={t.product.sort} value={sort} onChange={e => setSort(e.target.value)}><option value="latest">{t.product.latest}</option><option value="popular">{t.product.popularity}</option></select>
+        <Dropdown label={t.product.category} value={category} onChange={setCategory}
+          options={[{ value: '', label: t.product.category }, ...categories.map(item => ({ value: item, label: item }))]} />
+        <Dropdown label={t.product.sort} value={sort} onChange={setSort}
+          options={[{ value: 'latest', label: t.product.latest }, { value: 'popular', label: t.product.popularity }]} />
       </div>
       <div className="show-controls" role="group" aria-label={t.product.status}>
         {(['active','resolved','confirmed','refuted'] as const).map(item => <FilterPill key={item} pressed={status === item} onClick={() => setStatus(status === item ? '' : item)}>{t.product.taskStatus[item]}</FilterPill>)}

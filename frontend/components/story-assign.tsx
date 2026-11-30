@@ -12,6 +12,7 @@ import { AGENT_ID_GUIDE } from '@/lib/data/network'
 import { t } from '@/locales'
 import { useWalletDialog } from '@/components/wallet-dialog'
 import { Button, buttonStyles, Card } from '@/components/ui/primitives'
+import { Dropdown } from '@/components/ui/dropdown'
 import { StoryVoice } from './story-voice'
 
 export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 'story' }: {
@@ -97,12 +98,17 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
             </div>
             <StoryVoice onTranscript={transcript => setQuestion(current => (current === suggested ? transcript : (current + ' ' + transcript).trim()).slice(0, 1200))} />
             <div className="assign-options">
-              <label>{t.story.duration}<select className="text-input" value={duration} onChange={event => setDuration(Number(event.target.value) as 7 | 14 | 30)}>
-                {[7, 14, 30].map(days => <option value={days} key={days}>{t.story.days.replace('{days}', String(days))}</option>)}
-              </select></label>
-              <label>{t.story.visibility}<select className="text-input" value={isPublic ? 'public' : 'private'} onChange={event => setPublic(event.target.value === 'public')}>
-                <option value="private">{t.story.private}</option><option value="public">{t.story.public}</option>
-              </select><small>{t.story.visibilityHelp}</small></label>
+              <div><label htmlFor={formId + '-duration'}>{t.story.duration}</label>
+                <Dropdown id={formId + '-duration'} disabled={disabled} value={String(duration)}
+                  onChange={value => { setDuration(Number(value) as 7 | 14 | 30); setValidation('') }}
+                  options={[7, 14, 30].map(days => ({ value: String(days), label: t.story.days.replace('{days}', String(days)) }))} />
+              </div>
+              <div><label htmlFor={formId + '-visibility'}>{t.story.visibility}</label>
+                <Dropdown id={formId + '-visibility'} descriptionId={formId + '-visibility-help'} disabled={disabled}
+                  value={isPublic ? 'public' : 'private'} onChange={value => { setPublic(value === 'public'); setValidation('') }}
+                  options={[{ value: 'private', label: t.story.private }, { value: 'public', label: t.story.public }]} />
+                <small id={formId + '-visibility-help'}>{t.story.visibilityHelp}</small>
+              </div>
             </div>
             <fieldset className="assign-sources"><legend>{t.story.sources}</legend>
               {researchSources.map(source => <label key={source}><input type="checkbox" checked={sources.includes(source)}
