@@ -88,6 +88,11 @@ export function useResearchChat(key: string, enabled: boolean, defaultSource?: s
         setStreaming({ ...answer })
       }
       if (!answer.text.trim()) throw new Error('Empty response')
+      if ('topic' in context) {
+        const referenced = new Set([...answer.text.matchAll(/\[(\d+)\]/g)].map(match => Number(match[1])))
+        answer.citations = citations.map((citation, index) => ({ ...citation, number: index + 1 }))
+          .filter(citation => referenced.has(citation.number))
+      }
       if (!controller.signal.aborted) {
         const latest = sync()
         const messages = latest.messages.some(item => item.id === question.id) ? latest.messages : current.current.messages
