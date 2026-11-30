@@ -381,6 +381,14 @@ button, input, select, textarea { font: inherit; }
 .report-card-author,.report-card-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
 .report-card-author a,.report-card-author strong { color: var(--foreground); }
 .report-card-footer { grid-column: 2; grid-row: 1 / span 3; align-self: center; justify-content: space-between; border-inline-start: 1px solid var(--border); padding-inline-start: 1rem; }
+.report-card-footer > .button {
+  min-width: 7rem; border-radius: 999px; padding-inline: 1rem;
+  border-color: color-mix(in srgb, var(--ring) 45%, var(--border));
+  background: transparent; color: var(--ring); font-size: .875rem; font-weight: 650;
+}
+.report-card-footer > .button:not(:disabled):hover {
+  border-color: var(--ring); background: color-mix(in srgb, var(--ring) 10%, transparent);
+}
 .report-card-price { display: grid; }
 .report-price { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .report-price span { color: var(--muted-foreground); font-size: .8rem; }
