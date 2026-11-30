@@ -6,6 +6,7 @@ import { useReportAccess } from '@/lib/data/report-hooks'
 import type { ReportCard } from '@/lib/data/catalog-schema'
 import { locale, t } from '@/locales'
 import { reportCheckout } from '@/locales/report-checkout'
+import { reportSamples } from '@/locales/report-samples'
 import { Card, Badge, Button, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
 import { AnchorBadge, CitationChip } from '@/components/ui/research-primitives'
 import { RiskBanner } from '@/components/risk-banner'
@@ -15,63 +16,119 @@ import { AgentLabel, Gate } from './gate'
 
 const published = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
 
+function ReportListing({ item }: { item: ReportCard }) {
+  const href = '/reports/' + item.id
+  const author = item.name || `${item.creator.slice(0, 6)}…${item.creator.slice(-4)}`
+  return <article className="card report-list-card">
+    <div className="report-card-meta">
+      <span className="report-category">{item.category}</span>
+      <time dateTime={item.updated}>{published.format(new Date(item.updated))}</time>
+    </div>
+    <div className="report-list-copy"><h3><Link href={href}>{item.title}</Link></h3><p>{item.teaser}</p></div>
+    <div className="report-card-author">
+      <Link href={'/analyst/' + item.creator}>{author}</Link>
+      {item.accuracy !== undefined && <span>{t.product.reportAccuracy} <strong>{item.accuracy}%</strong></span>}
+      {item.unlocks !== undefined && <span>{t.product.unlockedBy.replace('{count}', String(item.unlocks))}</span>}
+    </div>
+    <div className="report-card-footer">
+      <div className="report-card-price">
+        <strong className="report-price">{item.price} <span>USDC</span></strong>
+        <span>{item.checkout ? t.product.fullReportPrice : t.product.previewOnly}</span>
+      </div>
+      <Link className={buttonStyles({ variant: 'secondary' })} href={href}>{t.product.previewReport}</Link>
+    </div>
+  </article>
+}
+
+function SampleReports() {
+  return <section className="report-samples" aria-labelledby="report-sample-title">
+    <h2 id="report-sample-title">{reportSamples.title}</h2>
+    <p>{reportSamples.description}</p>
+    <div className="report-sample-list">
+      {reportSamples.items.map(item => <details className="report-sample" key={item.title}>
+        <summary>
+          <span className="report-category">{item.category}</span>
+          <span className="report-sample-title">{item.title}</span>
+          <span className="report-sample-summary">{item.summary}</span>
+          <span className="report-sample-action"><span>{reportSamples.read}</span><span>{reportSamples.close}</span></span>
+        </summary>
+        <div className="report-sample-content">
+          <h3>{reportSamples.findings}</h3><p>{item.finding}</p>
+          <h3>{reportSamples.nextCheck}</h3><p>{item.next}</p>
+          <a href={item.source.url} target="_blank" rel="noreferrer">{item.source.label}</a>
+        </div>
+      </details>)}
+    </div>
+  </section>
+}
+
 export function ReportsMarket() {
   const reports = useCatalog('reports')
+  const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [min, setMin] = useState('')
   const [max, setMax] = useState('')
   const [accuracy, setAccuracy] = useState('')
   const [sort, setSort] = useState('newest')
   const categories = [...new Set(reports.data?.map(item => item.category))]
-  const rows = reports.data?.filter(item => (!category || item.category === category)
+  const query = search.trim().toLocaleLowerCase(locale)
+  const rows = reports.data?.filter(item => (!query || [item.title, item.teaser, item.category, item.name, item.creator].some(value => value?.toLocaleLowerCase(locale).includes(query)))
+    && (!category || item.category === category)
     && (!min || Number(item.price) >= Number(min)) && (!max || Number(item.price) <= Number(max))
     && (!accuracy || (item.accuracy ?? -1) >= Number(accuracy)))
-    .sort((a,b) => sort === 'rated' ? (b.rating ?? -1) - (a.rating ?? -1) : sort === 'unlocked' ? (b.unlocks ?? -1) - (a.unlocks ?? -1) : b.updated.localeCompare(a.updated))
-  return <><header className="page-heading section-heading workflow-heading"><div><h1>{t.product.reports}</h1><p>{t.product.reportsText}</p></div>
-    <Link href="/reports/new" className={buttonStyles()}>{t.product.publish}</Link></header>
-    {!!reports.data?.length && <Card className="feature-toolbar">
-      <div className="workflow-filters report-filters">
-        <div><span>{t.product.category}</span><Dropdown label={t.product.category} value={category} onChange={setCategory}
-          options={[{ value: '', label: t.product.allCategories }, ...categories.map(item => ({ value: item, label: item }))]} /></div>
-        <div><span>{t.product.sort}</span><Dropdown label={t.product.sort} value={sort} onChange={setSort}
-          options={[{ value: 'newest', label: t.product.newest }, { value: 'rated', label: t.product.rated }, { value: 'unlocked', label: t.product.mostUnlocked }]} /></div>
+    .sort((a,b) => sort === 'rated' ? (b.rating ?? -1) - (a.rating ?? -1) : sort === 'unlocked' ? (b.unlocks ?? -1) - (a.unlocks ?? -1) : Date.parse(b.updated) - Date.parse(a.updated))
+  return <div className="reports-market">
+    <header className="page-heading section-heading reports-market-heading">
+      <div><h1>{t.product.reports}</h1><p>{t.product.reportsText}</p></div>
+      <div className="show-controls">
+        <Link href="#report-sample-title" className={buttonStyles()}>{reportSamples.browse}</Link>
+        <Link href="/reports/new" className={buttonStyles({ variant: 'secondary' })}>{t.product.publish}</Link>
       </div>
-      <details className="workflow-more-filters"><summary>{t.product.reportFilters}</summary><div className="workflow-filters">
-        <label>{t.product.minPrice} (USDC)<input type="number" min="0" className="text-input" value={min} onChange={e => setMin(e.target.value)} /></label>
-        <label>{t.product.maxPrice} (USDC)<input type="number" min="0" className="text-input" value={max} onChange={e => setMax(e.target.value)} /></label>
-        <label>{t.product.minAccuracy} (%)<input type="number" min="0" max="100" className="text-input" value={accuracy} onChange={e => setAccuracy(e.target.value)} /></label>
-      </div></details>
-    </Card>}
-    {reports.isPending ? <LoadingState /> : reports.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void reports.refetch()} />
-      : rows?.length ? <PaginatedList key={JSON.stringify([category, min, max, accuracy, sort])} label={t.product.reports} items={rows}>
-        {visible => <div className="news-grid">{visible.map(item => <Card className="feature-card report-list-card" key={item.id}>
-        <div className="report-card-meta"><span className="report-category">{item.category}</span>
-          <time dateTime={item.updated}>{t.product.updated} {published.format(new Date(item.updated))}</time></div>
-        <h2><Link href={'/reports/' + item.id}>{item.title}</Link></h2><p className="news-summary">{item.teaser}</p>
-        <div className="show-controls"><Link href={'/analyst/' + item.creator}><AgentLabel name={item.name} /></Link>
-          {item.accuracy !== undefined && <span className="report-accuracy">{t.product.reportAccuracy} <strong>{item.accuracy}%</strong></span>}</div>
-        <div className="report-card-price"><strong className="report-price">{item.price} <span>USDC</span></strong>
-          {item.unlocks !== undefined && <p>{t.product.unlockedBy.replace('{count}', String(item.unlocks))}</p>}</div>
-        <Link className={buttonStyles({ variant: 'secondary' })} href={'/reports/' + item.id}>{t.product.previewReport}</Link>
-      </Card>)}</div>}</PaginatedList> : <Card>{reports.data?.length
-        ? <EmptyState title={t.product.reportEmpty} detail={t.product.tryDifferentFilters}
-          action={<Button variant="secondary" onClick={() => { setCategory(''); setMin(''); setMax(''); setAccuracy('') }}>{t.product.clearFilters}</Button>} />
-        : <EmptyState title={t.product.noReports} detail={t.product.noReportsDetail}
-          action={<Link href="/research" className={buttonStyles({ variant: 'secondary' })}>{t.product.startResearch}</Link>} />}</Card>}
-  </>
+    </header>
+    <section className="reports-library" aria-labelledby="report-library-title">
+      <h2 id="report-library-title">{t.product.reportLibrary}</h2>
+      {!!reports.data?.length && <div className="report-catalog-controls">
+        <div className="workflow-filters">
+          <label>{t.product.searchReports}<input type="search" className="text-input" value={search} onChange={e => setSearch(e.target.value)} placeholder={t.product.reportSearchPlaceholder} /></label>
+          <div><span>{t.product.category}</span><Dropdown label={t.product.category} value={category} onChange={setCategory}
+            options={[{ value: '', label: t.product.allCategories }, ...categories.map(item => ({ value: item, label: item }))]} /></div>
+          <div><span>{t.product.sort}</span><Dropdown label={t.product.sort} value={sort} onChange={setSort}
+            options={[{ value: 'newest', label: t.product.newest }, { value: 'rated', label: t.product.rated }, { value: 'unlocked', label: t.product.mostUnlocked }]} /></div>
+        </div>
+        <details className="report-more-filters"><summary>{t.product.reportFilters}</summary><div className="workflow-filters">
+          <label>{t.product.minPrice} (USDC)<input type="number" min="0" className="text-input" value={min} onChange={e => setMin(e.target.value)} /></label>
+          <label>{t.product.maxPrice} (USDC)<input type="number" min="0" className="text-input" value={max} onChange={e => setMax(e.target.value)} /></label>
+          <label>{t.product.minAccuracy} (%)<input type="number" min="0" max="100" className="text-input" value={accuracy} onChange={e => setAccuracy(e.target.value)} /></label>
+        </div></details>
+      </div>}
+      {reports.isPending ? <LoadingState /> : reports.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void reports.refetch()} />
+        : rows?.length ? <PaginatedList key={JSON.stringify([query, category, min, max, accuracy, sort])} label={t.product.reportLibrary} items={rows}>
+          {visible => <div className="news-grid">{visible.map(item => <ReportListing key={item.id} item={item} />)}</div>}
+        </PaginatedList> : reports.data.length ? <EmptyState title={t.product.reportEmpty} detail={t.product.tryDifferentFilters}
+          action={<Button variant="secondary" onClick={() => { setSearch(''); setCategory(''); setMin(''); setMax(''); setAccuracy('') }}>{t.product.clearFilters}</Button>} />
+          : <div className="report-market-empty">
+            <div><h3>{t.product.noReports}</h3><p>{t.product.noReportsDetail}</p>
+              <Link className={buttonStyles({ variant: 'secondary' })} href="/research">{t.product.startResearch}</Link></div>
+            <div><h3>{t.product.reportCreatorTitle}</h3><p>{t.product.reportCreatorDetail}</p>
+              <Link href="/docs/reports">{t.product.reportGuide}</Link></div>
+          </div>}
+    </section>
+    <SampleReports />
+  </div>
 }
 
 function ReportReader({ report }: { report: ReportCard }) {
   const access = useReportAccess(report)
-  return <><header className="page-heading"><h1>{report.title}</h1><div className="show-controls"><Link href={'/analyst/' + report.creator}><AgentLabel name={report.name} /></Link>
-    <Badge>{report.category}</Badge></div></header><RiskBanner />
+  return <><header className="page-heading report-reader-heading"><Link className="report-back" href="/reports">{t.product.backToReports}</Link>
+    <div className="report-card-meta"><span className="report-category">{report.category}</span><time dateTime={report.updated}>{published.format(new Date(report.updated))}</time></div>
+    <h1>{report.title}</h1><Link href={'/analyst/' + report.creator}><AgentLabel name={report.name} /></Link></header><RiskBanner />
     <div className="report-grid">
-      <Card className="feature-card"><h2>{access.content ? report.title : t.product.previewReport}</h2><p>{report.teaser}</p>
+      <Card className="feature-card report-reading"><h2>{access.content ? t.product.readReport : t.product.previewReport}</h2><p>{report.teaser}</p>
         {access.content ? <><div className="report-content">{access.content.markdown}</div>
           <div className="show-controls">{access.content.sources.map((source,index) => <CitationChip key={source.url + index} citation={source} number={index + 1} />)}</div>
           <AnchorBadge anchor={report.anchor} /><Badge tone="positive">{t.product.bound}</Badge></>
           : <div className="report-locked"><p>{t.product.reportLocked}</p></div>}</Card>
-      {!access.content && <Card className="feature-card"><h2>{t.product.access}</h2><strong>{report.price} USDC</strong>
+      {!access.content && <Card className="feature-card report-access"><h2>{t.product.access}</h2><strong className="report-price">{report.price} <span>USDC</span></strong>
         <Gate requires="agentId">
           {access.settling ? <><p role="status">{t.product.checkoutPending}</p><Button disabled={access.working} onClick={() => void access.read()}>{t.story.checkReceipt}</Button></>
             : <div className="show-controls"><Button disabled={access.working || !report.checkout} onClick={() => void access.unlock()}>{t.product.unlock}</Button>
@@ -91,5 +148,6 @@ export function ReportDetail({ id }: { id: string }) {
   if (reports.isPending) return <><RiskBanner /><LoadingState /></>
   if (reports.isError) return <><RiskBanner /><ErrorState detail={t.common.unexpected} onRetry={() => void reports.refetch()} /></>
   const report = reports.data.find(item => item.id === id.toLowerCase())
-  return report ? <ReportReader report={report} /> : <><RiskBanner /><EmptyState title={t.common.pageMissing} detail={t.product.reportEmpty} /></>
+  return report ? <ReportReader report={report} /> : <EmptyState title={t.common.pageMissing} detail={t.product.reportMissing}
+    action={<Link href="/reports" className={buttonStyles({ variant: 'secondary' })}>{t.product.backToReports}</Link>} />
 }

@@ -1,0 +1,35 @@
+export const reportSamples = {
+  title: 'Sample reports',
+  description: 'Short research briefs from Glyphin, with links to the original specifications.',
+  findings: 'Findings',
+  nextCheck: 'What to check next',
+  read: 'Read sample',
+  close: 'Close sample',
+  browse: 'Browse samples',
+  items: [
+    {
+      category: 'Network fees',
+      title: 'Why Ethereum’s base fee changes',
+      summary: 'What the base fee, priority fee and fee cap reveal about a transaction’s cost.',
+      finding: 'Under EIP-1559, the protocol adjusts the base fee according to how much gas the previous block used relative to its target. The base fee is burned. The priority fee goes to the block producer, within the sender’s total fee cap.',
+      next: 'Compare base fees and gas usage across consecutive blocks. For a specific transaction, compare its effective gas price against the block’s base fee to separate the tip from the network fee.',
+      source: { label: 'EIP-1559 specification', url: 'https://eips.ethereum.org/EIPS/eip-1559' },
+    },
+    {
+      category: 'DeFi',
+      title: 'What a tokenized vault share represents',
+      summary: 'How to read vault shares, underlying assets and withdrawal limits under ERC-4626.',
+      finding: 'ERC-4626 standardizes how a vault reports its underlying asset and issues shares representing a claim on its holdings. The conversion methods describe an idealized rate. Preview methods and withdrawal limits provide separate information about an operation.',
+      next: 'For a specific vault, check its underlying asset, reported holdings, and current withdrawal limit. Compare a redemption preview with the idealized conversion before drawing conclusions about liquidity.',
+      source: { label: 'ERC-4626 specification', url: 'https://eips.ethereum.org/EIPS/eip-4626' },
+    },
+    {
+      category: 'Scaling',
+      title: 'How blobs change rollup data costs',
+      summary: 'Why rollup data has its own fee market after EIP-4844.',
+      finding: 'EIP-4844 lets rollups publish data in blobs with a fee market that is separate from execution gas. Blob data is retained for a limited period, which fits the need to make it available while observers reconstruct and verify rollup activity.',
+      next: 'Compare blob fees and execution fees for rollup batch transactions over the same period. Then check the rollup’s own pricing before attributing changes in what its users pay to blob costs.',
+      source: { label: 'EIP-4844 specification', url: 'https://eips.ethereum.org/EIPS/eip-4844' },
+    },
+  ],
+} as const

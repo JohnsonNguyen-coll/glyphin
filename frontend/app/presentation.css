@@ -352,15 +352,51 @@ button, input, select, textarea { font: inherit; }
 .workflow-status > span { margin-inline-end: .2rem; color: var(--muted-foreground); font-size: .83rem; font-weight: 650; }
 .workflow-status .chip { background: transparent; }
 .workflow-status .chip[aria-pressed=true] { background: var(--elevated); }
-.report-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.workflow-more-filters summary { min-height: 44px; padding: .6rem 0; color: var(--ring); font-size: .86rem; cursor: pointer; }
-.workflow-more-filters[open] { border-top: 1px solid var(--border); }
-.report-list-card { grid-template-rows: auto auto 1fr auto auto; }
+.reports-market { width: min(100%, 1120px); margin-inline: auto; }
+.reports-market-heading { padding-bottom: clamp(1.25rem, 3.5vw, 2.4rem); border-bottom: 1px solid var(--border); align-items: end; gap: 1rem; }
+.reports-market-heading p { margin-top: .65rem; max-width: 53ch; }
+.reports-library,.report-samples { margin-top: clamp(1.4rem, 4vw, 2.75rem); }
+.reports-library > h2,.report-samples > h2 { font-size: 1.2rem; }
+.report-catalog-controls { display: grid; margin-block: .85rem 1rem; }
+.report-more-filters summary { min-height: 44px; padding: .65rem 0; color: var(--ring); font-size: .85rem; cursor: pointer; }
+.report-more-filters[open] { padding-bottom: .75rem; border-bottom: 1px solid var(--border); }
+.report-list-card { display: grid; grid-template-rows: auto 1fr auto auto; gap: .85rem; box-shadow: none; overflow-wrap: anywhere; }
 .report-card-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem; font-size: .79rem; }
-.report-card-meta time,.report-accuracy { color: var(--muted-foreground); font-size: .8rem; }
+.report-card-meta time,.report-card-author,.report-card-price > span { color: var(--muted-foreground); font-size: .8rem; }
 .report-category { color: var(--ring); font-weight: 700; }
-.report-price { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
-.report-price span,.report-card-price p { color: var(--muted-foreground); font-size: .8rem; }
+.report-list-copy h3 { font-size: 1.15rem; line-height: 1.3; }
+.report-list-copy a:hover,.report-card-author a:hover { color: var(--ring); }
+.report-list-copy p { margin-top: .4rem; font-size: .875rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.report-card-author,.report-card-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
+.report-card-author a,.report-card-author strong { color: var(--foreground); }
+.report-card-footer { justify-content: space-between; border-top: 1px solid var(--border); padding-top: .8rem; }
+.report-card-price { display: grid; }
+.report-price { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.report-price span { color: var(--muted-foreground); font-size: .8rem; }
+.report-market-empty { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); border: 1px solid var(--border); border-radius: var(--radius); margin-top: .9rem; background: var(--card); }
+.report-market-empty > div { padding: clamp(1rem, 3vw, 1.7rem); }
+.report-market-empty > div + div { border-inline-start: 1px solid var(--border); }
+.report-market-empty p { margin-block: .35rem .65rem; font-size: .9rem; }
+.report-market-empty a:not(.button),.report-sample-content a,.report-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--ring); font-size: .875rem; }
+.report-market-empty a:not(.button):hover,.report-sample-content a:hover,.report-back:hover { text-decoration: underline; text-underline-offset: .22em; }
+.report-samples > p { margin-top: .3rem; }
+#report-sample-title { scroll-margin-top: calc(var(--header-h, 66px) + 2rem); }
+.report-sample-list { margin-top: .85rem; border-bottom: 1px solid var(--border); }
+.report-sample { border-top: 1px solid var(--border); }
+.report-sample summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .15rem .85rem; padding: .7rem .6rem; cursor: pointer; }
+.report-sample summary:hover,.report-sample[open] summary { background: var(--card); }
+.report-sample summary::-webkit-details-marker { display: none; }
+.report-sample .report-category { grid-column: 1; font-size: .75rem; }
+.report-sample-title,.report-sample-summary { grid-column: 1; }
+.report-sample-title { color: var(--foreground); font-size: 1rem; font-weight: 660; }
+.report-sample-summary { color: var(--muted-foreground); font-size: .85rem; }
+.report-sample-action { grid-column: 2; grid-row: 1 / span 3; color: var(--ring); font-size: .8rem; }
+.report-sample[open] .report-sample-action > :first-child,.report-sample:not([open]) .report-sample-action > :last-child { display: none; }
+.report-sample-content { max-width: 74ch; padding: .85rem .6rem .45rem; }
+.report-sample-content p { margin-bottom: .65rem; }
+.report-reader-heading { display: grid; justify-items: start; gap: .5rem; }
+.report-reading,.report-access { box-shadow: none; }
+.report-access .feature-gate { padding: 0; margin: 0; border: 0; box-shadow: none; }
 .research-history[data-compact=true] .research-history-list a { padding-block: .6rem; }
 .chat-header { padding: clamp(.85rem, 2.6vw, 1.45rem); justify-content: space-between; align-items: start; }
 .chat-heading { min-width: 0; flex: 1 1 20rem; display: grid; gap: .35rem; }
@@ -391,6 +427,10 @@ button, input, select, textarea { font: inherit; }
 .chat-composer-note { padding-inline: .18rem; }
 @media (max-width: 600px) {
   .workflow-filters { grid-template-columns: minmax(0, 1fr); }
+  .report-market-empty { grid-template-columns: minmax(0, 1fr); }
+  .report-market-empty > div + div { border-inline-start: 0; border-top: 1px solid var(--border); }
+  .report-sample summary { grid-template-columns: minmax(0, 1fr); }
+  .report-sample-action { grid-column: 1; grid-row: auto; margin-top: .2rem; }
   .research-home .tab-list button { flex: 1 1 auto; font-size: .8125rem; }
   .research-history-list a { grid-template-columns: minmax(0, 1fr); }
   .chat-composer-note small:first-child { display: none; }
