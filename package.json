@@ -12,6 +12,8 @@
     "test": "tsx --test frontend/tests/sdk.test.ts",
     "pretest:fork": "npm run compile",
     "test:fork": "node contract/tests/fork.mjs",
+    "pretest:research:fork": "npm run compile",
+    "test:research:fork": "node contract/tests/research-registry-fork.mjs",
     "chain": "node contract/scripts/fork.mjs",
     "predeploy:local": "npm run compile",
     "deploy:local": "node contract/scripts/deploy.mjs",
