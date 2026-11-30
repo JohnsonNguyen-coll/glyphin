@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
-import { MessageSquare } from 'lucide-react'
 import { useConnection } from 'wagmi'
 import { ResearchHistory } from './research-history'
 import { ResearchDataTools } from './research-data-tools'
@@ -13,7 +12,7 @@ import { useResearchChat } from '@/lib/data/chat'
 import { AGENT_ID_GUIDE } from '@/lib/data/network'
 import type { NewsItem } from '../../../backend/research/news'
 import { Drawer, Tabs } from '@/components/ui/overlays'
-import { Button, Card, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
+import { Button, Card, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
 import { useWalletDialog } from '@/components/wallet-dialog'
 import { researchWorkspace as copy } from '@/locales/research-workspace'
 import { locale, t } from '@/locales'
@@ -106,11 +105,11 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
   const coverage = submitted && <section className="research-discovery" aria-labelledby={formId + '-results'} aria-busy={discovery.isFetching}>
     <div className="research-discovery-heading"><h3 id={formId + '-results'}>{copy.results}</h3>
       {discovery.data?.window && <span>{copy.windows[discovery.data.window]}</span>}</div>
-    <p className="research-discovery-query">{submitted}</p>
+    {searchText.trim() !== submitted && <p className="research-discovery-query">{copy.previousSearch.replace('{query}', submitted)}</p>}
     {discovery.isFetching ? <LoadingState /> : discovery.isError
       ? <ErrorState detail={copy.sourceError} onRetry={() => void discovery.refetch()} />
       : discovery.data && <>
-        {!!discovery.data.unavailable.length && <p role="status" className="research-discovery-query">{t.feed.partial}</p>}
+        {!!discovery.data.unavailable.length && <p role="status" className="research-discovery-notice">{t.feed.partial}</p>}
         {discovery.data.stories.length ? <ul className="research-discovery-list">
           {discovery.data.stories.map(source => <li key={source.id}>
             <article>
@@ -130,7 +129,9 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
               </div>
             </article>
           </li>)}
-        </ul> : <EmptyState title={copy.noResults} detail={copy.noResultsDetail} />}
+        </ul> : <div className="research-discovery-empty" role="status">
+          <h4>{copy.noResults}</h4><p>{copy.noResultsDetail}</p>
+        </div>}
       </>}
   </section>
 
@@ -148,9 +149,8 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
           <StoryAssign key={setup.source.id} story={setup.source} focusAssignment initialPrompt={setup.question} layout="inline" />
         </div>}
         <div hidden={!!setup}><Card className="research-start-card" data-active={hasActivity}>
-          <div className="desk-header">
-            <span className="desk-symbol" aria-hidden="true"><MessageSquare size={21} /></span>
-            {hasActivity ? <h2>{copy.assistant}</h2> : <span className="desk-agent-name">{copy.assistant}</span>}
+          <header className="desk-header">
+            <h2 className="desk-agent-name">{copy.assistant}</h2>
             <Drawer title={copy.coverageTitle} description={copy.coverageDescription} open={coverageOpen}
               trigger={<Button variant="secondary" className="desk-coverage-trigger">{copy.findNews}</Button>}
               onOpenChange={open => {
@@ -182,9 +182,9 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
               </form>
               {coverage}
             </Drawer>
-          </div>
+          </header>
           {!hasActivity && <div className="desk-intro">
-            <h2>{copy.startTitle}</h2>
+            <h3>{copy.startTitle}</h3>
             <p>{copy.startDescription}</p>
           </div>}
           {hasActivity && <div className="desk-conversation" ref={transcript} role="region" aria-label={copy.conversation} tabIndex={0}
@@ -232,8 +232,8 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
                 setFocusedStory(undefined); setFreshTopic(true); field.current?.focus()
               }}>{copy.clearContext}</Button>
             </div>}
+            <label className="desk-question-label" htmlFor={formId + '-question'}>{copy.question}</label>
             <div className="research-start-composer">
-              <label htmlFor={formId + '-question'}>{copy.question}</label>
               <textarea id={formId + '-question'} ref={field} rows={3} className="text-input"
                 aria-describedby={formId + '-chat-note'} placeholder={copy.startPlaceholder}
                 maxLength={1200} required value={question} onChange={event => writeDraft(event.target.value)}
