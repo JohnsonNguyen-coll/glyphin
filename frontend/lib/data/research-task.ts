@@ -25,7 +25,7 @@ export function walletAddresses(value: string) {
 }
 
 export const taskCommitment = (brief: TaskBrief, salt: string) => keccak256(stringToHex(JSON.stringify([salt, brief])))
-export const workspacePath = (id: string, contract: Address) => `/research/${id}?contract=${contract}`
+export const workspacePath = (id: string, contract: Address) => `/app/research/${id}?contract=${contract}`
 
 export async function quoteTask(client: PublicClient, contract: Address, owner: Address, digest: Hex, isPublic: boolean) {
   const identity = await client.readContract({ address: contract, abi: taskAbi, functionName: 'agentID' })

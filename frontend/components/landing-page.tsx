@@ -16,7 +16,7 @@ export function LandingPage() {
           <a className="landing-nav-link" href="#workflow">{landing.workflow}</a>
           <Link className="landing-nav-link" href="/docs">{docs.label}</Link>
         </div>
-        <Link className="landing-button landing-nav-launch" href="/feed">{landing.launch}</Link>
+        <Link className="landing-button landing-nav-launch" href="/app/feed">{landing.launch}</Link>
       </nav>
     </header>
     <main id="landing-main" tabIndex={-1}>
@@ -26,7 +26,7 @@ export function LandingPage() {
           <h1 id="landing-title">{landing.headline}<br /><span>{landing.headlineSecond}</span></h1>
           <p>{landing.subtitle}</p>
           <div className="landing-actions">
-            <Link className="landing-button" href="/feed">{landing.launch}</Link>
+            <Link className="landing-button" href="/app/feed">{landing.launch}</Link>
             <a className="landing-button landing-button-outline" href="#workflow">{landing.workflow}</a>
           </div>
         </div>
@@ -55,7 +55,7 @@ export function LandingPage() {
           <div className="landing-evidence-copy">
             <h2 id="evidence-title">{landing.evidenceTitle}</h2>
             <p>{landing.evidenceText}</p>
-            <Link className="landing-button landing-button-outline" href="/reports">{landing.evidenceLink}</Link>
+            <Link className="landing-button landing-button-outline" href="/app/reports">{landing.evidenceLink}</Link>
           </div>
           <figure className="landing-report">
             <figcaption><span>{landing.exampleLabel}</span><strong>{landing.exampleTitle}</strong></figcaption>
@@ -68,7 +68,7 @@ export function LandingPage() {
       </section>
       <section className="landing-width landing-close" aria-labelledby="closing-title">
         <h2 id="closing-title">{landing.closing}</h2>
-        <Link className="landing-button" href="/feed">{landing.launch}</Link>
+        <Link className="landing-button" href="/app/feed">{landing.launch}</Link>
       </section>
     </main>
     <PublicFooter />

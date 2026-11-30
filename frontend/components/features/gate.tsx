@@ -23,7 +23,7 @@ export function Gate({ requires, children }: { requires: 'wallet' | 'network' | 
   }, [held, toast])
   if (status === 'reconnecting' || status === 'connecting') return <LoadingState />
   if (!address) return <Card className="feature-gate"><h2>{t.wallet.connect}</h2><p>{t.product.gateWallet}</p>
-    <div className="show-controls"><Button onClick={connect}>{t.wallet.connect}</Button><Link href="/feed" className={buttonStyles({ variant: 'secondary' })}>{t.product.guest}</Link></div></Card>
+    <div className="show-controls"><Button onClick={connect}>{t.wallet.connect}</Button><Link href="/app/feed" className={buttonStyles({ variant: 'secondary' })}>{t.product.guest}</Link></div></Card>
   if (requires !== 'wallet' && chainId !== bsc.id) return <Card className="feature-gate"><h2>{t.story.switchNetwork}</h2><p>{t.wallet.wrongChain}</p>
     <Button disabled={network.isPending} onClick={() => network.mutate({ chainId: bsc.id })}>{t.story.switchNetwork}</Button>
     {network.isError && <p role="alert">{t.story.networkFailed}</p>}</Card>

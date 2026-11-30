@@ -42,7 +42,7 @@ export function Onboarding() {
     <ol className="show-controls">
       {!address && <li><Button variant="secondary" onClick={connect}>{t.wallet.connect}</Button></li>}
       <li><a className={buttonStyles({ variant: 'secondary' })} href="#feed-results">{t.product.onboard.create}</a></li>
-      <li><Link className={buttonStyles({ variant: 'secondary' })} href="/tasks">{t.product.onboard.follow}</Link></li>
+      <li><Link className={buttonStyles({ variant: 'secondary' })} href="/app/tasks">{t.product.onboard.follow}</Link></li>
     </ol>
     {made && <Badge tone="positive">{t.product.founding}</Badge>}
   </Card>

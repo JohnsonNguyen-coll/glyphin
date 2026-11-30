@@ -13,11 +13,11 @@ import { Badge, Button, StatusDot } from '@/components/ui/primitives'
 import { useWalletDialog } from '@/components/wallet-dialog'
 
 const routes = [
-  { href: '/feed', label: t.nav.feed },
-  { href: '/research', label: t.nav.research },
-  { href: '/tasks', label: t.product.tasks },
-  { href: '/reports', label: t.nav.reports },
-  { href: '/analysts', label: t.nav.analysts },
+  { href: '/app/feed', label: t.nav.feed },
+  { href: '/app/research', label: t.nav.research },
+  { href: '/app/tasks', label: t.product.tasks },
+  { href: '/app/reports', label: t.nav.reports },
+  { href: '/app/analysts', label: t.nav.analysts },
 ]
 
 export function AgentIdPill({ identity, loading, error }: { identity?: AgentIdentity; loading?: boolean; error?: boolean }) {
@@ -39,14 +39,14 @@ function WalletControl() {
 
 function Navigation({ current, section }: { current: string; section: string }) {
   return <nav className="workspace-nav" aria-label={t.nav.main}>
-    {routes.map(({ href, label }) => <Link key={href} href={href} data-area={href.slice(1)}
+    {routes.map(({ href, label }) => <Link key={href} href={href} data-area={href.slice('/app/'.length)}
       aria-current={current === href ? 'page' : section === href ? 'true' : undefined}>{label}</Link>)}
   </nav>
 }
 
 export function Shell({ children }: { children: ReactNode }) {
   const current = usePathname()
-  const prefix = current.split('/')[1]
+  const prefix = current.split('/')[2]
   const area = prefix === 'story' ? 'feed' : prefix === 'analyst' ? 'analysts' : prefix
   const header = useRef<HTMLElement>(null)
 
@@ -64,7 +64,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <a className="skip-link" href="#main">{t.nav.skip}</a>
     <header className="topbar" ref={header}>
       <Link className="wordmark" href="/"><span className="wordmark-glyph" aria-hidden="true" />{t.brand}</Link>
-      <Navigation current={current} section={'/' + area} />
+      <Navigation current={current} section={'/app/' + area} />
       <div className="top-actions"><WalletControl /></div>
     </header>
     <main id="main" className="app-main" tabIndex={-1}>{children}</main>
@@ -72,7 +72,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <p>{t.footer.disclaimer}</p>
       <div className="app-footer-links">
         <Link href="/docs">{docs.label}</Link>
-        <Link href="/settings/delegation">{t.product.delegation}</Link>
+        <Link href="/app/settings/delegation">{t.product.delegation}</Link>
       </div>
     </footer>
   </div>

@@ -83,7 +83,7 @@ function SettingsForm() {
       {history.isPending ? <LoadingState /> : history.isError && !history.data ? <ErrorState detail={t.common.unexpected} onRetry={() => void history.refetch()} />
         : rows.length ? <DataTable label={t.product.delegations} pageSize={6} rows={rows} rowKey={row => row.report + row.delegate}
           columns={[
-            { key:'report',label:t.product.reportId,render:row => <a className="story-link" title={row.report} href={'/reports/' + row.report}>{row.report.slice(0, 10)}…{row.report.slice(-6)}</a> },
+            { key:'report',label:t.product.reportId,render:row => <a className="story-link" title={row.report} href={'/app/reports/' + row.report}>{row.report.slice(0, 10)}…{row.report.slice(-6)}</a> },
             { key:'wallet',label:t.product.delegate,render:row => <AddressChip address={row.delegate} /> },
             { key:'scope',label:t.product.scope,render:() => t.product.scopes.read },
             { key:'cap',label:t.product.spendCap,render:() => '—' },

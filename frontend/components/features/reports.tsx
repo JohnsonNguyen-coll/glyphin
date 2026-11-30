@@ -28,7 +28,7 @@ function ReportPrice({ report }: { report: ReportCard }) {
 }
 
 function ReportListing({ item }: { item: ReportCard }) {
-  const href = '/reports/' + item.id
+  const href = '/app/reports/' + item.id
   const author = item.name || `${item.creator.slice(0, 6)}…${item.creator.slice(-4)}`
   return <article className="report-list-card">
     <div className="report-card-meta">
@@ -37,7 +37,7 @@ function ReportListing({ item }: { item: ReportCard }) {
     </div>
     <div className="report-list-copy"><h3><Link href={href}>{item.title}</Link></h3><p>{item.teaser}</p></div>
     <div className="report-card-author">
-      <Link href={'/analyst/' + item.creator}>{author}</Link>
+      <Link href={'/app/analyst/' + item.creator}>{author}</Link>
       {item.accuracy !== undefined && <span>{t.product.reportAccuracy} <strong>{item.accuracy}%</strong></span>}
       {item.unlocks !== undefined && <span>{t.product.unlockedBy.replace('{count}', String(item.unlocks))}</span>}
     </div>
@@ -94,7 +94,7 @@ export function ReportsMarket() {
       <div><h1>{t.product.reports}</h1><p>{t.product.reportsText}</p></div>
       <div className="show-controls">
         <Link href="#report-sample-title" className={buttonStyles()}>{reportSamples.browse}</Link>
-        <Link href="/reports/new" className={buttonStyles({ variant: 'secondary' })}>{t.product.publish}</Link>
+        <Link href="/app/reports/new" className={buttonStyles({ variant: 'secondary' })}>{t.product.publish}</Link>
       </div>
     </header>
     <section className="reports-library" aria-labelledby="report-library-title">
@@ -130,9 +130,9 @@ export function ReportsMarket() {
 
 function ReportReader({ report }: { report: ReportCard }) {
   const access = useReportAccess(report)
-  return <><header className="page-heading report-reader-heading"><Link className="report-back" href="/reports">{t.product.backToReports}</Link>
+  return <><header className="page-heading report-reader-heading"><Link className="report-back" href="/app/reports">{t.product.backToReports}</Link>
     <div className="report-card-meta"><span className="report-category">{report.category}</span><time dateTime={report.updated}>{published.format(new Date(report.updated))}</time></div>
-    <h1>{report.title}</h1><Link href={'/analyst/' + report.creator}><AgentLabel name={report.name} /></Link></header><RiskBanner />
+    <h1>{report.title}</h1><Link href={'/app/analyst/' + report.creator}><AgentLabel name={report.name} /></Link></header><RiskBanner />
     <div className="report-grid">
       <Card className="feature-card report-reading"><h2>{access.content ? t.product.readReport : t.product.previewReport}</h2><p>{report.teaser}</p>
         {access.content ? <><div className="report-content">{access.content.markdown}</div>
@@ -160,5 +160,5 @@ export function ReportDetail({ id }: { id: string }) {
   if (reports.isError) return <><RiskBanner /><ErrorState detail={t.common.unexpected} onRetry={() => void reports.refetch()} /></>
   const report = reports.data.find(item => item.id === id.toLowerCase())
   return report ? <ReportReader report={report} /> : <EmptyState title={t.common.pageMissing} detail={t.product.reportMissing}
-    action={<Link href="/reports" className={buttonStyles({ variant: 'secondary' })}>{t.product.backToReports}</Link>} />
+    action={<Link href="/app/reports" className={buttonStyles({ variant: 'secondary' })}>{t.product.backToReports}</Link>} />
 }

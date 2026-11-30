@@ -24,7 +24,7 @@ export function TaskWorkspace({ id, requestedContract }: { id: string; requested
   const identity = useReadContract({ abi: taskAbi, address, functionName: 'agentID', chainId: bsc.id, query: { enabled: !!address } })
   const task = useReadContract({ abi: taskAbi, address, functionName: 'tasks', args: [BigInt(id)], chainId: bsc.id,
     query: { enabled: identity.data === AGENT_ID_REGISTRY } })
-  const back = <Link href="/research" className={buttonStyles({ variant: 'secondary' })}>{t.nav.research}</Link>
+  const back = <Link href="/app/research" className={buttonStyles({ variant: 'secondary' })}>{t.nav.research}</Link>
 
   if (registry.isPending || briefs.isPending || (!!address && identity.isPending)
     || (identity.data === AGENT_ID_REGISTRY && task.isPending)) return <Card><LoadingState /></Card>

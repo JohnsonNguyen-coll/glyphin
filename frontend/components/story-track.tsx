@@ -33,7 +33,7 @@ export function useStoryTrack() {
       if (status.status === 'not-held') {
         opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
         setGated(true)
-      } else router.push(`/story/${encodeURIComponent(id)}?assign=1#assign`)
+      } else router.push(`/app/story/${encodeURIComponent(id)}?assign=1#assign`)
     } finally {
       pending.current = false
       setChecking(false)

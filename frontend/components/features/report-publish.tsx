@@ -96,7 +96,7 @@ function Publisher({ seed }: { seed?: EvidenceSeed }) {
     } catch { setMessage(t.common.unexpected) }
     finally { setBusy(false) }
   }
-  if (published) return <Card role="status"><Link className="story-link" href={'/reports/' + published}>{t.product.previewReport}</Link></Card>
+  if (published) return <Card role="status"><Link className="story-link" href={'/app/reports/' + published}>{t.product.previewReport}</Link></Card>
   return <Card className="publish-card"><Stepper label={t.product.publish} steps={steps} activeIndex={step} />
     {seedStatus && <p role="status">{seedStatus === 'loaded' ? evidence.draftLoaded : evidence.draftMissing}</p>}
     <form className="feature-form" onSubmit={event => { event.preventDefault(); step < 3 ? setStep(step + 1) : void publish() }}>
@@ -114,7 +114,7 @@ function Publisher({ seed }: { seed?: EvidenceSeed }) {
 export function ReportPublish({ seed }: { seed?: EvidenceSeed }) {
   const { address } = useConnection()
   return <><header className="page-heading report-reader-heading">
-    <Link className="report-back" href="/reports">{t.product.backToReports}</Link>
+    <Link className="report-back" href="/app/reports">{t.product.backToReports}</Link>
     <h1>{t.product.publish}</h1><p>{t.product.reportCreatorDetail}</p>
   </header><RiskBanner />
     <Gate requires="agentId"><Publisher key={address + ':' + (seed ? seed.task + ':' + seed.version : '')} seed={seed} /></Gate></>

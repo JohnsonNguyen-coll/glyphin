@@ -177,7 +177,7 @@ export function SourceEvidencePanel({ id, owner, contract, version, source, isPu
         <AnchorBadge anchor={{ digest: evidenceDigest(item.markdown), transaction: item.transaction }} />
         {isPublic && <Button variant="secondary" onClick={() => { setSharing(item); setShareError(false); setShared('') }}>{evidence.share}</Button>}
         <Link className={buttonStyles({ variant: 'secondary' })}
-          href={`/reports/new?task=${id}&version=${item.version}`}>{evidence.publish}</Link>
+          href={`/app/reports/new?task=${id}&version=${item.version}`}>{evidence.publish}</Link>
       </div>)}
     </div>}
     <Modal open={!!sharing} dismissible={!shareBusy} title={evidence.shareTitle} description={evidence.shareDetail}

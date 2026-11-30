@@ -13,12 +13,12 @@ export function StoryView({ id, focusAssignment, initialPrompt }: { id: string; 
   if (story.isPending) return <Card><LoadingState /></Card>
   if (story.isError) return <Card><ErrorState detail={t.feed.failed} onRetry={() => void story.refetch()} /></Card>
   if (!story.data) return <EmptyState title={t.tracking.storyMissing} detail={t.story.missing}
-    action={<Link href="/feed" className={buttonStyles()}>{t.common.back}</Link>} />
+    action={<Link href="/app/feed" className={buttonStyles()}>{t.common.back}</Link>} />
   const source = story.data
 
   return <div className="story-layout">
     <article className="story-reading">
-      <Link className="button button-ghost story-back" href="/feed">{t.common.back}</Link>
+      <Link className="button button-ghost story-back" href="/app/feed">{t.common.back}</Link>
       <header>
         <div className="news-tags"><Badge>{source.source}</Badge><time dateTime={source.publishedAt}>
           {timestamp.format(new Date(source.publishedAt))} UTC</time></div>

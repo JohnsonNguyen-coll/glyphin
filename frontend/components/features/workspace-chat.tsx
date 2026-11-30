@@ -73,7 +73,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
     <div className="chat-main">
       <header className="chat-header">
         <div className="chat-heading">
-          <Link href="/research" className="story-link">{t.nav.research}</Link>
+          <Link href="/app/research" className="story-link">{t.nav.research}</Link>
           <h1>{brief?.question ?? t.story.taskLabel.replace('{id}', id)}</h1>
           {brief && <a className="story-link" href={brief.source} target="_blank" rel="noreferrer">{t.product.readSource}</a>}
         </div>

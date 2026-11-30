@@ -27,7 +27,7 @@ function forkPath(row: PublicTask) {
   const url = new URL(row.source)
   const source = ({ 'https://governance.aave.com': 'aave', 'https://gov.uniswap.org': 'uniswap', 'https://forum.arbitrum.foundation': 'arbitrum' } as Record<string,string>)[url.origin]
   const id = /^\/t\/(?:[^/]+\/)?([1-9]\d{0,11})/.exec(url.pathname)?.[1]
-  return source && id ? '/story/' + source + '-' + id + '?' + new URLSearchParams({ assign:'1', prompt:row.prompt }) : undefined
+  return source && id ? '/app/story/' + source + '-' + id + '?' + new URLSearchParams({ assign:'1', prompt:row.prompt }) : undefined
 }
 const title = (row: PublicTask) => row.title || t.story.taskLabel.replace('{id}', row.id)
 const statusTone = { active: 'caution', resolved: 'neutral', confirmed: 'positive', refuted: 'negative', expired: 'neutral', inconclusive: 'neutral' } as const
@@ -86,7 +86,7 @@ export function TaskExplorer() {
   }).sort((a, b) => sort === 'popular' ? (b.followers ?? -1) - (a.followers ?? -1) : (b.updated ?? '').localeCompare(a.updated ?? ''))
   const columns: Column<PublicTask>[] = [
     { key: 'task', label: t.product.task, render: row => <><Button variant="ghost" onClick={() => setPreview(row)}>{title(row)}</Button>{row.source && <a className="table-source" href={row.source} rel="noreferrer" target="_blank">{row.sourceLabel ?? t.product.readSource}</a>}</>, compare: (a,b) => title(a).localeCompare(title(b)) },
-    { key: 'owner', label: t.product.owner, render: row => <Link href={'/analyst/' + row.owner}><AgentLabel name={row.name} /></Link> },
+    { key: 'owner', label: t.product.owner, render: row => <Link href={'/app/analyst/' + row.owner}><AgentLabel name={row.name} /></Link> },
     { key: 'claim', label: t.product.hypothesis, render: row => row.hypothesis ? <Tooltip label={row.hypothesis}><span tabIndex={0} className="task-claim">{row.hypothesis}</span></Tooltip> : '—' },
     { key: 'deadline', label: t.product.deadline, render: row => date(row.deadline), compare: (a,b) => (a.deadline ?? '').localeCompare(b.deadline ?? '') },
     { key: 'status', label: t.product.status, render: row => row.status ? <Badge tone={statusTone[row.status]}>{t.product.taskStatus[row.status]}</Badge> : '—' },
@@ -102,7 +102,7 @@ export function TaskExplorer() {
     ratings.length ? ratings.reduce((sum, rate) => sum + rate, 0) / ratings.length : undefined,
     all.some(task => task.updated) ? all.filter(task => task.updated && Date.parse(task.updated) >= Date.now() - 604800000).length : undefined,
   ]
-  const start = <Link className={buttonStyles()} href="/research">{t.product.startResearch}</Link>
+  const start = <Link className={buttonStyles()} href="/app/research">{t.product.startResearch}</Link>
   const filtered = !!(search || status || category)
   const empty = tab !== 'all' && !address
     ? <EmptyState title={t.wallet.connect} detail={t.product.taskWalletDetail} action={<Button onClick={connect}>{t.wallet.connect}</Button>} />

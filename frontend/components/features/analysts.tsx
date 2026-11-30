@@ -17,9 +17,9 @@ export function AnalystDirectory() {
   return <section className="analyst-directory"><header className="page-heading analyst-directory-heading"><h1>{t.product.analysts}</h1><p>{t.product.analystsText}</p></header>
     {query.isPending ? <LoadingState /> : query.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void query.refetch()} />
       : query.data.length ? <PaginatedList label={t.product.analysts} items={query.data}>{visible => <div className="news-grid">{visible.map(item => <Card key={item.address} className="feature-card analyst-directory-card">
-        <Link className="story-link" href={'/analyst/' + item.address}><AgentLabel name={item.name} /></Link><AddressChip address={item.address} />
+        <Link className="story-link" href={'/app/analyst/' + item.address}><AgentLabel name={item.name} /></Link><AddressChip address={item.address} />
         <MetricStat value={item.accuracy} label={t.product.accuracy} /></Card>)}</div>}</PaginatedList> : <div className="analyst-directory-empty"><EmptyState title={t.product.noAnalysts} detail={t.product.noAnalystsDetail}
-          action={<Link href="/reports" className={buttonStyles({ variant: 'secondary' })}>{t.product.browseReports}</Link>} /></div>}</section>
+          action={<Link href="/app/reports" className={buttonStyles({ variant: 'secondary' })}>{t.product.browseReports}</Link>} /></div>}</section>
 }
 
 export function AnalystProfileView({ address }: { address: string }) {
@@ -52,8 +52,8 @@ export function AnalystProfileView({ address }: { address: string }) {
           { key:'result',label:t.product.result,render:row => <Badge>{t.product.taskStatus[row.result]}</Badge> },
           { key:'evidence',label:t.product.evidence,render:row => row.evidence ? <a className="story-link" href={row.evidence} target="_blank" rel="noreferrer">{t.product.readSource}</a> : '—' },
         ]} /> : noData },
-      { id:'reports',label:t.nav.reports,content:reports.isPending ? <LoadingState /> : reports.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void reports.refetch()} /> : reports.data.some(item => item.creator.toLowerCase() === address.toLowerCase()) ? <ul>{reports.data.filter(item => item.creator.toLowerCase() === address.toLowerCase()).map(item => <li key={item.id}><Link className="story-link" href={'/reports/' + item.id}>{item.title}</Link></li>)}</ul> : noData },
-      { id:'tasks',label:t.product.activeTasks,content:tasks.isPending ? <LoadingState /> : tasks.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void tasks.refetch()} /> : tasks.data.some(item => item.owner.toLowerCase() === address.toLowerCase() && item.status === 'active') ? <ul>{tasks.data.filter(item => item.owner.toLowerCase() === address.toLowerCase() && item.status === 'active').map(item => <li key={item.id}><Link className="story-link" href={'/research/' + item.id}>{item.title ?? t.story.taskLabel.replace('{id}',item.id)}</Link></li>)}</ul> : noData },
+      { id:'reports',label:t.nav.reports,content:reports.isPending ? <LoadingState /> : reports.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void reports.refetch()} /> : reports.data.some(item => item.creator.toLowerCase() === address.toLowerCase()) ? <ul>{reports.data.filter(item => item.creator.toLowerCase() === address.toLowerCase()).map(item => <li key={item.id}><Link className="story-link" href={'/app/reports/' + item.id}>{item.title}</Link></li>)}</ul> : noData },
+      { id:'tasks',label:t.product.activeTasks,content:tasks.isPending ? <LoadingState /> : tasks.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void tasks.refetch()} /> : tasks.data.some(item => item.owner.toLowerCase() === address.toLowerCase() && item.status === 'active') ? <ul>{tasks.data.filter(item => item.owner.toLowerCase() === address.toLowerCase() && item.status === 'active').map(item => <li key={item.id}><Link className="story-link" href={'/app/research/' + item.id}>{item.title ?? t.story.taskLabel.replace('{id}',item.id)}</Link></li>)}</ul> : noData },
       { id:'badges',label:t.product.badges,content:profile.badges?.length ? <div className="show-controls">{profile.badges.map(badge => <Badge key={badge}>{badge}</Badge>)}</div> : noData },
     ]} /></Card>
     <Card className="feature-card"><h2>{t.product.nextTier}</h2><p>{profile.tier ?? t.product.noRecords}</p>

@@ -17,7 +17,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
           <Link className="wordmark" href="/"><span className="wordmark-glyph" aria-hidden="true" />{t.brand}</Link>
           <Link href="/docs" className="docs-brand-label">{docs.label}</Link>
         </div>
-        <Link className="button button-primary docs-launch" href="/feed">{landing.launch}</Link>
+        <Link className="button button-primary docs-launch" href="/app/feed">{landing.launch}</Link>
       </nav>
     </header>
     <div className="landing-width docs-layout">

@@ -4,7 +4,7 @@ Glyphin is a crypto research desk. Read public governance discussions, turn a so
 
 ## Next.js foundation
 
-From the repository root, run `npm ci`, then `npm run dev`. Open `http://127.0.0.1:3000` for the landing page, `/feed` for the app, or `/docs` for the project guide. The component showcase is at `/design-system`. `npm run build` creates the production build, and `npm start` serves it locally.
+From the repository root, run `npm ci`, then `npm run dev`. Open `http://127.0.0.1:3000` for the landing page, `/app/feed` for the app, or `/docs` for the project guide. The component showcase is at `/app/design-system`. `npm run build` creates the production build, and `npm start` serves it locally.
 
 The App Router lives in `frontend/app/`. The dark and light tokens are in `frontend/app/globals.css`, associated Tailwind aliases are in `frontend/tailwind.config.mjs`, and the shadcn configuration is in `frontend/components.json`. Shared UI lives under `frontend/components/ui/`. Interface strings use the English dictionary under `frontend/locales/`. Add a dictionary with the same `Messages` shape to introduce another locale.
 
@@ -14,7 +14,7 @@ The Home feed paginates live governance stories alongside public CoinDesk and Et
 
 Configure `GLYPHIN_RESEARCH_REGISTRY` with the address of the deployed ResearchRegistry on BNB Smart Chain to enable task creation. Glyphin estimates the network fee, shows the shared confirmation dialog, and only then hands `createTask` to the connected wallet. The verified `TaskCreated` receipt opens the task workspace. The chain receives a salted brief hash and visibility flag. Brief text, addresses, and scheduling preferences stay in the browser for that wallet. Task creation does not start a background research worker.
 
-The app shell links Feed, Research, Tasks, Reports, Analysts, and Delegation. `/tasks` reads recent public registry tasks when an indexer is unavailable and uses `setFollow` through the shared transaction review. `/research/[id]` shows the chain-confirmed task, locally saved brief and conversation, and recent anchor events. Chat uses the configured local Ollama model and a real source discussion. Scheduled checks run through the monitor worker for opted-in public tasks. Hypothesis resolution and private cross-device brief persistence require a separate research service.
+The app shell links Feed, Research, Tasks, Reports, Analysts, and Delegation. `/app/tasks` reads recent public registry tasks when an indexer is unavailable and uses `setFollow` through the shared transaction review. `/app/research/[id]` shows the chain-confirmed task, locally saved brief and conversation, and recent anchor events. Chat uses the configured local Ollama model and a real source discussion. Scheduled checks run through the monitor worker for opted-in public tasks. Hypothesis resolution and private cross-device brief persistence require a separate research service.
 
 Task owners can check the original governance discussion from the workspace, compare changes with their last saved evidence version, review Markdown and anchor its digest through wallet confirmation. The local version record resumes a pending transaction from its receipt and can prefill the report publication form. Owners of a public task can share the full version after reviewing it and signing a separate message. Shared evidence is stored in `GLYPHIN_PUBLIC_EVIDENCE_DIR` (defaults to `.glyphin/public-evidence`) and verified against the chain when loaded. Use a persistent writable volume for deployments serving shared evidence.
 

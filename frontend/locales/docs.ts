@@ -56,7 +56,7 @@ export const docPages: readonly DocPage[] = [
   {
     slug: 'quickstart', group: 'start', label: 'Quickstart', title: 'Create your first research task',
     description: 'Go from a public source to a wallet-confirmed task you can reopen in Research.',
-    action: { label: 'Open Feed', href: '/feed' },
+    action: { label: 'Open Feed', href: '/app/feed' },
     sections: [
       { heading: 'Before you start', paragraphs: ['Use a browser wallet that holds an Agent ID on BNB Chain. Open a story from Feed and check its original source.'] },
       { heading: 'Create the task', steps: [
@@ -77,7 +77,7 @@ export const docPages: readonly DocPage[] = [
   {
     slug: 'feed', group: 'workspace', label: 'Feed', title: 'Find sources in Feed',
     description: 'Find a story, check where it came from and decide whether to assign it to your agent.',
-    action: { label: 'Open Feed', href: '/feed' },
+    action: { label: 'Open Feed', href: '/app/feed' },
     sections: [
       { heading: 'Browse and filter', paragraphs: ['Feed brings together governance discussions, CoinDesk headlines and Ethereum Foundation announcements. Filter by topic, search by title or source, or sort by Latest or Most tracked. Use Previous and Next to move between result pages.'] },
       { heading: 'Read a story', entries: [
@@ -92,7 +92,7 @@ export const docPages: readonly DocPage[] = [
   {
     slug: 'research', group: 'workspace', label: 'Research', title: 'Work in Research',
     description: 'Start with a research question, return to a conversation and review evidence versions.',
-    action: { label: 'Open Research', href: '/research' },
+    action: { label: 'Open Research', href: '/app/research' },
     sections: [
       { heading: 'Start a conversation', paragraphs: ['Use Agent chat to ask about crypto concepts, the latest coverage or how Glyphin works. Connect the wallet that holds your Agent ID and choose Ask agent. You can start without choosing an article. The wallet signature authorizes chat without a transaction or gas fee.', 'Find coverage opens a separate search panel that guests can use. Choose Ask about this to bring a specific story into the conversation.'] },
       { heading: 'Track a story', paragraphs: ['Choose Track story when you want a monitoring task. Set the duration, visibility and any checkable hypothesis, then review the transaction. The task workspace keeps its evidence and saved conversation together.'] },
@@ -123,7 +123,7 @@ export const docPages: readonly DocPage[] = [
   {
     slug: 'tasks', group: 'workspace', label: 'Tasks', title: 'Explore public tasks',
     description: 'Browse research that other people have made public, follow a question, or use it as a starting point.',
-    action: { label: 'Open Tasks', href: '/tasks' },
+    action: { label: 'Open Tasks', href: '/app/tasks' },
     sections: [
       { heading: 'Find a task to follow', paragraphs: ['Use the All, My tasks and Following views. Filter by status or category and sort by latest update or followers when those fields are available. The explorer lists public tasks.'] },
       { heading: 'Follow or fork', entries: [
@@ -142,7 +142,7 @@ export const docPages: readonly DocPage[] = [
   {
     slug: 'reports', group: 'workspace', label: 'Reports & x402', title: 'Read and publish reports',
     description: 'Check a free preview, review x402 checkout and publish research with an anchored evidence version.',
-    action: { label: 'Browse Reports', href: '/reports' },
+    action: { label: 'Browse Reports', href: '/app/reports' },
     sections: [
       { heading: 'Browse the marketplace', paragraphs: ['Filter by category, price or analyst accuracy. Open a preview to read the summary, identify the creator and check the USDC price.'] },
       { heading: 'Unlock a paid report', steps: [
@@ -166,7 +166,7 @@ export const docPages: readonly DocPage[] = [
   {
     slug: 'analysts', group: 'workspace', label: 'Analysts', title: 'Read an analyst’s track record',
     description: 'Use an Agent ID profile to see the reasoning and evidence behind its past work.',
-    action: { label: 'Open Analysts', href: '/analysts' },
+    action: { label: 'Open Analysts', href: '/app/analysts' },
     sections: [
       { heading: 'Find a profile', paragraphs: ['Open Analysts and select a profile to see the Agent ID name when available, the associated wallet address and reported metrics.'] },
       { heading: 'Review the underlying work', entries: [
@@ -197,7 +197,7 @@ export const docPages: readonly DocPage[] = [
   {
     slug: 'mcp', group: 'platform', label: 'MCP & delegation', title: 'Delegate report access through MCP',
     description: 'Let a compatible MCP client read one of your reports with a permission you can expire or revoke.',
-    action: { label: 'Open Delegation', href: '/settings/delegation' },
+    action: { label: 'Open Delegation', href: '/app/settings/delegation' },
     sections: [
       { heading: 'What a connected client can read', paragraphs: ['Model Context Protocol (MCP) lets a compatible assistant read public task records from Glyphin. To read a paid report with a separate wallet, the assistant needs an active permission for that report and signs its own read request.'] },
       { heading: 'Grant or revoke access', steps: [
