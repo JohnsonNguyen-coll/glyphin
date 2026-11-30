@@ -214,7 +214,7 @@ button, input, select, textarea { font: inherit; }
 .research-start { max-width: 1120px; margin: clamp(.75rem, 3vh, 2rem) auto 2rem; min-width: 0; }
 .research-start-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .desk-header { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; padding: .7rem clamp(.75rem, 3vw, 1.7rem); border-bottom: 1px solid var(--border); }
-.desk-header h2,.desk-agent-name { font-size: 1rem; font-weight: 700; }
+.desk-header h2,.desk-agent-name { color: var(--ring); font-size: 1rem; font-weight: 700; }
 .desk-symbol {
   display: grid; place-items: center; flex: none; width: 38px; aspect-ratio: 1; border: 1px solid var(--border); border-radius: 11px;
   background: var(--elevated); color: var(--foreground);
@@ -231,13 +231,13 @@ button, input, select, textarea { font: inherit; }
 .desk-coverage-search label { width: 100%; font-size: .85rem; font-weight: 650; }
 .desk-coverage-search .text-input { flex: 1 1 12rem; min-height: 44px; }
 .dialog-drawer:has(.desk-coverage-search) { width: min(34rem, 100%); }
+.dialog-drawer:has(.desk-coverage-search) > h2 { color: var(--foreground); font-size: 1.4rem; font-weight: 740; line-height: 1.2; }
 .dialog-drawer:has(.desk-coverage-search) .desk-coverage-search { position: sticky; inset-block-start: 0; z-index: 1; padding-block: .35rem .8rem; background: var(--card); border-bottom: 1px solid var(--border); }
 .dialog-drawer:has(.desk-coverage-search) .research-discovery-list :where(a, button) { scroll-margin-top: 6.5rem; }
 .desk-composer { padding: .6rem clamp(.75rem, 3vw, 1.7rem) .9rem; background: var(--card); }
 .research-start-card[data-active=true] .desk-composer { border-top: 1px solid var(--border); }
 .desk-composer > * { max-width: 910px; margin-inline: auto; }
-.research-start-composer { display: grid; gap: .35rem; border: 1px solid var(--border); border-radius: 1rem; padding: .78rem; background: var(--background); }
-.research-start-composer:focus-within { border-color: var(--ring); }
+.research-start-composer { display: grid; gap: .35rem; border: 1px solid var(--border); border-radius: 13px; padding: .78rem; background: var(--background); }
 .research-start-composer label { padding-inline: .4rem; font-size: .85rem; font-weight: 650; }
 .research-start-composer textarea.text-input { width: 100%; min-height: clamp(6.5rem, 15dvh, 9rem); border-color: transparent; background: transparent; font-size: 1rem; }
 .desk-conversation + form .research-start-composer textarea.text-input { min-height: clamp(4.5rem, 10dvh, 6rem); }
@@ -269,12 +269,14 @@ button, input, select, textarea { font: inherit; }
 .research-start-review,.research-inline-assignment,.research-discovery { max-width: 790px; margin-inline: auto; }
 .research-discovery { width: 100%; }
 .research-discovery-heading,.research-discovery-meta,.research-discovery-actions { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .35rem .85rem; }
+.research-discovery-heading h3 { color: var(--ring); font-size: .96rem; font-weight: 720; }
 .research-discovery-heading span,.research-discovery-meta,.research-discovery-query { font-size: .82rem; color: var(--muted-foreground); }
 .research-discovery-query { margin-top: .25rem; overflow-wrap: anywhere; }
 .research-discovery-list { list-style: none; padding: 0; margin: .85rem 0 0; border-block: 1px solid var(--border); }
 .research-discovery-list li + li { border-top: 1px solid var(--border); }
 .research-discovery-list article { display: grid; gap: .45rem; padding: .85rem .25rem; overflow-wrap: anywhere; }
-.research-discovery-list h4 { font-size: 1.05rem; }
+.research-discovery-list .research-discovery-meta > span { color: var(--accent); font-weight: 650; }
+.research-discovery-list h4 { color: var(--foreground); font-size: 1.1rem; font-weight: 660; line-height: 1.35; }
 .research-discovery-list p { font-size: .88rem; color: var(--muted-foreground); }
 .research-discovery-actions { align-items: center; justify-content: end; margin-top: .25rem; gap: .5rem; }
 .research-discovery-list h4 a:hover { text-decoration: underline; text-underline-offset: .2em; }
@@ -314,8 +316,9 @@ button, input, select, textarea { font: inherit; }
 .chat-starters .button { white-space: normal; text-align: left; }
 .chat-composer { max-width: 780px; padding: .7rem clamp(.75rem, 2.2vw, 1.15rem) 1rem; }
 .chat-composer-box { border: 1px solid var(--border); background: var(--background); border-radius: 15px; padding: .55rem; }
-.chat-composer-box:focus-within { border-color: var(--ring); }
 .chat-composer-box textarea { background: transparent; border-color: transparent; min-height: 70px; }
+:is(.research-start-composer,.chat-composer-box):has(textarea:focus) { outline: 2px solid var(--ring); outline-offset: 2px; }
+:is(.research-start-composer,.chat-composer-box) textarea.text-input:focus { outline: none; border-color: transparent; background: transparent; }
 .chat-composer-actions,.chat-composer-note { justify-content: space-between; }
 .chat-composer-actions > .button:last-child { margin-left: auto; }
 .chat-composer-note { padding-inline: .18rem; }
