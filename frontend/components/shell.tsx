@@ -37,16 +37,17 @@ function WalletControl() {
   </div>
 }
 
-function Navigation({ current }: { current: string }) {
-  const section = current.startsWith('/story/') ? '/feed' : current.startsWith('/analyst/') ? '/analysts' : current
+function Navigation({ current, section }: { current: string; section: string }) {
   return <nav className="workspace-nav" aria-label={t.nav.main}>
-    {routes.map(({ href, label }) => <Link key={href} href={href}
-      aria-current={current === href ? 'page' : section === href || section.startsWith(href + '/') ? 'true' : undefined}>{label}</Link>)}
+    {routes.map(({ href, label }) => <Link key={href} href={href} data-area={href.slice(1)}
+      aria-current={current === href ? 'page' : section === href ? 'true' : undefined}>{label}</Link>)}
   </nav>
 }
 
 export function Shell({ children }: { children: ReactNode }) {
   const current = usePathname()
+  const prefix = current.split('/')[1]
+  const area = prefix === 'story' ? 'feed' : prefix === 'analyst' ? 'analysts' : prefix
   const header = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -59,11 +60,11 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => observer.disconnect()
   }, [])
 
-  return <div className="app-shell">
+  return <div className="app-shell" data-area={area}>
     <a className="skip-link" href="#main">{t.nav.skip}</a>
     <header className="topbar" ref={header}>
       <Link className="wordmark" href="/"><span className="wordmark-glyph" aria-hidden="true" />{t.brand}</Link>
-      <Navigation current={current} />
+      <Navigation current={current} section={'/' + area} />
       <div className="top-actions"><WalletControl /></div>
     </header>
     <main id="main" className="app-main" tabIndex={-1}>{children}</main>
