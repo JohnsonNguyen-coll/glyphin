@@ -183,7 +183,7 @@ button, input, select, textarea { font: inherit; }
 .feed-metrics .metric strong { font-size: clamp(1.45rem, 2.7vw, 2.15rem); }
 .home-metrics .state { grid-template-columns: minmax(0, 1fr); padding: 0; }
 .home-metrics .skeleton { max-width: 100%; }
-.home-feed + .onboarding-card { margin-top: 1.6rem; box-shadow: none; }
+.onboarding-card { margin-bottom: 1.4rem; box-shadow: none; }
 .home-feed .news-card { gap: .85rem; box-shadow: none; background: linear-gradient(155deg, color-mix(in srgb, var(--area-ink) 7%, var(--card)), var(--card) 60%); }
 .home-feed .news-tags .badge { color: var(--area-ink); border-color: var(--area-line); }
 .home-feed .news-card h3 { line-height: 1.4; letter-spacing: 0; }

@@ -98,6 +98,7 @@ export function FeedView() {
   return <motion.div initial={reducedMotion ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .24 }}>
     <header className="workspace-feed-head"><div><h1>{t.feed.title}</h1><p>{landing.feedIntro}</p></div></header>
     <MetricStrip />
+    <Onboarding />
     <section className="home-feed" id="feed-results" aria-labelledby="feed-title">
       <h2 id="feed-title" ref={heading} tabIndex={-1}>{t.feed.latest}</h2>
       <div className="sticky-filters"><div className="chips" role="group" aria-label={t.home.filterLabel}>
@@ -117,7 +118,6 @@ export function FeedView() {
               {Array.from({ length: 8 }, (_, index) => <NewsSkeleton key={index} />)}</>}</div>}
       {(page > 0 || hasNextPage) && <Pagination label={t.nav.feed} page={page} canAdvance={hasNextPage} pending={feed.isPending} onChange={changePage} />}
     </section>
-    <Onboarding />
     {gate.gate}
   </motion.div>
 }
