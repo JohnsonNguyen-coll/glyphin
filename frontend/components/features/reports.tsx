@@ -16,6 +16,16 @@ import { AgentLabel, Gate } from './gate'
 
 const published = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
 
+function ReportPrice({ report }: { report: ReportCard }) {
+  const days = report.accessDays
+  const duration = days === 1 ? reportCheckout.day : days && reportCheckout.days.replace('{days}', String(days))
+  return <div className="report-card-price">
+    <strong className="report-price">{report.price} <span>USDC / {reportCheckout.unlockUnit}</span></strong>
+    {duration && <span>{duration}</span>}
+    {!report.checkout && <span>{t.product.checkoutUnavailable}</span>}
+  </div>
+}
+
 function ReportListing({ item }: { item: ReportCard }) {
   const href = '/reports/' + item.id
   const author = item.name || `${item.creator.slice(0, 6)}…${item.creator.slice(-4)}`
@@ -31,10 +41,7 @@ function ReportListing({ item }: { item: ReportCard }) {
       {item.unlocks !== undefined && <span>{t.product.unlockedBy.replace('{count}', String(item.unlocks))}</span>}
     </div>
     <div className="report-card-footer">
-      <div className="report-card-price">
-        <strong className="report-price">{item.price} <span>USDC</span></strong>
-        <span>{item.checkout ? t.product.fullReportPrice : t.product.previewOnly}</span>
-      </div>
+      <ReportPrice report={item} />
       <Link className={buttonStyles({ variant: 'secondary' })} href={href}>{t.product.previewReport}</Link>
     </div>
   </article>
@@ -50,7 +57,8 @@ function SampleReports() {
           <span className="report-category">{item.category}</span>
           <span className="report-sample-title">{item.title}</span>
           <span className="report-sample-summary">{item.summary}</span>
-          <span className="report-sample-action"><span>{reportSamples.read}</span><span>{reportSamples.close}</span></span>
+          <span className="report-sample-action"><strong>{reportSamples.free}</strong>
+            <span className="report-sample-read">{reportSamples.read}</span><span className="report-sample-close">{reportSamples.close}</span></span>
         </summary>
         <div className="report-sample-content">
           <h3>{reportSamples.findings}</h3><p>{item.finding}</p>
@@ -128,12 +136,12 @@ function ReportReader({ report }: { report: ReportCard }) {
           <div className="show-controls">{access.content.sources.map((source,index) => <CitationChip key={source.url + index} citation={source} number={index + 1} />)}</div>
           <AnchorBadge anchor={report.anchor} /><Badge tone="positive">{t.product.bound}</Badge></>
           : <div className="report-locked"><p>{t.product.reportLocked}</p></div>}</Card>
-      {!access.content && <Card className="feature-card report-access"><h2>{t.product.access}</h2><strong className="report-price">{report.price} <span>USDC</span></strong>
+      {!access.content && <Card className="feature-card report-access"><h2>{t.product.access}</h2><ReportPrice report={report} />
+        {report.checkout && <p>{reportCheckout.paymentHelp}</p>}
         <Gate requires="agentId">
           {access.settling ? <><p role="status">{t.product.checkoutPending}</p><Button disabled={access.working} onClick={() => void access.read()}>{t.story.checkReceipt}</Button></>
             : <div className="show-controls"><Button disabled={access.working || !report.checkout} onClick={() => void access.unlock()}>{t.product.unlock}</Button>
               <Button variant="secondary" disabled={access.working} onClick={() => void access.read()}>{t.product.readReport}</Button></div>}
-          {!report.checkout && <p>{t.product.checkoutUnavailable}</p>}
           {report.checkout && !access.settling && <p>{reportCheckout.approvalHelp}</p>}
           {access.uncertain && <p role="status">{t.product.paymentUnknown}</p>}
           {access.expired && <p role="status">{reportCheckout.expired}</p>}

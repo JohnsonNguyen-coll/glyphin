@@ -4,6 +4,7 @@ export const reportSamples = {
   findings: 'Findings',
   nextCheck: 'What to check next',
   read: 'Read sample',
+  free: 'Free',
   close: 'Close sample',
   browse: 'Browse samples',
   items: [

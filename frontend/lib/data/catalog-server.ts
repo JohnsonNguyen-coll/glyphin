@@ -60,7 +60,7 @@ export async function reports() {
     return listReports(registry).map(value => reportSchema.parse({
       id: value.id, title: value.title, teaser: value.teaser, creator: value.creator, category: value.category,
       price: value.price, updated: value.updated, anchor: { digest: value.anchorDigest, transaction: value.anchorTransaction },
-      accessWindow: true,
+      accessWindow: true, accessDays: value.duration,
       checkout: !!process.env.GLYPHIN_X402_FACILITATOR && !!process.env.GLYPHIN_SETTLEMENT_SIGNER_RPC
         && !!process.env.GLYPHIN_X402_PERMIT2_SPENDER && !!process.env.GLYPHIN_USDC_TOKEN,
     }))
