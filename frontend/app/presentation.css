@@ -210,7 +210,10 @@ button, input, select, textarea { font: inherit; }
 .research-home .tab-content[data-state=inactive] { display: none; }
 .research-home .tab-list { border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
 .research-home .tab-list button { min-height: 44px; border-radius: 10px; font-size: .86rem; }
-.research-home .tab-list button[data-state=active] { background: var(--elevated); }
+.research-home .tab-list button[data-state=active] {
+  color: var(--ring); background: color-mix(in srgb, var(--primary) 13%, var(--card));
+  box-shadow: inset 0 -2px var(--ring);
+}
 .research-start { max-width: 1120px; margin: clamp(.75rem, 3vh, 2rem) auto 2rem; min-width: 0; }
 .research-start-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .desk-header { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; padding: .7rem clamp(.75rem, 3vw, 1.7rem); border-bottom: 1px solid var(--border); }
@@ -294,6 +297,34 @@ button, input, select, textarea { font: inherit; }
 .research-history-entry { display: grid; gap: .22rem; min-width: 0; overflow-wrap: anywhere; }
 .research-history-excerpt { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .research-history-list time,.research-history-excerpt { color: var(--muted-foreground); font-size: .8rem; }
+.desk-context strong,.research-start-review p { color: var(--ring); }
+.desk-context strong { margin-inline-end: .35rem; }
+.desk-conversation .chat-message[data-role=assistant] header strong { color: var(--ring); }
+.desk-conversation .chat-message[data-role=user] header strong { color: var(--accent); }
+.workflow-heading {
+  padding: clamp(1.1rem, 3vw, 2rem);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--primary) 13%, transparent), transparent 65%), var(--card);
+}
+.workflow-heading p { margin-top: .45rem; color: var(--muted-foreground); }
+.workflow-scope .chip { min-height: 44px; border-radius: 10px; }
+.workflow-scope .chip[aria-pressed=true] { color: var(--foreground); border-color: var(--ring); }
+.workflow-filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.workflow-filters > :is(label, div) { display: grid; gap: .35rem; min-width: 0; color: var(--muted-foreground); font-size: .83rem; font-weight: 650; }
+.workflow-filters .text-input { min-height: 44px; width: 100%; }
+.workflow-status { padding-top: .55rem; border-top: 1px solid var(--border); }
+.workflow-status > span { margin-inline-end: .2rem; color: var(--muted-foreground); font-size: .83rem; font-weight: 650; }
+.workflow-status .chip { background: transparent; }
+.workflow-status .chip[aria-pressed=true] { background: var(--elevated); }
+.report-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.workflow-more-filters summary { min-height: 44px; padding: .6rem 0; color: var(--ring); font-size: .86rem; cursor: pointer; }
+.workflow-more-filters[open] { border-top: 1px solid var(--border); }
+.report-list-card { grid-template-rows: auto auto 1fr auto auto; }
+.report-card-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem; font-size: .79rem; }
+.report-card-meta time,.report-accuracy { color: var(--muted-foreground); font-size: .8rem; }
+.report-category { color: var(--ring); font-weight: 700; }
+.report-price { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.report-price span,.report-card-price p { color: var(--muted-foreground); font-size: .8rem; }
 .research-history[data-compact=true] .research-history-list a { padding-block: .6rem; }
 .chat-header { padding: clamp(.85rem, 2.6vw, 1.45rem); justify-content: space-between; align-items: start; }
 .chat-heading { min-width: 0; flex: 1 1 20rem; display: grid; gap: .35rem; }
@@ -323,6 +354,7 @@ button, input, select, textarea { font: inherit; }
 .chat-composer-actions > .button:last-child { margin-left: auto; }
 .chat-composer-note { padding-inline: .18rem; }
 @media (max-width: 600px) {
+  .workflow-filters { grid-template-columns: minmax(0, 1fr); }
   .research-home .tab-list { display: flex; }
   .research-home .tab-list button { flex: 1 1 auto; }
   .research-history-list a { grid-template-columns: minmax(0, 1fr); }

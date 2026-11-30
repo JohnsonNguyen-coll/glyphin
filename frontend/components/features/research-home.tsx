@@ -227,7 +227,7 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
           </div>}
           <form className="desk-composer" onSubmit={event => { event.preventDefault(); ask() }}>
             {activeContext && <div className="desk-context">
-              <span>{focusedStory?.title ?? copy.previousSource}</span>
+              <span><strong>{copy.selectedSource}</strong> {focusedStory?.title ?? copy.previousSource}</span>
               <Button variant="ghost" onClick={() => {
                 setFocusedStory(undefined); setFreshTopic(true); field.current?.focus()
               }}>{copy.clearContext}</Button>
