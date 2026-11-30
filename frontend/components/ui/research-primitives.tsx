@@ -5,12 +5,9 @@ import type { Hex } from 'viem'
 import { locale, t } from '@/locales'
 import { Badge } from './primitives'
 import { Tooltip } from './overlays'
+import type { Citation } from '@/lib/data/types'
 
-export type Citation = {
-  source: string
-  url: string
-  publishedAt?: string
-}
+export type { Citation } from '@/lib/data/types'
 
 const formatDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' })
 const formatPercent = new Intl.NumberFormat(locale, { style: 'percent' })

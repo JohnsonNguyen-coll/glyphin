@@ -94,7 +94,7 @@ export const docPages: readonly DocPage[] = [
     description: 'Reopen a task, ask the agent follow-up questions and review evidence versions.',
     action: { label: 'Open Research', href: '/research' },
     sections: [
-      { heading: 'Open a workspace', paragraphs: ['Research lists the briefs saved for your connected wallet in this browser. Open a registered task from that list or from the confirmation link. The workspace also has a Task history button for finding another saved task.'] },
+      { heading: 'Open a workspace', paragraphs: ['Research history lists tasks saved for your connected wallet in this browser. Search task titles and conversations or open a recent entry to continue. The workspace also has a Research history button.'] },
       { heading: 'Ask and verify', paragraphs: ['Task owners can ask questions about the linked discussion from the workspace when the research agent is available. Its answers use material from that discussion and the recent conversation. Check the source before relying on a claim.', 'A compatible browser can transcribe voice input into the text field. Review and edit it before sending.'] },
       { heading: 'Review the evidence timeline', entries: [
         { label: 'Evidence', detail: 'Review the hypothesis, source timeline and anchored versions available for the task.' },
@@ -115,7 +115,7 @@ export const docPages: readonly DocPage[] = [
         'Research data shows Binance Spot 24-hour prices and quote volume for a symbol such as BNBUSDT. A public BNB Chain address returns its native balance and account nonce at the same block.',
         'In Source evidence, add either observation to your draft before recording a version. The draft retains the source and check time.',
       ] },
-      { heading: 'Reopen from another browser', paragraphs: ['A task link opens the chain record. To see the saved brief and conversation, return to the browser and wallet used to create the task.'] },
+      { heading: 'Resume a conversation', paragraphs: ['Glyphin saves your draft as you type and saves your question as soon as you send it. If a reply is interrupted, use Retry reply to continue. To see the saved brief, draft and conversation, use the same browser and wallet.'] },
     ],
   },
   {

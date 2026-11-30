@@ -3,12 +3,25 @@ import test from 'node:test'
 import { decodeFunctionData, keccak256, stringToHex, type Address } from 'viem'
 import { OFFICIAL_AGENT_ID, abi, createGlyphin, deployment, modules } from '../../backend/sdk/index.js'
 import { actions, parseAction } from '../src/actions.js'
+import { parseStoredChat, resolveChatTurn, type ChatMessage } from '../lib/data/research-chat-store.js'
 import { compareSource, evidenceDigest, sourceEvidenceMarkdown, type SourceSnapshot } from '../lib/data/source-evidence.js'
 import { shareEvidenceMessage, shareEvidenceSchema } from '../lib/data/public-evidence.js'
 import { monitorEnds, monitorMessage, updateMonitor } from '../../backend/research/monitor-model.js'
 
 const contracts = Object.fromEntries(modules.map((module, index) => [module, `0x${(index + 1).toString(16).padStart(40, '0')}`]))
 const input = { chainId: 56, rpc: 'https://bsc-dataseed.bnbchain.org', startBlock: 1, agentID: OFFICIAL_AGENT_ID, contracts }
+
+test('research chat preserves legacy messages and replaces only the retried answer', () => {
+  const older: ChatMessage = { id: 'q1', role: 'user', text: 'First question' }
+  const previous: ChatMessage = { id: 'a1', role: 'assistant', text: 'Previous answer' }
+  const pending: ChatMessage = { id: 'q2', role: 'user', text: 'Unanswered question', awaiting: true }
+  const original = [older, previous, pending]
+  assert.deepEqual(parseStoredChat(JSON.stringify(original)), { messages: original, draft: '' })
+  const newReply: ChatMessage = { id: 'a2', role: 'assistant', text: 'Replacement answer' }
+  const result = resolveChatTurn(original, older.id, newReply)
+  assert.deepEqual(result, [{ ...older, awaiting: false }, newReply, pending])
+  assert.deepEqual(parseStoredChat(JSON.stringify({ messages: result, draft: 'Unsent' })), { messages: result, draft: 'Unsent' })
+})
 
 test('deployment requires the official Agent ID and the expected network', () => {
   assert.equal(deployment(input).local, false)

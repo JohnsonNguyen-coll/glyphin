@@ -2,46 +2,50 @@
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useConnection } from 'wagmi'
-import { useSavedBriefs } from '@/lib/data/briefs'
+import { bsc } from 'viem/chains'
 import { useResearchChat } from '@/lib/data/chat'
+import { chatStorageKey } from '@/lib/data/research-chat-store'
+import { useAgentIdentity } from '@/lib/data/hooks'
 import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
 import { useWorkspaceVersions } from '@/lib/data/workspace-hooks'
 import { workspacePath, type TaskBrief } from '@/lib/data/research-task'
 import { useToast } from '@/components/ui/feedback'
 import { Drawer, Tabs } from '@/components/ui/overlays'
 import { Button, Card, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
-import { PaginatedList } from '@/components/ui/pagination'
 import { AnchorBadge, CitationChip, Timeline } from '@/components/ui/research-primitives'
 import { StoryVoice } from '@/components/story-voice'
 import { locale, t } from '@/locales'
 import { evidence } from '@/locales/evidence'
+import { researchWorkspace as copy } from '@/locales/research-workspace'
 import { Gate } from './gate'
 import { EvidenceCard } from './evidence-card'
 import { SourceEvidencePanel } from './source-evidence-panel'
 import { SourceMonitor } from './source-monitor'
+import { ResearchHistory } from './research-history'
 import type { Address } from 'viem'
+
+const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' })
 
 export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, onRecorded }: {
   id: string; brief?: TaskBrief; version: bigint; owner: Address; contract: Address; isPublic: boolean; onRecorded: () => void;
 }) {
-  const { address } = useConnection()
-  const records = useSavedBriefs()
+  const { address, chainId } = useConnection()
+  const identity = useAgentIdentity()
   const registry = useResearchTaskRegistry()
   const versions = useWorkspaceVersions(id, registry.data?.address === contract && version > 0n)
   const [historyOpen, setHistoryOpen] = useState(false)
   const historyId = useId()
   const [drawer, setDrawer] = useState(false)
-  const [search, setSearch] = useState('')
-  const [prompt, setPrompt] = useState('')
   const [atBottom, setAtBottom] = useState(true)
   const searchField = useRef<HTMLInputElement>(null)
   const draft = useRef<HTMLTextAreaElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
   const toast = useToast()
   const own = address?.toLowerCase() === owner.toLowerCase()
-  const chat = useResearchChat(owner + ':' + contract + ':' + id, brief?.storyId ?? '', brief ? { source: t.story.original, url: brief.source } : undefined)
-  const last = [...chat.messages].reverse().find(message => message.role === 'user')
-  const tasks = records.data?.filter(record => record.task && record.title.toLowerCase().includes(search.toLowerCase())) ?? []
+  const canAsk = own && !!brief && chainId === bsc.id && identity.data?.status === 'held'
+  const chat = useResearchChat(chatStorageKey(owner, contract, id), brief?.storyId ?? '',
+    brief ? { source: t.story.original, url: brief.source } : undefined, own && !!brief)
+  const lastQuestion = [...chat.messages].reverse().find(message => message.role === 'user')
   const jump = () => { if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; setAtBottom(true) }
 
   useEffect(() => {
@@ -53,72 +57,80 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [])
-  useEffect(() => { if (atBottom && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight }, [chat.messages, atBottom])
+  useEffect(() => { if (atBottom && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight }, [chat.messages, chat.streaming, atBottom])
 
   function send() {
-    if (!own || chat.busy || !prompt.trim()) return
-    void chat.send(prompt)
-    setPrompt('')
+    if (!canAsk || chat.busy || !chat.draft.trim()) return
+    chat.send()
     jump()
   }
 
-  const history = <div className="chat-history-content">
-    <div className="chat-history-controls">
-      <Link href="/feed" className={buttonStyles({ variant: 'secondary' })}>{t.product.newTask}</Link>
-      <input className="text-input" type="search" ref={searchField} value={search} onChange={e => setSearch(e.target.value)} placeholder={t.product.searchTasks} aria-label={t.product.searchTasks} />
-    </div>
-      {records.isPending ? <LoadingState /> : records.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void records.refetch()} />
-        : tasks.length ? <PaginatedList key={search} label={t.product.history} items={tasks} size={6}>{visible => <ul>
-        {visible.map(record => record.task && <li key={record.id}>
-          <Link href={workspacePath(record.task.id, record.task.contract)}
-            aria-current={record.task.id === id && record.task.contract.toLowerCase() === contract.toLowerCase() ? 'page' : undefined}>
-            {record.title}
-          </Link>
-        </li>)}
-      </ul>}</PaginatedList> : <p>{t.product.noTasks}</p>}
-    </div>
+  const evidenceCards = versions.isError
+    ? <ErrorState detail={t.product.evidenceUnavailable} onRetry={() => void versions.refetch()} />
+    : versions.data?.map((item, index, all) => <EvidenceCard key={item.transaction + item.version} item={item} previous={all[index - 1]}
+      onAsk={canAsk ? text => { chat.setDraft((text + '\n\n').slice(0, 6000)); setDrawer(false); requestAnimationFrame(() => draft.current?.focus()) } : undefined} />)
 
   return <><section className="research-chat">
     <div className="chat-main">
       <header className="chat-header">
-        <h1>{brief?.question ?? t.story.taskLabel.replace('{id}', id)}</h1>
-        <Button variant="secondary" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => setHistoryOpen(value => !value)}>{t.product.history}</Button>
-        <Button variant="secondary" onClick={() => setDrawer(true)}>{t.product.evidence}</Button>
-        {own && brief && <a className={buttonStyles({ variant: 'secondary' })} href="#source-evidence">{evidence.title}</a>}
+        <div className="chat-heading">
+          <Link href="/research" className="story-link">{t.nav.research}</Link>
+          <h1>{brief?.question ?? t.story.taskLabel.replace('{id}', id)}</h1>
+          {brief && <a className="story-link" href={brief.source} target="_blank" rel="noreferrer">{t.product.readSource}</a>}
+        </div>
+        <div className="chat-header-actions">
+          <Button variant="secondary" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => setHistoryOpen(value => !value)}>{copy.history}</Button>
+          <Button variant="secondary" onClick={() => setDrawer(true)}>{t.product.evidence}</Button>
+          {own && brief && <a className={buttonStyles({ variant: 'secondary' })} href="#source-evidence">{evidence.title}</a>}
+        </div>
       </header>
-      <div id={historyId} hidden={!historyOpen} className="chat-history-panel">{historyOpen && history}</div>
-      <div className="chat-scroll" ref={viewport} onScroll={event => {
+      <div id={historyId} hidden={!historyOpen} className="chat-history-panel">{historyOpen &&
+        <ResearchHistory active={workspacePath(id, contract)} searchRef={searchField} compact />}</div>
+      <div className="chat-scroll" ref={viewport} role="region" aria-label={copy.conversation} tabIndex={0} onScroll={event => {
         const node = event.currentTarget
         setAtBottom(node.scrollHeight - node.scrollTop - node.clientHeight < 60)
       }}>
-        {versions.isError && <ErrorState detail={t.product.evidenceUnavailable} onRetry={() => void versions.refetch()} />}
-        {versions.data?.map((item, index, all) => <EvidenceCard key={item.transaction + item.version} item={item} previous={all[index - 1]}
-          onAsk={own && brief ? text => { setPrompt(text + '\n\n'); draft.current?.focus() } : undefined} />)}
+        {!(own && brief) && evidenceCards}
         {own && brief && chat.messages.map((message, index) => <article className="chat-message" data-role={message.role} key={message.id}>
+          <header><strong>{message.role === 'user' ? copy.you : copy.assistant}</strong>
+            {message.at && Number.isFinite(Date.parse(message.at)) && <time dateTime={message.at}>{time.format(new Date(message.at))}</time>}</header>
           <p>{message.text}</p>
           {message.citations?.map((citation, number) => <CitationChip citation={citation} number={number + 1} key={citation.url} />)}
           {message.role === 'assistant' && <div className="chat-message-actions">
             <Button variant="ghost" onClick={async () => {
               try { await navigator.clipboard.writeText(message.text); toast({ title: t.product.messageCopied }) } catch { toast({ title: t.common.copyFailed }) }
             }}>{t.product.copyMessage}</Button>
-            {index === chat.messages.length - 1 && last && <Button variant="ghost" disabled={chat.busy} onClick={() => void chat.send(last.text, true)}>{t.product.regenerate}</Button>}
+            {index === chat.messages.length - 1 && lastQuestion && <Button variant="ghost" disabled={chat.busy || !canAsk}
+              onClick={() => chat.retry(lastQuestion.id)}>{t.product.regenerate}</Button>}
+          </div>}
+          {message.role === 'user' && (chat.failed === message.id || !chat.busy && message.awaiting) && <div className="chat-message-actions">
+            <span>{copy.interrupted}</span><Button variant="ghost" disabled={!canAsk || chat.busy} onClick={() => chat.retry(message.id)}>{copy.retry}</Button>
           </div>}
         </article>)}
-        {!own || !brief ? <EmptyState title={t.product.noMessages} detail={t.story.localOnly} />
+        {!own || !brief ? <p className="chat-read-only">{copy.readOnly}</p> : !chat.ready ? <LoadingState />
           : !chat.messages.length && <EmptyState title={t.product.noMessages} detail={t.product.noMessagesDetail}
-            action={<div className="show-controls">{t.product.chatPrompts.map(item => <Button key={item} variant="secondary" onClick={() => { setPrompt(item); draft.current?.focus() }}>{item}</Button>)}</div>} />}
-        {chat.busy && <p role="status">{t.common.loading}</p>}
-        {chat.error && <ErrorState detail={t.product.agentUnavailable} onRetry={() => void chat.send(chat.error!, true)} />}
+            action={canAsk ? <div className="chat-starters">{t.product.chatPrompts.map(item => <Button key={item} variant="secondary"
+              onClick={() => { chat.setDraft(item); draft.current?.focus() }}>{item}</Button>)}</div> : undefined} />}
+        {chat.streaming && <article className="chat-message" data-role="assistant"><header><strong>{copy.assistant}</strong></header><p>{chat.streaming.text}</p></article>}
+        {chat.busy && <p className="chat-response-state" role="status">{copy.responding}</p>}
       </div>
       {!atBottom && <Button variant="secondary" className="chat-jump" onClick={jump}>{t.product.latestMessage}</Button>}
       {own && brief && <Gate requires="agentId"><form className="chat-composer" onSubmit={event => { event.preventDefault(); send() }}>
-        <textarea className="text-input" rows={2} ref={draft} aria-label={t.product.ask} placeholder={t.product.ask}
-          value={prompt} maxLength={6000} onChange={e => setPrompt(e.target.value)}
-          onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); send() } }} />
-        <div className="show-controls"><StoryVoice onTranscript={text => setPrompt(value => (value + ' ' + text).trim().slice(0, 6000))} />
-          <a className="badge" href={brief.source} target="_blank" rel="noreferrer">{t.product.readSource}</a>
-          <Button type="submit" disabled={chat.busy || !prompt.trim()}>{t.product.send}</Button></div>
-        <small>{t.footer.disclaimer}</small>
+        <div className="chat-composer-box">
+          <textarea className="text-input" rows={2} ref={draft} aria-label={copy.composer} placeholder={copy.placeholder}
+            value={chat.draft} maxLength={6000} disabled={!chat.ready} onChange={event => chat.setDraft(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !chat.busy) {
+                event.preventDefault()
+                send()
+              }
+            }} />
+          <div className="chat-composer-actions"><StoryVoice onTranscript={text => chat.setDraft((chat.draft + ' ' + text).trim().slice(0, 6000))} />
+            {chat.busy ? <Button variant="secondary" onClick={chat.stop}>{copy.stop}</Button>
+              : <Button type="submit" disabled={!chat.ready || !chat.draft.trim()}>{t.product.send}</Button>}</div>
+        </div>
+        {chat.storageError && <p role="alert">{copy.storage}</p>}
+        <div className="chat-composer-note"><small>{copy.keyboard}</small><small>{t.footer.disclaimer}</small></div>
       </form></Gate>}
     </div>
     <Drawer title={t.product.evidence} description={t.story.assign} open={drawer} onOpenChange={setDrawer}>
@@ -129,9 +141,9 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
           ...(brief ? [{ id: brief.storyId, title: <a className="story-link" href={brief.source} target="_blank" rel="noreferrer">{t.product.readSource}</a> }] : []),
           ...(versions.data?.map(item => ({ id: item.transaction + item.version, dateTime: item.at, title: <AnchorBadge anchor={item} /> })) ?? []),
         ]} /> : <p>{t.product.noEvidence}</p> },
-        { id: 'versions', label: t.product.versions, content: <Card className="feature-card"><p>{t.product.evidenceCount} · {version.toString()}</p>
-          {versions.data?.map(item => <AnchorBadge key={item.transaction + item.version} anchor={item} />)}
-          {!versions.data?.length && <AnchorBadge />}</Card> },
+        { id: 'versions', label: t.product.versions, content: <div className="feature-card"><p>{t.product.evidenceCount} · {version.toString()}</p>
+          {evidenceCards}
+          {!versions.data?.length && <AnchorBadge />}</div> },
       ]} />
     </Drawer>
   </section>
