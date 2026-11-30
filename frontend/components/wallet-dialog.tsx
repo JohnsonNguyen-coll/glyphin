@@ -32,7 +32,7 @@ export function WalletDialogProvider({ children }: { children: ReactNode }) {
     }}>
       {address ? <div className="wallet-list"><AddressChip address={address} /><Button variant="secondary" onClick={() => disconnect.mutate()}>{t.wallet.disconnect}</Button></div>
         : <div className="wallet-list">{connector && available
-          ? <Button disabled={connection.isPending} onClick={() => connection.mutate({ connector })}>
+          ? <Button disabled={connection.isPending} onClick={() => connection.mutate({ connector }, { onSuccess: () => setOpen(false) })}>
             {connection.isPending ? t.wallet.connecting : connector.name}</Button>
           : <p>{t.wallet.unavailable}</p>}
         {connection.isError && <p role="alert">{t.wallet.failure}</p>}</div>}
