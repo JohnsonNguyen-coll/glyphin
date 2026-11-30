@@ -25,6 +25,7 @@ export const researchWorkspace = {
     noSources: 'No matching sources were found. Try a broader question or choose an article.',
   },
   results: 'Matching coverage',
+  answerSources: 'Sources',
   windows: { all: 'Latest first', '24h': 'Past 24 hours', '7d': 'Past 7 days', '30d': 'Past 30 days' },
   noResults: 'No matching coverage',
   noResultsDetail: 'Try a protocol name, a broader topic or a longer time range.',

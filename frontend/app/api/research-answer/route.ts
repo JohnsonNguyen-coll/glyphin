@@ -57,7 +57,9 @@ export async function POST(request: Request) {
     request.signal.throwIfAborted()
     const evidence = await getEvidence(parsed.data.context)
     if (!evidence.length) return new Response(null, { status: 404 })
-    const sources = evidence.map(({ story }) => ({ source: story.source, url: story.url, publishedAt: story.publishedAt }))
+    const sources = evidence.map(({ story }) => ({
+      id: story.id, title: story.title, source: story.source, url: story.url, publishedAt: story.publishedAt,
+    }))
     const excerpts = evidence.map(({ story, text }, index) => ({
       number: index + 1, title: story.title, publisher: story.source, date: story.publishedAt, excerpt: text.slice(0, 2500),
     }))
