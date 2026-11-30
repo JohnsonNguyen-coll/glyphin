@@ -181,6 +181,8 @@ button, input, select, textarea { font: inherit; }
 .feed-metrics .card { min-height: 0; padding: .9rem 1rem; border: 0; border-radius: 0; box-shadow: none; }
 .feed-metrics .card + .card { border-inline-start: 1px solid var(--border); }
 .feed-metrics .metric strong { font-size: clamp(1.45rem, 2.7vw, 2.15rem); }
+.home-metrics .state { grid-template-columns: minmax(0, 1fr); padding: 0; }
+.home-metrics .skeleton { max-width: 100%; }
 .home-feed + .onboarding-card { margin-top: 1.6rem; box-shadow: none; }
 .home-feed .news-card { gap: .85rem; box-shadow: none; background: linear-gradient(155deg, color-mix(in srgb, var(--area-ink) 7%, var(--card)), var(--card) 60%); }
 .home-feed .news-tags .badge { color: var(--area-ink); border-color: var(--area-line); }
@@ -196,6 +198,7 @@ button, input, select, textarea { font: inherit; }
 @media (min-width: 1260px) { .home-feed .news-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 620px) {
   .home-feed .news-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-feed .sticky-filters { position: static; }
   .feed-metrics .card:nth-child(odd) { border-inline-start: 0; }
   .feed-metrics .card:nth-child(n+3) { border-top: 1px solid var(--border); }
 }
@@ -529,5 +532,7 @@ button, input, select, textarea { font: inherit; }
 @media (max-width: 370px) {
   .topbar .wordmark { font-size: 1rem; gap: .3rem; }
   .topbar .wordmark-glyph { width: 19px; }
-  .workspace-nav a { padding-inline: .28rem; }
+  .workspace-nav { gap: 0; }
+  .workspace-nav a { padding-inline: .15rem; }
+  .home-feed .news-actions .button { padding-inline: .55rem; }
 }
