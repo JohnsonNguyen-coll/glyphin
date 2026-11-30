@@ -110,3 +110,10 @@ export function reportAccessActive(registry: Address, report: Hex, payer: Addres
   return !!db.prepare('SELECT 1 FROM report_payments WHERE registry=? AND report=? AND payer=? AND expires_at>? LIMIT 1')
     .get(namespace, report, payer.toLowerCase(), now)
 }
+
+export function reportAccessExpired(registry: Address, report: Hex, payer: Address, now = Date.now()) {
+  const { db, namespace } = store(registry)
+  const row = db.prepare('SELECT MAX(expires_at) AS last_expiry FROM report_payments WHERE registry=? AND report=? AND payer=?')
+    .get(namespace, report, payer.toLowerCase())
+  return typeof row?.last_expiry === 'number' && row.last_expiry <= now
+}

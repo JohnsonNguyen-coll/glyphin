@@ -68,6 +68,7 @@ function ReportReader({ report }: { report: ReportCard }) {
           {!report.checkout && <p>{t.product.checkoutUnavailable}</p>}
           {report.checkout && !access.settling && <p>{reportCheckout.approvalHelp}</p>}
           {access.uncertain && <p role="status">{t.product.paymentUnknown}</p>}
+          {access.expired && <p role="status">{reportCheckout.expired}</p>}
           {access.error && <p role="alert">{t.common.unexpected}</p>}
         </Gate>
       </Card>}

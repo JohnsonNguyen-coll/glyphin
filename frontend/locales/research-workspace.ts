@@ -22,6 +22,8 @@ export const researchWorkspace = {
   askAboutArticle: 'Ask about this',
   articlePrompt: 'What are the key takeaways from this story?',
   trackArticle: 'Track story',
+  monitorAfterCreate: 'For scheduled source checks, create a public task and start monitoring from its workspace.',
+  articleTask: 'This task lets you investigate the article and record evidence. Scheduled checks are available for governance discussions.',
   previousSource: 'Article from this conversation',
   clearContext: 'Change topic',
   chatAuthorization: 'The first message may ask for a wallet signature to unlock chat. There is no transaction or network fee for chat.',

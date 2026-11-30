@@ -10,6 +10,7 @@ import { useTaskCreation } from '@/lib/data/task-hooks'
 import { researchSources, walletAddresses, workspacePath, type ResearchSource, type TaskBrief } from '@/lib/data/research-task'
 import { AGENT_ID_GUIDE } from '@/lib/data/network'
 import { t } from '@/locales'
+import { researchWorkspace } from '@/locales/research-workspace'
 import { useWalletDialog } from '@/components/wallet-dialog'
 import { Button, buttonStyles, Card } from '@/components/ui/primitives'
 import { Dropdown } from '@/components/ui/dropdown'
@@ -80,6 +81,8 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
     <Card className="assign-card">
       <h2 id="assign" ref={heading} tabIndex={-1}>{t.story.assign}</h2>
       <p>{t.tracking.assignDetail}</p>
+      <p className="assignment-risk">{/^(aave|uniswap|arbitrum)-/.test(story.id)
+        ? researchWorkspace.monitorAfterCreate : researchWorkspace.articleTask}</p>
       {!address && <p className="assignment-gate">{t.story.connectGate}</p>}
       {address && identity.data?.status === 'not-held' && <p className="assignment-gate">{t.tracking.gateDetail}</p>}
       {address && identity.isError && <p role="alert">{t.wallet.unknown}</p>}

@@ -19,7 +19,7 @@ import { reportCheckout } from '@/locales/report-checkout'
 
 type Content = { markdown: string; sources: Citation[] }
 const submitted = new Map<string, Hex>()
-const signed = new Map<string, string>()
+const signed = new Map<string, { proof: string; expires: number }>()
 
 function rememberAuthorization(key: string, until: number) {
   try { localStorage.setItem('glyphin.x402.' + key, String(until)) } catch { /* In-memory protection is still active. */ }
@@ -39,6 +39,7 @@ export function useReportAccess(report: ReportCard) {
   const [unlocked, setUnlocked] = useState<{ owner: string; content: Content }>()
   const [working, setWorking] = useState(false)
   const [error, setError] = useState(false)
+  const [expiredOwner, setExpiredOwner] = useState('')
   const [uncertainOwner, setUncertainOwner] = useState('')
   const key = address ? report.id + ':' + address.toLowerCase() : ''
   const [settling, setSettling] = useState(() => key ? submitted.get(key) : undefined)
@@ -52,7 +53,14 @@ export function useReportAccess(report: ReportCard) {
       const signature = await wallet.data.signMessage({ account: address, message: reportReadMessage(location.origin, report.id, address, expires) })
       const response = await fetch('/api/report-content/' + report.id, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ address, expires, signature }) })
-      if (!response.ok) throw new Error('Access unavailable')
+      if (!response.ok && response.status !== 410) throw new Error('Access unavailable')
+      submitted.delete(key)
+      signed.delete(key)
+      rememberAuthorization(key, 0)
+      setSettling(undefined)
+      setUncertainOwner('')
+      if (response.status === 410) { setExpiredOwner(key); return }
+      setExpiredOwner('')
       setUnlocked({ owner: address, content: await response.json() })
     } catch { setError(true) }
     finally { setWorking(false) }
@@ -61,11 +69,14 @@ export function useReportAccess(report: ReportCard) {
   async function unlock() {
     if (!wallet.data || !address || !publicClient || !contract || working) return
     setWorking(true); setError(false)
+    setExpiredOwner('')
     try {
       if (!report.accessWindow && await publicClient.readContract({ address: contract, abi: registryActions, functionName: 'canReadReport', args: [report.id, address, address] })) {
         await read(); return
       }
       if (submitted.has(key)) { setSettling(submitted.get(key)); return }
+      const previousSignature = signed.get(key)
+      if (previousSignature && previousSignature.expires <= Date.now()) signed.delete(key)
       if (authorizationPending(key) && !signed.has(key)) { setUncertainOwner(key); return }
       const route = '/api/report-payment/' + report.id
       const response = await fetch(route + '?' + new URLSearchParams({ buyer: address }))
@@ -110,7 +121,8 @@ export function useReportAccess(report: ReportCard) {
             return wallet.data!.signTypedData({ ...data, account: address, types: data.types as Parameters<typeof wallet.data.signTypedData>[0]['types'] })
           },
         } })
-        let signature = signed.get(key)
+        const cached = signed.get(key)
+        let signature = cached && cached.expires > Date.now() ? cached.proof : undefined
         if (!signature) {
           const deadline = Math.floor(Date.now() / 1000) - 10 + offer.maxTimeoutSeconds
           const payment = method.kind === 'permit2' ? await (async () => {
@@ -122,7 +134,7 @@ export function useReportAccess(report: ReportCard) {
             return { x402Version: 2, resource: request.resource, accepted: offer, payload: { signature, permit2Authorization: permit } }
           })() : await client.createPaymentPayload(request)
           signature = encodePaymentSignatureHeader(payment)
-          signed.set(key, signature)
+          signed.set(key, { proof: signature, expires: deadline * 1000 })
           rememberAuthorization(key, deadline * 1000)
         }
         const result = await fetch(route, { method: 'POST', headers: { 'Payment-Signature': signature } })
@@ -140,6 +152,7 @@ export function useReportAccess(report: ReportCard) {
   }
   return {
     content: unlocked?.owner === address ? unlocked?.content : undefined, error, working, read, unlock, uncertain: !!key && uncertainOwner === key,
+    expired: !!key && expiredOwner === key,
     settling: key && submitted.has(key) ? settling || submitted.get(key) : undefined,
   }
 }
