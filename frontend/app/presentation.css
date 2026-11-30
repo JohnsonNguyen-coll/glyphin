@@ -186,6 +186,9 @@ button, input, select, textarea { font: inherit; }
 .home-feed .news-summary { line-height: 1.6; }
 .home-feed .news-actions { gap: .55rem; }
 .home-feed .news-actions .button { min-height: 44px; }
+@media (min-width: 1440px) {
+  .home-feed .news-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 #feed-results { scroll-margin-top: calc(var(--header-h, 66px) + 2rem); }
 #feed-results #feed-title { scroll-margin-top: inherit; }
 .button { font-weight: 780; padding-inline: 1.06rem; border-radius: 12px; }
@@ -235,7 +238,6 @@ button, input, select, textarea { font: inherit; }
 .chat-history-panel { padding: .85rem; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--elevated) 53%, var(--card)); }
 .collection-list { margin: 0; }
 .collection-list a { display: block; padding: .35rem 0; }
-.research-home { width: min(100%, 1120px); margin-inline: auto; }
 .app-main:has(> .research-home) { padding-top: clamp(1.5rem, 3.2vw, 2.75rem); }
 .research-home .page-heading { margin-bottom: .65rem; }
 .research-home .page-heading h1 { font-size: clamp(1.65rem, 3vw, 2.3rem); letter-spacing: -.02em; }
@@ -380,7 +382,6 @@ button, input, select, textarea { font: inherit; }
 .workflow-status > span { margin-inline-end: .2rem; color: var(--muted-foreground); font-size: .83rem; font-weight: 650; }
 .workflow-status .chip { background: transparent; }
 .workflow-status .chip[aria-pressed=true] { background: var(--elevated); }
-.reports-market { width: min(100%, 1120px); margin-inline: auto; }
 .reports-market-heading { align-items: end; gap: 1rem 1.75rem; }
 .reports-market-heading p { margin-top: .75rem; max-width: 52ch; }
 .reports-market-heading .show-controls { gap: .6rem; }
