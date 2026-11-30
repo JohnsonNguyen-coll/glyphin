@@ -7,15 +7,17 @@ import { X } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 import { t } from '@/locales'
 
-export function Modal({ title, description, children, trigger, open, onOpenChange, onCloseAutoFocus, drawer = false, dismissible = true }: {
+export function Modal({ title, description, children, trigger, open, onOpenChange, onOpenAutoFocus, onCloseAutoFocus, drawer = false, dismissible = true }: {
   title: string; description: string; children: ReactNode; trigger?: ReactElement;
   open?: boolean; onOpenChange?: (open: boolean) => void; drawer?: boolean; dismissible?: boolean;
+  onOpenAutoFocus?: (event: Event) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
   return <Dialog.Root open={open} onOpenChange={onOpenChange}>
     {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" />
       <Dialog.Content className={drawer ? 'dialog-panel dialog-drawer' : 'dialog-panel'}
+        onOpenAutoFocus={onOpenAutoFocus}
         onCloseAutoFocus={onCloseAutoFocus}
         onEscapeKeyDown={event => { if (!dismissible) event.preventDefault() }}
         onPointerDownOutside={event => { if (!dismissible) event.preventDefault() }}>

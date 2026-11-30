@@ -35,6 +35,7 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
 }) {
   const formId = useId()
   const field = useRef<HTMLTextAreaElement>(null)
+  const searchField = useRef<HTMLInputElement>(null)
   const transcript = useRef<HTMLDivElement>(null)
   const assignment = useRef<HTMLDivElement>(null)
   const atEnd = useRef(true)
@@ -117,10 +118,9 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
                 <span>{source.source}</span>
                 <time dateTime={source.publishedAt}>{published.format(new Date(source.publishedAt))}</time>
               </div>
-              <h4>{source.title}</h4>
+              <h4><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a></h4>
               {source.summary && <p>{source.summary}</p>}
               <div className="research-discovery-actions">
-                <a href={source.url} target="_blank" rel="noreferrer">{t.story.original}</a>
                 <Button variant="ghost" onClick={() => askAbout(source, true)}>{copy.askAboutArticle}</Button>
                 <Button variant="secondary" onClick={() => {
                   drawerReturn.current = 'tracking'
@@ -141,22 +141,28 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
         {setup && <div ref={assignment}>
           <div className="research-start-review"><div><p>{copy.selectedSource}</p>
             <a href={setup.source.url} target="_blank" rel="noreferrer">{setup.source.title}</a></div>
-            <Button variant="secondary" onClick={() => setSetup(undefined)}>{copy.backToChat}</Button></div>
+            <Button variant="secondary" onClick={() => {
+              setSetup(undefined)
+              requestAnimationFrame(() => field.current?.focus())
+            }}>{copy.backToChat}</Button></div>
           <StoryAssign key={setup.source.id} story={setup.source} focusAssignment initialPrompt={setup.question} layout="inline" />
         </div>}
         <div hidden={!!setup}><Card className="research-start-card" data-active={hasActivity}>
           <div className="desk-header">
             <span className="desk-symbol" aria-hidden="true"><MessageSquare size={21} /></span>
-            <h2>{hasActivity ? copy.assistant : copy.startTitle}</h2>
-            {!hasActivity && <p>{copy.startDescription}</p>}
+            {hasActivity ? <h2>{copy.assistant}</h2> : <span className="desk-agent-name">{copy.assistant}</span>}
             <Drawer title={copy.coverageTitle} description={copy.coverageDescription} open={coverageOpen}
               trigger={<Button variant="secondary" className="desk-coverage-trigger">{copy.findNews}</Button>}
               onOpenChange={open => {
                 setCoverageOpen(open)
-                if (open && question.trim()) {
+                if (open && !searchText && question.trim()) {
                   setSearchText(question)
                   if (question.trim() !== submitted) findCoverage(question)
                 }
+              }}
+              onOpenAutoFocus={event => {
+                event.preventDefault()
+                searchField.current?.focus()
               }}
               onCloseAutoFocus={event => {
                 const target = drawerReturn.current
@@ -167,8 +173,8 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
                 else assignment.current?.querySelector<HTMLElement>('#assign')?.focus()
               }}>
               <form className="desk-coverage-search" onSubmit={event => { event.preventDefault(); findCoverage(searchText) }}>
-                <label className="sr-only" htmlFor={formId + '-coverage'}>{copy.coverageQuery}</label>
-                <input id={formId + '-coverage'} className="text-input" type="search" maxLength={1200}
+                <label htmlFor={formId + '-coverage'}>{copy.coverageQuery}</label>
+                <input id={formId + '-coverage'} ref={searchField} className="text-input" type="search" maxLength={1200}
                   placeholder={copy.coveragePlaceholder} value={searchText} onChange={event => setSearchText(event.target.value)} />
                 <Button type="submit" disabled={!searchText.trim() || discovery.isFetching}>
                   {discovery.isFetching ? copy.searchingNews : copy.coverageSearch}
@@ -177,6 +183,10 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
               {coverage}
             </Drawer>
           </div>
+          {!hasActivity && <div className="desk-intro">
+            <h2>{copy.startTitle}</h2>
+            <p>{copy.startDescription}</p>
+          </div>}
           {hasActivity && <div className="desk-conversation" ref={transcript} role="region" aria-label={copy.conversation} tabIndex={0}
             onScroll={event => {
               const node = event.currentTarget
@@ -223,8 +233,9 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
               }}>{copy.clearContext}</Button>
             </div>}
             <div className="research-start-composer">
-              <label className="sr-only" htmlFor={formId + '-question'}>{copy.question}</label>
-              <textarea id={formId + '-question'} ref={field} rows={3} className="text-input" placeholder={copy.startPlaceholder}
+              <label htmlFor={formId + '-question'}>{copy.question}</label>
+              <textarea id={formId + '-question'} ref={field} rows={3} className="text-input"
+                aria-describedby={formId + '-chat-note'} placeholder={copy.startPlaceholder}
                 maxLength={1200} required value={question} onChange={event => writeDraft(event.target.value)}
                 onKeyDown={event => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -242,11 +253,18 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
               </div>
             </div>
             <div className="research-start-note">
-              <p>{canAsk ? copy.chatAuthorization : identity.isError ? t.wallet.unknown : copy.deskGuest}</p>
-              <Link href="/feed">{t.nav.feed}</Link>
+              <p id={formId + '-chat-note'}>{canAsk ? copy.chatAuthorization : identity.isError ? t.wallet.unknown : copy.deskGuest}</p>
+              {canAsk && <small>{copy.keyboard}</small>}
             </div>
             {chat.storageError && <p role="alert">{copy.storage}</p>}
           </form>
+          {!hasActivity && !activeContext && <div className="desk-starters" role="group" aria-label={copy.starterLabel}>
+            <p>{copy.starterLabel}</p>
+            <div>{copy.starters.map(prompt => <Button key={prompt} variant="secondary" onClick={() => {
+              writeDraft(prompt)
+              field.current?.focus()
+            }}>{prompt}</Button>)}</div>
+          </div>}
         </Card></div>
       </div> },
       { id: 'history', label: copy.history, content: <Card className="feature-card research-home-history"><ResearchHistory /></Card> },
