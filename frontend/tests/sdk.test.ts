@@ -7,9 +7,32 @@ import { parseStoredChat, resolveChatTurn, type ChatMessage } from '../lib/data/
 import { compareSource, evidenceDigest, sourceEvidenceMarkdown, type SourceSnapshot } from '../lib/data/source-evidence.js'
 import { shareEvidenceMessage, shareEvidenceSchema } from '../lib/data/public-evidence.js'
 import { monitorEnds, monitorMessage, updateMonitor } from '../../backend/research/monitor-model.js'
+import { discoverNews } from '../../backend/research/news-discovery.js'
+import type { NewsItem } from '../../backend/research/news.js'
 
 const contracts = Object.fromEntries(modules.map((module, index) => [module, `0x${(index + 1).toString(16).padStart(40, '0')}`]))
 const input = { chainId: 56, rpc: 'https://bsc-dataseed.bnbchain.org', startBlock: 1, agentID: OFFICIAL_AGENT_ID, contracts }
+
+test('news discovery recognizes English and Vietnamese weekly DeFi queries without including stale or unrelated coverage', () => {
+  const article = (id: string, title: string, publishedAt: string, summary?: string): NewsItem => ({
+    id, title, publishedAt, summary, source: 'Publisher', url: 'https://example.com/' + id, favicon: '',
+    type: 'press', category: 'defi', summarizedByAI: false, tracking: null,
+  })
+  const stories = [
+    article('older', 'Aave adjusts borrowing limits', '2026-11-04T00:00:00Z'),
+    article('liquidity', 'A new liquidity pool opens', '2026-11-28T00:00:00Z'),
+    article('other', 'Bitcoin price rises', '2026-11-29T00:00:00Z'),
+    article('recent', 'Protocol updates its roadmap', '2026-11-29T00:00:00Z', 'The announcement names a new Uniswap integration.'),
+  ]
+  const now = Date.parse('2026-11-30T00:00:00Z')
+  for (const question of ['What’s notable in DeFi this week?', 'Tuần này có gì đáng chú ý về DeFi?']) {
+    const result = discoverNews(question, stories, now)
+    assert.equal(result.window, '7d')
+    assert.deepEqual(result.stories.map(story => story.id), ['recent', 'liquidity'])
+  }
+  assert.deepEqual(discoverNews('Solana this week', stories, now).stories, [])
+  assert.equal(discoverNews('Latest crypto news', stories, now).stories.length, 4)
+})
 
 test('research chat preserves legacy messages and replaces only the retried answer', () => {
   const older: ChatMessage = { id: 'q1', role: 'user', text: 'First question' }

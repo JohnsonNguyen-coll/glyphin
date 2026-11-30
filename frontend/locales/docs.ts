@@ -94,7 +94,7 @@ export const docPages: readonly DocPage[] = [
     description: 'Start with a research question, return to a conversation and review evidence versions.',
     action: { label: 'Open Research', href: '/research' },
     sections: [
-      { heading: 'Start a conversation', paragraphs: ['In New research, enter a question and choose a recent article. Review the task and confirm it with the wallet that holds your Agent ID. Open the workspace to send your research question to the agent or ask a follow-up.'] },
+      { heading: 'Start a conversation', paragraphs: ['In New research, enter a question such as “What’s notable in DeFi this week?” to find matching coverage from Feed. Open an original article or choose Research this to carry your question into the task. Review the task and confirm it with the wallet that holds your Agent ID, then open the workspace to chat with the agent.'] },
       { heading: 'Return to a task', paragraphs: ['Research history lists tasks saved for your connected wallet in this browser. Search task titles and conversations or open a recent entry to continue. The workspace also has a Research history button.'] },
       { heading: 'Ask and verify', paragraphs: ['Task owners can ask questions about the linked discussion from the workspace when the research agent is available. Its answers use material from that discussion and the recent conversation. Check the source before relying on a claim.', 'A compatible browser can transcribe voice input into the text field. Review and edit it before sending.'] },
       { heading: 'Review the evidence timeline', entries: [

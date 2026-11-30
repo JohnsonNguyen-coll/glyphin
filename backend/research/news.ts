@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { getResearchFeed, sources, type ResearchStory } from './feed'
 import { buildStoryReading, type StoryReading } from './story-reading'
 import { publicArticle, publicArticles } from './published-feed'
+import { discoverNews, type NewsDiscovery } from './news-discovery'
 
 export const categories = ['defi', 'governance', 'tokens', 'wallets', 'creator'] as const
 export type NewsCategory = typeof categories[number]
@@ -130,16 +131,29 @@ function describeArticle(story: NonNullable<Awaited<ReturnType<typeof publicArti
   }
 }
 
-export async function getNewsPage(input: { page: number; category: string; text: string; sort: string }, tracking: Record<string, number>): Promise<NewsPage> {
+async function getNewsSnapshot(tracking: Record<string, number>) {
   const [feed, articles] = await Promise.all([getResearchFeed(), publicArticles()])
   if (!feed.stories.length && !articles.articles.length && feed.unavailable.length === sources.length && articles.unavailable.length) {
     throw new Error('All feed sources unavailable')
   }
+  return {
+    stories: [
+      ...feed.stories.map(story => ({ ...story, ...describe(story), summarizedByAI: false, tracking: null })),
+      ...articles.articles.map(story => describeArticle(story, tracking)),
+    ],
+    unavailable: [...feed.unavailable, ...articles.unavailable],
+  }
+}
+
+export async function getNewsDiscovery(question: string): Promise<NewsDiscovery> {
+  const { stories, unavailable } = await getNewsSnapshot({})
+  return { ...discoverNews(question, stories), unavailable }
+}
+
+export async function getNewsPage(input: { page: number; category: string; text: string; sort: string }, tracking: Record<string, number>): Promise<NewsPage> {
+  const { stories: candidates, unavailable } = await getNewsSnapshot(tracking)
   const search = input.text.trim().toLowerCase()
-  const selected = [
-    ...feed.stories.map(story => ({ ...story, ...describe(story), summarizedByAI: false, tracking: null })),
-    ...articles.articles.map(story => describeArticle(story, tracking)),
-  ]
+  const selected = candidates
     .filter(story => (input.category === 'all' || story.category === input.category) && `${story.title} ${story.source}`.toLowerCase().includes(search))
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
   if (input.sort === 'tracked') selected.sort((a, b) => (tracking[b.id] ?? -1) - (tracking[a.id] ?? -1))
@@ -149,5 +163,5 @@ export async function getNewsPage(input: { page: number; category: string; text:
     const summary = await getSummary(story.id)
     return { ...story, summary: summary.text, summarizedByAI: summary.ai, tracking: tracking[story.id] ?? null }
   }))
-  return { stories, unavailable: [...feed.unavailable, ...articles.unavailable], nextPage: offset + pageSize < selected.length ? input.page + 1 : null }
+  return { stories, unavailable, nextPage: offset + pageSize < selected.length ? input.page + 1 : null }
 }
