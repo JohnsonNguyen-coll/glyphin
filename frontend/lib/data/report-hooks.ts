@@ -3,17 +3,19 @@ import { useState } from 'react'
 import { x402Client } from '@x402/core/client'
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from '@x402/core/http'
 import { registerExactEvmScheme } from '@x402/evm/exact/client'
-import { getAddress, parseUnits, type Hex } from 'viem'
+import { formatEther, getAddress, parseUnits, toHex, type Hex } from 'viem'
 import { bsc } from 'viem/chains'
 import { useConfig, useConnection, usePublicClient, useWalletClient } from 'wagmi'
-import { getConnection } from 'wagmi/actions'
+import { getConnection, writeContract } from 'wagmi/actions'
 import { useTransactionConfirmation } from '@/components/transactions'
 import { useResearchTaskRegistry } from './task-hooks'
 import { reportReadMessage } from './report-access'
+import { permit2Address, permit2ReportMessage, reportPaymentMethod, reportTokenAbi } from './report-payment'
 import { registryActions } from '@/lib/contracts/registry'
 import type { ReportCard } from './catalog-schema'
 import type { Citation } from '@/components/ui/research-primitives'
 import { t } from '@/locales'
+import { reportCheckout } from '@/locales/report-checkout'
 
 type Content = { markdown: string; sources: Citation[] }
 const submitted = new Map<string, Hex>()
@@ -60,20 +62,41 @@ export function useReportAccess(report: ReportCard) {
     if (!wallet.data || !address || !publicClient || !contract || working) return
     setWorking(true); setError(false)
     try {
-      if (await publicClient.readContract({ address: contract, abi: registryActions, functionName: 'canReadReport', args: [report.id, address, address] })) {
+      if (!report.accessWindow && await publicClient.readContract({ address: contract, abi: registryActions, functionName: 'canReadReport', args: [report.id, address, address] })) {
         await read(); return
       }
       if (submitted.has(key)) { setSettling(submitted.get(key)); return }
       if (authorizationPending(key) && !signed.has(key)) { setUncertainOwner(key); return }
       const route = '/api/report-payment/' + report.id
-      const response = await fetch(route)
+      const response = await fetch(route + '?' + new URLSearchParams({ buyer: address }))
+      if (response.ok && (await response.clone().json() as { owned?: boolean }).owned === true) { await read(); return }
       const header = response.headers.get('Payment-Required')
       if (response.status !== 402 || !header) throw new Error('Payment unavailable')
       const { price, decimals } = await response.json() as { price: string; decimals: number }
       const request = decodePaymentRequiredHeader(header)
       const offer = request.accepts[0]
+      const method = reportPaymentMethod(offer?.extra)
       if (request.x402Version !== 2 || request.accepts.length !== 1 || offer.network !== 'eip155:56' || offer.scheme !== 'exact'
-        || getAddress(offer.payTo) !== getAddress(report.creator) || price !== report.price || offer.amount !== parseUnits(price, decimals).toString()) throw new Error('Offer changed')
+        || !method || getAddress(offer.payTo) !== getAddress(report.creator) || price !== report.price
+        || offer.amount !== parseUnits(price, decimals).toString()) throw new Error('Offer changed')
+      const asset = getAddress(offer.asset)
+      if (method.kind === 'permit2' && !signed.has(key)) {
+        const allowance = await publicClient.readContract({ address: asset, abi: reportTokenAbi, functionName: 'allowance', args: [address, permit2Address] })
+        if (allowance < BigInt(offer.amount)) {
+          const approval = { address: asset, abi: reportTokenAbi, functionName: 'approve', args: [permit2Address, BigInt(offer.amount)],
+            account: address, chainId: bsc.id } as const
+          const gas = await publicClient.estimateContractGas(approval)
+          const gasPrice = await publicClient.getGasPrice()
+          confirm({ action: reportCheckout.approve, amount: price, token: 'USDC', contract: asset, recipient: permit2Address,
+            network: bsc.name, gasEstimate: formatEther(gas * gasPrice) + ' BNB' }, async track => {
+            const connected = getConnection(config)
+            if (connected.address !== address || connected.chainId !== bsc.id) throw new Error('Wallet changed')
+            const hash = await writeContract(config, approval)
+            track(hash, async () => (await publicClient.waitForTransactionReceipt({ hash, confirmations: 2, timeout: 35_000 })).status === 'success')
+          })
+          return
+        }
+      }
       confirm({ action: t.product.unlock, amount: price, token: 'USDC', contract: getAddress(offer.asset), recipient: getAddress(offer.payTo), network: bsc.name, gasEstimate: '0 BNB' }, async track => {
         const connected = getConnection(config)
         if (connected.address !== address || connected.chainId !== bsc.id) throw new Error('Wallet changed')
@@ -89,10 +112,18 @@ export function useReportAccess(report: ReportCard) {
         } })
         let signature = signed.get(key)
         if (!signature) {
-          const payment = await client.createPaymentPayload(request)
+          const deadline = Math.floor(Date.now() / 1000) - 10 + offer.maxTimeoutSeconds
+          const payment = method.kind === 'permit2' ? await (async () => {
+            const permit = {
+              from: address, spender: method.spender, deadline: String(deadline), nonce: BigInt(toHex(crypto.getRandomValues(new Uint8Array(32)))).toString(),
+              permitted: { token: asset, amount: offer.amount }, witness: { to: getAddress(offer.payTo), validAfter: String(deadline - offer.maxTimeoutSeconds) },
+            }
+            const signature = await wallet.data!.signTypedData({ ...permit2ReportMessage(permit), account: address })
+            return { x402Version: 2, resource: request.resource, accepted: offer, payload: { signature, permit2Authorization: permit } }
+          })() : await client.createPaymentPayload(request)
           signature = encodePaymentSignatureHeader(payment)
           signed.set(key, signature)
-          rememberAuthorization(key, Date.now() + 900000)
+          rememberAuthorization(key, deadline * 1000)
         }
         const result = await fetch(route, { method: 'POST', headers: { 'Payment-Signature': signature } })
         if (!result.ok) throw new Error('Could not confirm settlement')

@@ -17,10 +17,11 @@ import { ProgressBar, Stepper } from '@/components/ui/research-primitives'
 import { RiskBanner } from '@/components/risk-banner'
 import { t } from '@/locales'
 import { evidence } from '@/locales/evidence'
+import { reportCheckout } from '@/locales/report-checkout'
 import { Gate } from './gate'
 
 const steps = Object.entries(t.system.steps).map(([id, label]) => ({ id, label }))
-const fields = { title: '', teaser: '', taskId: '', version: '', markdown: '', sources: '', price: '', duration: '30', category: '' }
+const fields = { title: '', teaser: '', taskId: '', version: '', anchorTransaction: '', markdown: '', sources: '', price: '', duration: '30', category: '' }
 
 type EvidenceSeed = { task: string; version: string }
 
@@ -49,7 +50,7 @@ function Publisher({ seed }: { seed?: EvidenceSeed }) {
       if (version) {
         setValues({
           ...fields, title: version.snapshot.title.slice(0, 160), taskId: seed.task, version: seed.version,
-          markdown: version.markdown, sources: [version.snapshot.url, ...(version.sources ?? [])].join('\n'),
+          markdown: version.markdown, anchorTransaction: version.transaction, sources: [version.snapshot.url, ...(version.sources ?? [])].join('\n'),
         })
         setSeedStatus('loaded')
         return
@@ -61,15 +62,16 @@ function Publisher({ seed }: { seed?: EvidenceSeed }) {
   if (config.isPending || profile.isPending) return <LoadingState />
   if (config.isError || profile.isError) return <ErrorState detail={t.product.thresholdMissing} onRetry={() => { void config.refetch(); void profile.refetch() }} />
   if (threshold === null || threshold === undefined || !registry.data?.address) return <Card><p>{t.product.thresholdMissing}</p></Card>
-  if (accuracy === undefined || accuracy < threshold) return <Card><h2>{t.product.threshold}</h2><ProgressBar label={t.product.nextTier} value={accuracy ?? 0} max={threshold || 100} /><p>{threshold}%</p></Card>
+  if (threshold > 0 && (accuracy === undefined || accuracy < threshold)) return <Card><h2>{t.product.threshold}</h2><ProgressBar label={t.product.nextTier} value={accuracy ?? 0} max={threshold} /><p>{threshold}%</p></Card>
   const assign = (field: keyof typeof fields, value: string) => setValues(current => ({ ...current, [field]: value }))
   const input = (field: keyof typeof fields, label: string, multiline = false) => <label>{label}{multiline
     ? <textarea className="text-input" rows={field === 'markdown' ? 12 : 3} required={field !== 'sources'} value={values[field]} onChange={e => assign(field, e.target.value)} />
-    : <input className="text-input" required value={values[field]} onChange={e => assign(field, e.target.value)} />}</label>
+    : <input className="text-input" required={field !== 'anchorTransaction'} value={values[field]} onChange={e => assign(field, e.target.value)} />}</label>
 
   async function publish() {
     setMessage('')
-    const parsed = reportDraftSchema.safeParse({ ...values, duration: Number(values.duration), sources: values.sources.split(/\s+/).filter(Boolean) })
+    const parsed = reportDraftSchema.safeParse({ ...values, anchorTransaction: values.anchorTransaction.trim() || undefined,
+      duration: Number(values.duration), sources: values.sources.split(/\s+/).filter(Boolean) })
     const contract = registry.data?.address
     if (!parsed.success || !address || !client || !wallet.data || !contract) { setMessage(t.product.invalid); return }
     setBusy(true)
@@ -99,7 +101,7 @@ function Publisher({ seed }: { seed?: EvidenceSeed }) {
     {seedStatus && <p role="status">{seedStatus === 'loaded' ? evidence.draftLoaded : evidence.draftMissing}</p>}
     <form className="feature-form" onSubmit={event => { event.preventDefault(); step < 3 ? setStep(step + 1) : void publish() }}>
       {step === 0 && <>{input('title',t.product.reportTitle)}{input('teaser',t.product.teaser,true)}{input('category',t.product.category)}
-        {input('taskId',t.product.taskId)}{input('version',t.product.version)}</>}
+        {input('taskId',t.product.taskId)}{input('version',t.product.version)}{input('anchorTransaction', reportCheckout.anchorTransaction)}</>}
       {step === 1 && <>{input('markdown',t.product.markdown,true)}{input('sources',t.product.references,true)}</>}
       {step === 2 && <>{input('price',t.product.price)}{input('duration',t.product.accessDuration)}</>}
       {step === 3 && <><h2>{values.title}</h2><p>{values.teaser}</p><strong>{values.price} USDC</strong></>}

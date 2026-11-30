@@ -5,6 +5,7 @@ import { useCatalog } from '@/lib/data/catalog-hooks'
 import { useReportAccess } from '@/lib/data/report-hooks'
 import type { ReportCard } from '@/lib/data/catalog-schema'
 import { t } from '@/locales'
+import { reportCheckout } from '@/locales/report-checkout'
 import { Card, Badge, Button, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
 import { AnchorBadge, CitationChip } from '@/components/ui/research-primitives'
 import { RiskBanner } from '@/components/risk-banner'
@@ -65,6 +66,7 @@ function ReportReader({ report }: { report: ReportCard }) {
             : <div className="show-controls"><Button disabled={access.working || !report.checkout} onClick={() => void access.unlock()}>{t.product.unlock}</Button>
               <Button variant="secondary" disabled={access.working} onClick={() => void access.read()}>{t.product.access}</Button></div>}
           {!report.checkout && <p>{t.product.checkoutUnavailable}</p>}
+          {report.checkout && !access.settling && <p>{reportCheckout.approvalHelp}</p>}
           {access.uncertain && <p role="status">{t.product.paymentUnknown}</p>}
           {access.error && <p role="alert">{t.common.unexpected}</p>}
         </Gate>

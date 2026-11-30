@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { decodeFunctionData, keccak256, stringToHex, verifyMessage, type Address } from 'viem'
+import { decodeFunctionData, keccak256, stringToHex, verifyMessage, verifyTypedData, type Address } from 'viem'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import { OFFICIAL_AGENT_ID, abi, createGlyphin, deployment, modules } from '../../backend/sdk/index.js'
 import { actions, parseAction } from '../src/actions.js'
@@ -11,9 +11,32 @@ import { monitorEnds, monitorMessage, updateMonitor } from '../../backend/resear
 import { discoverNews } from '../../backend/research/news-discovery.js'
 import type { NewsItem } from '../../backend/research/news.js'
 import { chatAccessCurrent, chatAccessDuration, chatAccessMessage } from '../lib/data/research-chat-access.js'
+import { permit2Matches, permit2ReportMessage, reportPaymentMethod } from '../lib/data/report-payment.js'
 
 const contracts = Object.fromEntries(modules.map((module, index) => [module, `0x${(index + 1).toString(16).padStart(40, '0')}`]))
 const input = { chainId: 56, rpc: 'https://bsc-dataseed.bnbchain.org', startBlock: 1, agentID: OFFICIAL_AGENT_ID, contracts }
+
+test('USDC Permit2 checkout binds the exact token, seller, spender and amount', async () => {
+  const buyer = privateKeyToAccount(generatePrivateKey())
+  const seller = privateKeyToAccount(generatePrivateKey()).address
+  const spender = privateKeyToAccount(generatePrivateKey()).address
+  const asset = '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d'
+  const selected = reportPaymentMethod({ assetTransferMethod: 'permit2-exact', spenderAddress: spender })
+  assert.deepEqual(selected, { kind: 'permit2', spender })
+  assert.equal(reportPaymentMethod({ assetTransferMethod: 'permit2-exact' }), undefined)
+  const authorization = {
+    from: buyer.address, spender, nonce: '123', deadline: '1800000300',
+    permitted: { token: asset, amount: '1000000000000000000' },
+    witness: { to: seller, validAfter: '1800000000' },
+  } as const
+  assert.equal(permit2Matches(authorization, asset, seller, spender, authorization.permitted.amount), true)
+  assert.equal(permit2Matches(authorization, asset, seller, spender, '2000000000000000000'), false)
+  assert.equal(permit2Matches(authorization, asset, buyer.address, spender, authorization.permitted.amount), false)
+  const message = permit2ReportMessage(authorization)
+  const signature = await buyer.signTypedData(message)
+  assert.equal(await verifyTypedData({ ...message, address: buyer.address, signature }), true)
+  assert.equal(await verifyTypedData({ ...permit2ReportMessage({ ...authorization, spender: seller }), address: buyer.address, signature }), false)
+})
 
 test('news discovery recognizes English and Vietnamese weekly DeFi queries without including stale or unrelated coverage', () => {
   const article = (id: string, title: string, publishedAt: string, summary?: string): NewsItem => ({

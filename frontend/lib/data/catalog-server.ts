@@ -4,6 +4,7 @@ import { bsc } from 'viem/chains'
 import { AGENT_ID_REGISTRY, RPC } from './network'
 import { analystSchema, nonzeroWallet, reportSchema, taskSchema, type PublicTask } from './catalog-schema'
 import { registryActions } from '@/lib/contracts/registry'
+import { builtInReportStoreConfigured, listReports } from '../../../backend/research/report-store'
 
 export const chainReader = createPublicClient({ chain: bsc, transport: http(process.env.GLYPHIN_IDENTITY_RPC || RPC, { timeout: 6500, retryCount: 0 }) })
 export function configuredRegistry() {
@@ -53,7 +54,19 @@ export async function publicTasks(): Promise<PublicTask[]> {
   }] : [])
 }
 
-export async function reports() { return await indexed('reports', z.array(reportSchema).max(200)) ?? [] }
+export async function reports() {
+  const registry = configuredRegistry()
+  if (registry && builtInReportStoreConfigured()) {
+    return listReports(registry).map(value => reportSchema.parse({
+      id: value.id, title: value.title, teaser: value.teaser, creator: value.creator, category: value.category,
+      price: value.price, updated: value.updated, anchor: { digest: value.anchorDigest, transaction: value.anchorTransaction },
+      accessWindow: true,
+      checkout: !!process.env.GLYPHIN_X402_FACILITATOR && !!process.env.GLYPHIN_SETTLEMENT_SIGNER_RPC
+        && !!process.env.GLYPHIN_X402_PERMIT2_SPENDER && !!process.env.GLYPHIN_USDC_TOKEN,
+    }))
+  }
+  return await indexed('reports', z.array(reportSchema).max(200)) ?? []
+}
 export async function analysts() { return await indexed('analysts', z.array(analystSchema).max(200)) ?? [] }
 export async function analyst(address: Address) {
   const indexedValue = await indexed('analysts/' + address, analystSchema)

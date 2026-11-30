@@ -8,6 +8,7 @@ export const reportDraftSchema = z.object({
   markdown: z.string().min(1).max(100000), sources: z.array(url).max(40),
   price: z.string().regex(/^\d{1,10}(?:\.\d{1,6})?$/).refine(value => Number(value) > 0),
   duration: z.number().int().min(1).max(365), category: z.string().trim().min(1).max(40),
+  anchorTransaction: hashSchema.optional(),
 })
 export const publicationSchema = z.object({ id: hashSchema, draft: reportDraftSchema, address: walletSchema,
   expires: z.number().int(), signature: z.string().regex(/^0x[0-9a-f]+$/i).max(4096) })

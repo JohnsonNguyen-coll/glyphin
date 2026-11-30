@@ -22,7 +22,7 @@ export const reportSchema = z.object({
   id: hashSchema, title: z.string().min(1).max(160), teaser: z.string().max(700), creator: nonzeroWallet,
   name: name.nullish(), accuracy: fraction.optional(), category: z.string().max(40), price: z.string().regex(/^\d{1,10}(?:\.\d{1,6})?$/),
   updated: date, unlocks: count.optional(), rating: z.number().min(0).max(5).optional(), anchor: anchor.optional(),
-  checkout: z.boolean().optional(),
+  checkout: z.boolean().optional(), accessWindow: z.boolean().optional(),
 })
 const outcome = z.enum(['confirmed', 'refuted', 'inconclusive'])
 export const analystSchema = z.object({

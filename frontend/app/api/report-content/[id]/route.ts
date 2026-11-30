@@ -6,6 +6,7 @@ import { verifiedReport } from '@/lib/data/paid-report-server'
 import { registryActions } from '@/lib/contracts/registry'
 import { reportReadMessage } from '@/lib/data/report-access'
 import { requestOrigin } from '@/lib/data/request-origin'
+import { resumeReportEntitlement } from '@/lib/data/report-settlement-server'
 
 const payload = z.object({ address: walletSchema, expires: z.number().int(), signature: z.string().regex(/^0x[0-9a-f]+$/i).max(4096) })
 const headers = { 'Cache-Control': 'private, no-store' }
@@ -23,6 +24,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!registry) return new Response(null, { status: 503, headers })
     const verified = await chainReader.verifyMessage({ address, signature: signature as `0x${string}`, message: reportReadMessage(requestOrigin(request), key.data, address, expires) })
     if (!verified) return new Response(null, { status: 403, headers })
+    await resumeReportEntitlement(registry, key.data, address)
     const allowed = await chainReader.readContract({ address: registry, abi: registryActions, functionName: 'canReadReport', args: [key.data, address, address] })
     if (!allowed) return new Response(null, { status: 403, headers })
     const value = await verifiedReport(key.data, address)
