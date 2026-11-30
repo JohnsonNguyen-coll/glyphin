@@ -215,7 +215,11 @@ button, input, select, textarea { font: inherit; }
 .research-start-composer { display: grid; gap: .75rem; border: 1px solid var(--border); border-radius: 1rem; padding: .65rem; background: var(--background); }
 .research-start-composer:focus-within { border-color: var(--ring); }
 .research-start-composer textarea.text-input { width: 100%; border-color: transparent; background: transparent; font-size: 1rem; }
-.research-start-controls { display: flex; justify-content: end; }
+.research-start-controls { display: flex; justify-content: end; flex-wrap: wrap; gap: .5rem; }
+.desk-conversation { display: grid; gap: .7rem; max-height: min(56dvh, 32rem); overflow-y: auto; padding: .5rem .2rem .95rem; margin-bottom: .5rem; }
+.desk-conversation .chat-message { max-width: min(100%, 42rem); }
+.desk-context { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .55rem; color: var(--muted-foreground); font-size: .8rem; }
+.desk-context span { min-width: 0; overflow-wrap: anywhere; }
 .research-start-note,.research-start-review { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem 1.25rem; font-size: .82rem; }
 .research-start-note { margin-top: .7rem; color: var(--muted-foreground); }
 .research-start-note a,.research-start-review a { color: var(--foreground); overflow-wrap: anywhere; }

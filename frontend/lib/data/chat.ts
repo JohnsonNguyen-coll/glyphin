@@ -1,18 +1,21 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { Citation } from './types'
+import type { ResearchChatContext } from './research-chat-access'
+import { ResearchReplyError, useResearchReply } from './research-reply'
 import { readChat, resolveChatTurn, saveChat, saveChatDraft, type ChatMessage, type StoredChat } from './research-chat-store'
 
 const empty: StoredChat = { messages: [], draft: '' }
 
-export function useResearchChat(key: string, source: string, citation: Citation | undefined, enabled: boolean) {
+export function useResearchChat(key: string, enabled: boolean, defaultSource?: string) {
+  const reply = useResearchReply()
   const [record, setRecord] = useState<StoredChat>(empty)
   const current = useRef<StoredChat>(empty)
   const [streaming, setStreaming] = useState<ChatMessage>()
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string>()
+  const [failureReason, setFailureReason] = useState<ResearchReplyError['reason']>()
   const [storageError, setStorageError] = useState(false)
   const storageBroken = useRef(false)
   const running = useRef<AbortController | null>(null)
@@ -32,6 +35,7 @@ export function useResearchChat(key: string, source: string, citation: Citation 
     setRecord(empty)
     setStreaming(undefined)
     setFailed(undefined)
+    setFailureReason(undefined)
     setBusy(false)
     storageBroken.current = false
     setStorageError(false)
@@ -64,19 +68,19 @@ export function useResearchChat(key: string, source: string, citation: Citation 
   }
 
   async function run(question: ChatMessage, base: ChatMessage[]) {
-    if (!enabled || !source || running.current) return
+    if (!enabled || running.current) return
+    const context = question.context ?? (defaultSource ? { source: defaultSource } : { topic: question.text.slice(0, 1200) })
     const controller = new AbortController()
     running.current = controller
     setBusy(true)
     setFailed(undefined)
+    setFailureReason(undefined)
     const answer: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', text: '',
-      at: new Date().toISOString(), citations: citation ? [citation] : undefined }
+      at: new Date().toISOString() }
     try {
-      const response = await fetch('/api/research-answer', { method: 'POST', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source, messages: base.slice(-8).map(({ role, text }) => ({ role, text })) }) })
-      if (!response.ok || !response.body) throw new Error('Agent unavailable')
-      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+      const { body, citations } = await reply(context, base, controller.signal)
+      answer.citations = citations
+      const reader = body.pipeThrough(new TextDecoderStream()).getReader()
       while (true) {
         const { value, done } = await reader.read()
         if (done || controller.signal.aborted) break
@@ -89,8 +93,11 @@ export function useResearchChat(key: string, source: string, citation: Citation 
         const messages = latest.messages.some(item => item.id === question.id) ? latest.messages : current.current.messages
         persist({ ...latest, messages: resolveChatTurn(messages, question.id, answer) })
       }
-    } catch {
-      if (!controller.signal.aborted) setFailed(question.id)
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setFailed(question.id)
+        setFailureReason(error instanceof ResearchReplyError ? error.reason : 'unavailable')
+      }
     } finally {
       if (running.current === controller) {
         running.current = null
@@ -100,17 +107,18 @@ export function useResearchChat(key: string, source: string, citation: Citation 
     }
   }
 
-  function send() {
-    if (!ready || !enabled || !source || running.current) return
+  function send(text = current.current.draft, context?: ResearchChatContext) {
+    if (!ready || !enabled || running.current) return false
     const next = sync()
-    const prompt = current.current.draft.trim()
-    if (!prompt) return
+    const prompt = text.trim()
+    if (!prompt) return false
     const message: ChatMessage = { id: crypto.randomUUID(), role: 'user', text: prompt,
-      at: new Date().toISOString(), awaiting: true }
+      at: new Date().toISOString(), awaiting: true, context }
     const messages = [...next.messages, message]
     setDraft('')
     persist({ messages, draft: '' })
     void run(message, messages)
+    return true
   }
 
   function retry(id: string) {
@@ -119,6 +127,6 @@ export function useResearchChat(key: string, source: string, citation: Citation 
     if (index >= 0) void run(messages[index], messages.slice(0, index + 1))
   }
 
-  return { ...record, streaming, ready, busy, failed, storageError, setDraft, send, retry,
+  return { ...record, streaming, ready, busy, failed, failureReason, storageError, setDraft, send, retry,
     stop: () => running.current?.abort() }
 }

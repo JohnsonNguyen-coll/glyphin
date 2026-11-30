@@ -1,59 +1,167 @@
 'use client'
 
 import Link from 'next/link'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useConnection } from 'wagmi'
 import { ResearchHistory } from './research-history'
 import { ResearchDataTools } from './research-data-tools'
 import { StoryAssign } from '@/components/story-assign'
 import { useNewsDiscovery } from '@/lib/data/feed-hooks'
+import { useAgentIdentity } from '@/lib/data/hooks'
+import { useResearchChat } from '@/lib/data/chat'
+import { AGENT_ID_GUIDE } from '@/lib/data/network'
 import type { NewsItem } from '../../../backend/research/news'
 import { Tabs } from '@/components/ui/overlays'
-import { Button, Card, EmptyState, ErrorState, LoadingState } from '@/components/ui/primitives'
+import { Button, Card, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
+import { CitationChip } from '@/components/ui/research-primitives'
+import { useWalletDialog } from '@/components/wallet-dialog'
 import { researchWorkspace as copy } from '@/locales/research-workspace'
 import { locale, t } from '@/locales'
 
 const published = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
 
+type GuestDraft = { question: string; topic: string; story?: NewsItem }
+
 export function ResearchHome() {
+  const { address } = useConnection()
+  const [guestDraft, setGuestDraft] = useState<GuestDraft>()
+  return <ResearchDesk key={address?.toLowerCase() ?? 'guest'} address={address}
+    guestDraft={address ? guestDraft : undefined} setGuestDraft={setGuestDraft} />
+}
+
+function ResearchDesk({ address, guestDraft, setGuestDraft }: {
+  address?: string; guestDraft?: GuestDraft; setGuestDraft: (draft?: GuestDraft) => void
+}) {
   const formId = useId()
-  const [question, setQuestion] = useState('')
-  const [submitted, setSubmitted] = useState('')
+  const field = useRef<HTMLTextAreaElement>(null)
+  const transcript = useRef<HTMLDivElement>(null)
+  const atEnd = useRef(true)
+  const connect = useWalletDialog()
+  const identity = useAgentIdentity()
+  const canAsk = !!address && identity.data?.status === 'held' && !identity.isError
+  const chat = useResearchChat('glyphin.chat.desk:' + (address?.toLowerCase() ?? 'guest'), true)
+  const question = guestDraft?.question || chat.draft
+  const [submitted, setSubmitted] = useState(guestDraft?.topic ?? '')
+  const [focusedStory, setFocusedStory] = useState(guestDraft?.story)
+  const [freshTopic, setFreshTopic] = useState(false)
   const [setup, setSetup] = useState<{ source: NewsItem; question: string }>()
   const discovery = useNewsDiscovery(submitted)
+  const previous = [...chat.messages].reverse().find(message => message.role === 'user')?.context
+  const activeContext = focusedStory ? { source: focusedStory.id }
+    : submitted ? { topic: submitted } : freshTopic ? undefined : previous
+
+  useEffect(() => {
+    if (atEnd.current && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight
+  }, [chat.messages, chat.streaming])
+
+  useEffect(() => {
+    if (!address && chat.ready) setGuestDraft({ question: chat.draft, topic: submitted, story: focusedStory })
+  }, [address, chat.draft, chat.ready, submitted, focusedStory, setGuestDraft])
+
+  function writeDraft(text: string) {
+    if (address) setGuestDraft(undefined)
+    chat.setDraft(text)
+  }
+
+  function connectForChat() {
+    setGuestDraft({ question, topic: submitted, story: focusedStory })
+    connect()
+  }
+
+  function findCoverage() {
+    const next = question.trim()
+    if (!next || discovery.isFetching && submitted === next) return
+    setFocusedStory(undefined)
+    setFreshTopic(false)
+    if (next === submitted) void discovery.refetch()
+    else setSubmitted(next)
+  }
+
+  function ask() {
+    if (!question.trim() || chat.busy) return
+    if (!canAsk) return
+    if (chat.send(question, activeContext)) {
+      atEnd.current = true
+      setGuestDraft(undefined)
+      if (!activeContext) setSubmitted(question.trim())
+      setFreshTopic(false)
+      field.current?.focus()
+    }
+  }
 
   return <div className="research-home">
     <header className="page-heading section-heading"><h1>{t.nav.research}</h1></header>
     <Tabs label={t.nav.research} items={[
-      { id: 'new', label: copy.newResearch, keepMounted: true, content: <div className="research-start">
-        {setup ? <>
+      { id: 'new', label: copy.deskTab, keepMounted: true, content: <div className="research-start">
+        {setup && <>
           <div className="research-start-review"><div><p>{copy.selectedSource}</p>
             <a href={setup.source.url} target="_blank" rel="noreferrer">{setup.source.title}</a></div>
-            <Button variant="secondary" onClick={() => setSetup(undefined)}>{copy.changeSource}</Button></div>
+            <Button variant="secondary" onClick={() => setSetup(undefined)}>{copy.backToChat}</Button></div>
           <StoryAssign key={setup.source.id} story={setup.source} focusAssignment initialPrompt={setup.question} layout="inline" />
-        </> : <><Card className="research-start-card">
+        </>}
+        <div hidden={!!setup}><Card className="research-start-card">
           <h2>{copy.startTitle}</h2>
           <p>{copy.startDescription}</p>
+          {!!chat.messages.length && <div className="desk-conversation" ref={transcript} role="region" aria-label={copy.conversation} tabIndex={0}
+            onScroll={event => {
+              const node = event.currentTarget
+              atEnd.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48
+            }}>
+            {chat.messages.map(message => <article className="chat-message" data-role={message.role} key={message.id}>
+              <header><strong>{message.role === 'user' ? copy.you : copy.assistant}</strong></header>
+              <p>{message.text}</p>
+              {message.citations?.map((citation, index) => <CitationChip key={citation.url} citation={citation} number={index + 1} />)}
+              {message.role === 'user' && (chat.failed === message.id || !chat.busy && message.awaiting) &&
+                <div className="chat-message-actions">
+                  <span>{chat.failed === message.id && chat.failureReason ? copy.replyErrors[chat.failureReason] : copy.interrupted}</span>
+                  <Button variant="ghost" disabled={!canAsk || chat.busy} onClick={() => chat.retry(message.id)}>{copy.retry}</Button>
+                </div>}
+            </article>)}
+            {chat.streaming && <article className="chat-message" data-role="assistant">
+              <header><strong>{copy.assistant}</strong></header><p>{chat.streaming.text}</p>
+            </article>}
+            {chat.busy && <p role="status" className="chat-response-state">{copy.responding}</p>}
+          </div>}
           <form onSubmit={event => {
             event.preventDefault()
-            const next = question.trim()
-            if (!next) return
-            if (next === submitted) void discovery.refetch()
-            else setSubmitted(next)
+            if (canAsk) ask()
+            else findCoverage()
           }}>
+            {activeContext && <div className="desk-context">
+              <span>{focusedStory?.title ?? ('topic' in activeContext ? activeContext.topic : copy.previousSource)}</span>
+              <Button variant="ghost" onClick={() => {
+                setFocusedStory(undefined); setSubmitted(''); setFreshTopic(true); field.current?.focus()
+              }}>{copy.clearContext}</Button>
+            </div>}
             <div className="research-start-composer">
               <label className="sr-only" htmlFor={formId + '-question'}>{copy.question}</label>
-              <textarea id={formId + '-question'} rows={3} className="text-input" placeholder={copy.startPlaceholder}
-                maxLength={1200} required value={question} onChange={event => setQuestion(event.target.value)} />
+              <textarea id={formId + '-question'} ref={field} rows={3} className="text-input" placeholder={copy.startPlaceholder}
+                maxLength={1200} required value={question} onChange={event => writeDraft(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault()
+                    if (canAsk) ask()
+                    else findCoverage()
+                  }
+                }} />
               <div className="research-start-controls">
-                <Button type="submit" disabled={!question.trim() || discovery.isFetching && submitted === question.trim()}>
+                <Button variant={canAsk ? 'secondary' : 'primary'} onClick={findCoverage}
+                  disabled={!question.trim() || discovery.isFetching && submitted === question.trim()}>
                   {discovery.isFetching && submitted === question.trim() ? copy.searchingNews : copy.findNews}
                 </Button>
+                {chat.busy ? <Button variant="secondary" onClick={chat.stop}>{copy.stop}</Button>
+                  : canAsk ? <Button type="submit" disabled={!chat.ready || !question.trim()}>{copy.askAgent}</Button>
+                  : !address ? <Button variant="secondary" onClick={connectForChat}>{copy.connectToChat}</Button>
+                  : identity.isError ? <Button variant="secondary" onClick={() => void identity.refetch()}>{t.common.retry}</Button>
+                  : identity.isPending ? <Button disabled>{t.wallet.checking}</Button>
+                  : <a className={buttonStyles({ variant: 'secondary' })} href={AGENT_ID_GUIDE} target="_blank" rel="noreferrer">{t.wallet.getId}</a>}
               </div>
             </div>
             <div className="research-start-note">
-              <p>{copy.discoveryNote}</p>
+              <p>{canAsk ? copy.chatAuthorization : identity.isError ? t.wallet.unknown : copy.deskGuest}</p>
               <Link href="/feed">{t.nav.feed}</Link>
             </div>
+            {chat.storageError && <p role="alert">{copy.storage}</p>}
           </form>
         </Card>
           {submitted && <section className="research-discovery" aria-labelledby={formId + '-results'} aria-busy={discovery.isFetching}>
@@ -75,14 +183,19 @@ export function ResearchHome() {
                       {source.summary && <p>{source.summary}</p>}
                       <div className="research-discovery-actions">
                         <a href={source.url} target="_blank" rel="noreferrer">{t.story.original}</a>
-                        <Button variant="secondary" onClick={() => setSetup({ source, question: submitted })}>{copy.researchArticle}</Button>
+                        <Button variant="ghost" onClick={() => {
+                          setFocusedStory(source)
+                          writeDraft(question.trim() || copy.articlePrompt)
+                          field.current?.focus()
+                        }}>{copy.askAboutArticle}</Button>
+                        <Button variant="secondary" onClick={() => setSetup({ source, question: submitted })}>{copy.trackArticle}</Button>
                       </div>
                     </article>
                   </li>)}
                 </ul> : <EmptyState title={copy.noResults} detail={copy.noResultsDetail} />}
               </>}
           </section>}
-        </>}
+        </div>
       </div> },
       { id: 'history', label: copy.history, content: <Card className="feature-card research-home-history"><ResearchHistory /></Card> },
       { id: 'data', label: copy.tools, content: <ResearchDataTools /> },

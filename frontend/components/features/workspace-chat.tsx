@@ -43,8 +43,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
   const toast = useToast()
   const own = address?.toLowerCase() === owner.toLowerCase()
   const canAsk = own && !!brief && chainId === bsc.id && identity.data?.status === 'held'
-  const chat = useResearchChat(chatStorageKey(owner, contract, id), brief?.storyId ?? '',
-    brief ? { source: t.story.original, url: brief.source } : undefined, own && !!brief)
+  const chat = useResearchChat(chatStorageKey(owner, contract, id), own && !!brief, brief?.storyId)
   const lastQuestion = [...chat.messages].reverse().find(message => message.role === 'user')
   const jump = () => { if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; setAtBottom(true) }
 
@@ -104,7 +103,8 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
               onClick={() => chat.retry(lastQuestion.id)}>{t.product.regenerate}</Button>}
           </div>}
           {message.role === 'user' && (chat.failed === message.id || !chat.busy && message.awaiting) && <div className="chat-message-actions">
-            <span>{copy.interrupted}</span><Button variant="ghost" disabled={!canAsk || chat.busy} onClick={() => chat.retry(message.id)}>{copy.retry}</Button>
+            <span>{chat.failed === message.id && chat.failureReason ? copy.replyErrors[chat.failureReason] : copy.interrupted}</span>
+            <Button variant="ghost" disabled={!canAsk || chat.busy} onClick={() => chat.retry(message.id)}>{copy.retry}</Button>
           </div>}
         </article>)}
         {!own || !brief ? <p className="chat-read-only">{copy.readOnly}</p> : !chat.ready ? <LoadingState />
@@ -132,7 +132,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
               : <Button type="submit" disabled={!chat.ready || !chat.draft.trim()}>{t.product.send}</Button>}</div>
         </div>
         {chat.storageError && <p role="alert">{copy.storage}</p>}
-        <div className="chat-composer-note"><small>{copy.keyboard}</small><small>{t.footer.disclaimer}</small></div>
+        <div className="chat-composer-note"><small>{copy.keyboard}</small><small>{copy.chatAuthorization}</small></div>
       </form></Gate>}
     </div>
     <Drawer title={t.product.evidence} description={t.story.assign} open={drawer} onOpenChange={setDrawer}>

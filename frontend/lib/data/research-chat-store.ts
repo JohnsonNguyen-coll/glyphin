@@ -1,5 +1,6 @@
 import { getAddress, type Address } from 'viem'
 import type { Citation } from './types'
+import type { ResearchChatContext } from './research-chat-access'
 
 export interface ChatMessage {
   id: string
@@ -8,6 +9,7 @@ export interface ChatMessage {
   citations?: Citation[]
   at?: string
   awaiting?: boolean
+  context?: ResearchChatContext
 }
 
 export interface StoredChat { messages: ChatMessage[]; draft: string }

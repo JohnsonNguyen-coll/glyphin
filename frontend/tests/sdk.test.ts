@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { decodeFunctionData, keccak256, stringToHex, type Address } from 'viem'
+import { decodeFunctionData, keccak256, stringToHex, verifyMessage, type Address } from 'viem'
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import { OFFICIAL_AGENT_ID, abi, createGlyphin, deployment, modules } from '../../backend/sdk/index.js'
 import { actions, parseAction } from '../src/actions.js'
 import { parseStoredChat, resolveChatTurn, type ChatMessage } from '../lib/data/research-chat-store.js'
@@ -9,6 +10,7 @@ import { shareEvidenceMessage, shareEvidenceSchema } from '../lib/data/public-ev
 import { monitorEnds, monitorMessage, updateMonitor } from '../../backend/research/monitor-model.js'
 import { discoverNews } from '../../backend/research/news-discovery.js'
 import type { NewsItem } from '../../backend/research/news.js'
+import { chatAccessCurrent, chatAccessDuration, chatAccessMessage } from '../lib/data/research-chat-access.js'
 
 const contracts = Object.fromEntries(modules.map((module, index) => [module, `0x${(index + 1).toString(16).padStart(40, '0')}`]))
 const input = { chainId: 56, rpc: 'https://bsc-dataseed.bnbchain.org', startBlock: 1, agentID: OFFICIAL_AGENT_ID, contracts }
@@ -32,6 +34,23 @@ test('news discovery recognizes English and Vietnamese weekly DeFi queries witho
   }
   assert.deepEqual(discoverNews('Solana this week', stories, now).stories, [])
   assert.equal(discoverNews('Latest crypto news', stories, now).stories.length, 4)
+})
+
+test('research chat authorization is scoped to the wallet, origin and expiry', async () => {
+  const account = privateKeyToAccount(generatePrivateKey())
+  const other = privateKeyToAccount(generatePrivateKey())
+  const origin = 'https://example.com'
+  const now = Date.parse('2026-11-30T00:00:00Z')
+  const expires = now + chatAccessDuration
+  const message = chatAccessMessage(origin, account.address, expires)
+  const signature = await account.signMessage({ message })
+  assert.equal(await verifyMessage({ address: account.address, message, signature }), true)
+  assert.equal(await verifyMessage({ address: other.address, message, signature }), false)
+  assert.equal(await verifyMessage({ address: account.address, message: chatAccessMessage('https://other.example', account.address, expires), signature }), false)
+  assert.equal(await verifyMessage({ address: account.address, message: chatAccessMessage(origin, account.address, expires + 1000), signature }), false)
+  assert.equal(chatAccessCurrent(expires, now), true)
+  assert.equal(chatAccessCurrent(expires, expires), false)
+  assert.equal(chatAccessCurrent(expires + 31_000, now), false)
 })
 
 test('research chat preserves legacy messages and replaces only the retried answer', () => {
