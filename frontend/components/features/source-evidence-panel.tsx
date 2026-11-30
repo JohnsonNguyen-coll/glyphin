@@ -21,9 +21,11 @@ import { t } from '@/locales'
 import { evidence } from '@/locales/evidence'
 import { observations } from '@/locales/observations'
 import { ResearchDataTools } from './research-data-tools'
+import { SourceMonitor } from './source-monitor'
 
-export function SourceEvidencePanel({ id, owner, contract, version, source, isPublic, suggestedNotes, onRecorded }: {
-  id: string; owner: Address; contract: Address; version: bigint; source: string; isPublic: boolean; suggestedNotes?: string; onRecorded: () => void
+export function SourceEvidencePanel({ id, owner, contract, version, source, isPublic, days, discussion, suggestedNotes, onRecorded }: {
+  id: string; owner: Address; contract: Address; version: bigint; source: string; isPublic: boolean;
+  days: 7 | 14 | 30; discussion: boolean; suggestedNotes?: string; onRecorded: () => void
 }) {
   const key = sourceEvidenceKey(owner, contract, id)
   const cache = useQueryClient()
@@ -124,10 +126,16 @@ export function SourceEvidencePanel({ id, owner, contract, version, source, isPu
     <div className="section-heading"><div><h2>{evidence.title}</h2><p>{evidence.introduction}</p></div>
       <Button variant="secondary" disabled={checking || !!pending || saved.isPending} onClick={() => void check()}>{checking ? evidence.checking : evidence.check}</Button>
     </div>
-    <p>{evidence.scope}</p>
+    <p>{discussion ? evidence.scope : evidence.articleScope}</p>
+    {discussion && isPublic && write.contract?.toLowerCase() === contract.toLowerCase() && <SourceMonitor id={id} contract={contract}
+      control={pending ? undefined : { owner, source, days, onReview: observation => {
+        setMessage('')
+        setSnapshot(observation)
+      } }} />}
     {snapshot && <div className="feature-card">
       <h3>{snapshot.title}</h3>
-      <p>{evidence.captured} <time dateTime={snapshot.capturedAt}>{new Date(snapshot.capturedAt).toLocaleString()}</time> · {evidence.posts} {snapshot.postCount}</p>
+      <p>{evidence.captured} <time dateTime={snapshot.capturedAt}>{new Date(snapshot.capturedAt).toLocaleString()}</time>
+        {'postCount' in snapshot && <> · {evidence.posts} {snapshot.postCount}</>}</p>
       {!baseline ? <p>{evidence.initial}</p> : changes.length ? <dl className="tx-details">{changes.map(item => <div key={item.key}>
         <dt>{item.key}</dt><dd>{item.previous ?? evidence.unavailable} → {item.current ?? evidence.unavailable}</dd>
       </div>)}</dl> : <p>{evidence.unchanged}</p>}

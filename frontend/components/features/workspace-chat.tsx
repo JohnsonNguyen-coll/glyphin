@@ -18,10 +18,11 @@ import { evidence } from '@/locales/evidence'
 import { Gate } from './gate'
 import { EvidenceCard } from './evidence-card'
 import { SourceEvidencePanel } from './source-evidence-panel'
+import { SourceMonitor } from './source-monitor'
 import type { Address } from 'viem'
 
-export function WorkspaceChat({ id, brief, version, owner, contract, onRecorded }: {
-  id: string; brief?: TaskBrief; version: bigint; owner: Address; contract: Address; onRecorded: () => void;
+export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, onRecorded }: {
+  id: string; brief?: TaskBrief; version: bigint; owner: Address; contract: Address; isPublic: boolean; onRecorded: () => void;
 }) {
   const { address } = useConnection()
   const records = useSavedBriefs()
@@ -135,9 +136,11 @@ export function WorkspaceChat({ id, brief, version, owner, contract, onRecorded 
     </Drawer>
   </section>
     {own && brief && <section id="source-evidence"><Gate requires="agentId">
-      <SourceEvidencePanel id={id} owner={owner} contract={contract} version={version} source={brief.source} isPublic={brief.isPublic}
+      <SourceEvidencePanel id={id} owner={owner} contract={contract} version={version} source={brief.source} isPublic={isPublic} days={brief.duration}
+        discussion={/^(aave|uniswap|arbitrum)-/.test(brief.storyId)}
         suggestedNotes={chat.busy ? undefined : [...chat.messages].reverse().find(message => message.role === 'assistant')?.text}
         onRecorded={() => { onRecorded(); if (version > 0n) void versions.refetch() }} />
     </Gate></section>}
+    {isPublic && !(own && brief) && registry.data?.address === contract && <SourceMonitor id={id} contract={contract} />}
   </>
 }

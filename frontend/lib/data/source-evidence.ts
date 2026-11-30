@@ -1,12 +1,17 @@
 import { keccak256, stringToHex, type Address } from 'viem'
 import { z } from 'zod'
+import { compareSource as compareDiscussion } from '../../../backend/research/source-diff'
 import { date, hashSchema, taskIdSchema, url } from './catalog-schema'
 
-export const sourceSnapshot = z.object({
-  source: z.string(), url, title: z.string(), capturedAt: date, lastPostAt: date.nullable(),
-  postCount: z.number().int().positive(), originalVersion: z.number().int().positive().nullable(),
+const snapshotBase = z.object({
+  source: z.string(), url, title: z.string(), capturedAt: date,
   originalDigest: z.string().regex(/^[a-f0-9]{64}$/),
 })
+const discussionSnapshot = snapshotBase.extend({
+  postCount: z.number().int().positive(), originalVersion: z.number().int().positive().nullable(),
+  lastPostAt: date.nullable(),
+})
+export const sourceSnapshot = z.union([snapshotBase.extend({ kind: z.literal('article'), publishedAt: date }), discussionSnapshot])
 export type SourceSnapshot = z.infer<typeof sourceSnapshot>
 
 const draftSchema = z.object({
@@ -32,14 +37,12 @@ export function saveSourceEvidence(key: ReturnType<typeof sourceEvidenceKey>, re
   localStorage.setItem(key.join(':'), JSON.stringify(record))
 }
 
-export type SourceDiff = { key: string; previous: string | number | null; current: string | number | null }
-export function compareSource(previous: SourceSnapshot, current: SourceSnapshot): SourceDiff[] {
+export function compareSource(previous: SourceSnapshot, current: SourceSnapshot) {
+  if ('postCount' in previous && 'postCount' in current) return compareDiscussion(previous, current)
   const fields = [
     ['Title', previous.title, current.title],
-    ['Posts', previous.postCount, current.postCount],
-    ['Last post', previous.lastPostAt, current.lastPostAt],
-    ['Original post version', previous.originalVersion, current.originalVersion],
-    ['Original post SHA-256', previous.originalDigest, current.originalDigest],
+    ['Published at', 'publishedAt' in previous ? previous.publishedAt : null, 'publishedAt' in current ? current.publishedAt : null],
+    ['RSS metadata SHA-256', previous.originalDigest, current.originalDigest],
   ] as const
   return fields.filter(([, before, after]) => before !== after)
     .map(([key, before, after]) => ({ key, previous: before, current: after }))
@@ -47,16 +50,23 @@ export function compareSource(previous: SourceSnapshot, current: SourceSnapshot)
 
 export function sourceEvidenceMarkdown(snapshot: SourceSnapshot, baseline: SourceSnapshot | undefined, notes: string, openQuestions: string) {
   const changed = baseline ? compareSource(baseline, snapshot) : []
+  const observation = 'postCount' in snapshot ? [
+    '- Posts: ' + snapshot.postCount,
+    '- Last post (UTC): ' + (snapshot.lastPostAt ?? 'Unavailable'),
+    '- Original post version: ' + (snapshot.originalVersion ?? 'Unavailable'),
+    '- Original post SHA-256: `' + snapshot.originalDigest + '`',
+  ] : [
+    '- Published at (UTC): ' + snapshot.publishedAt,
+    '- RSS metadata SHA-256: `' + snapshot.originalDigest + '`',
+    '- The hash covers the title, publication time and captured feed excerpt.',
+  ]
   return [
     '# ' + snapshot.title.replace(/\s+/g, ' ').trim(),
     '## Source observation',
     [
       '- Source: ' + snapshot.url,
       '- Checked at (UTC): ' + snapshot.capturedAt,
-      '- Posts: ' + snapshot.postCount,
-      '- Last post (UTC): ' + (snapshot.lastPostAt ?? 'Unavailable'),
-      '- Original post version: ' + (snapshot.originalVersion ?? 'Unavailable'),
-      '- Original post SHA-256: `' + snapshot.originalDigest + '`',
+      ...observation,
     ].join('\n'),
     ...(baseline ? ['## Changes since ' + baseline.capturedAt,
       changed.length ? changed.map(item => '- ' + item.key + ': ' + (item.previous ?? 'Unavailable') +

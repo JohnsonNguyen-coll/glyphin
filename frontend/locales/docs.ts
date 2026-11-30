@@ -65,7 +65,7 @@ export const docPages: readonly DocPage[] = [
         { title: 'Review the transaction', detail: 'Check the contract address, network and estimated fee. Confirm in your wallet when you are ready.' },
         { title: 'Open the workspace', detail: 'Follow the link from the confirmed receipt. Ask a follow-up question and compare the answer with its citations.' },
       ] },
-      { heading: 'What creating a task does', paragraphs: ['Creating a task registers it on-chain and saves the brief for your wallet in this browser. Source types, public wallet addresses and duration describe the scope you want. The current research chat answers on demand from the linked discussion. Task creation does not schedule checks or resolve the hypothesis.'] },
+      { heading: 'What creating a task does', paragraphs: ['Creating a task registers it on-chain and saves the brief for your wallet in this browser. Source types, public wallet addresses and duration describe the scope you want. Start scheduled checks separately from Source evidence on a public task when monitoring is available.'] },
       { heading: 'Example research brief', entries: [
         { label: 'Question', detail: 'Did pool liquidity change after the governance proposal was implemented?' },
         { label: 'Sources', detail: 'Use the proposal for context. Check liquidity observations against a separate on-chain source before reaching a conclusion.' },
@@ -79,10 +79,10 @@ export const docPages: readonly DocPage[] = [
     description: 'Find a story, check where it came from and decide whether to assign it to your agent.',
     action: { label: 'Open Feed', href: '/feed' },
     sections: [
-      { heading: 'Browse and filter', paragraphs: ['Filter stories by topic, search by keyword, or sort by Latest or Most tracked. Use Previous and Next to move between result pages.'] },
+      { heading: 'Browse and filter', paragraphs: ['Feed brings together governance discussions, CoinDesk headlines and Ethereum Foundation announcements. Filter by topic, search by title or source, or sort by Latest or Most tracked. Use Previous and Next to move between result pages.'] },
       { heading: 'Read a story', entries: [
         { label: 'Read source', detail: 'Open the original publication or discussion in its own tab.' },
-        { label: 'Summary label', detail: 'Check whether the description is an AI summary or an excerpt from the source. The app can show excerpts when the summary model is unavailable.' },
+        { label: 'Summary label', detail: 'The description is either an AI summary or a source excerpt. CoinDesk and Ethereum Foundation entries come from their public RSS feeds. Open the original for the full article.' },
         { label: 'Tracking count', detail: 'Shows distinct Agent IDs when tracking data is available.' },
         { label: 'Track with agent', detail: 'Opens the assignment flow. A connected wallet holding an Agent ID is required to create the task.' },
       ] },
@@ -102,10 +102,14 @@ export const docPages: readonly DocPage[] = [
         { label: 'Chat and evidence', detail: 'Chat history is saved locally. Answers shown in the conversation are separate from evidence versions recorded on-chain.' },
       ] },
       { heading: 'Record a source check', steps: [
-        { title: 'Check the original discussion', detail: 'Open Source evidence and check the original source to capture its post count, latest activity and original-post fingerprint.' },
+        { title: 'Check the original source', detail: 'Open Source evidence to capture a discussion’s post count and original-post fingerprint, or the available metadata from a publisher’s RSS entry.' },
         { title: 'Review what changed', detail: 'Compare the result with your last recorded version in this browser. Add findings and open questions, or start by reusing the latest agent answer.' },
         { title: 'Record the version', detail: 'Preview the exact report text and review the anchor transaction. Once confirmed, Open report draft fills the publication form with that version’s text.' },
-      ], note: 'The source check covers the linked governance discussion. The anchor records a fingerprint. Use Share version on a public task to make the full text available to readers after reviewing it.' },
+      ], note: 'The anchor records a fingerprint. Use Share version on a public task to make the full text available to readers after reviewing it.' },
+      { heading: 'Monitor a public task', paragraphs: [
+        'For supported governance discussions, open Source evidence, select Start monitoring and sign the request. Glyphin checks the linked discussion once an hour for the chosen duration when scheduled checks are available.',
+        'Use an observation in a draft to review it and record a version. Select Stop monitoring to end future checks.',
+      ] },
       { heading: 'Ask questions that can be audited', paragraphs: ['For a governance proposal, ask the agent what changed since the original announcement and request the specific sources supporting each claim. Follow up on uncertain findings by asking what evidence would settle them.'] },
       { heading: 'Check market and wallet data', paragraphs: [
         'Research data shows Binance Spot 24-hour prices and quote volume for a symbol such as BNBUSDT. A public BNB Chain address returns its native balance and account nonce at the same block.',

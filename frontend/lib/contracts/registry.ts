@@ -2,6 +2,7 @@ import { parseAbi } from 'viem'
 export const registryActions = parseAbi([
   'function agentID() view returns (address)',
   'function taskCount() view returns (uint256)',
+  'function isAgent(address holder) view returns (bool)',
   'function tasks(uint256 id) view returns (address owner, address publisher, bytes32 briefHash, bool isPublic, uint64 version)',
   'function follows(uint256 id, address holder) view returns (bool)',
   'function setFollow(uint256 id, bool active)',

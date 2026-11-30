@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { getResearchFeed, sources, type ResearchStory } from './feed'
 import { buildStoryReading, type StoryReading } from './story-reading'
+import { publicArticle, publicArticles } from './published-feed'
 
 export const categories = ['defi', 'governance', 'tokens', 'wallets', 'creator'] as const
 export type NewsCategory = typeof categories[number]
@@ -105,6 +106,15 @@ function getSummary(id: string) {
 }
 
 export async function getStory(id: string, tracking: Record<string, number>): Promise<StoryDetail | undefined> {
+  if (/^(coindesk|ethereum)-[a-f0-9]{28}$/.test(id)) {
+    const story = await publicArticle(id)
+    if (!story) return
+    const { entities } = await buildStoryReading({ title: story.title, url: story.url, text: '', html: '', toPlainText })
+    return {
+      ...describeArticle(story, tracking), bullets: story.excerpt ? [story.excerpt] : [],
+      entities, summaryKind: 'excerpt', related: [],
+    }
+  }
   const result = await getTopic(id)
   if (!result) return
   const description = describe(result.story)
@@ -112,17 +122,32 @@ export async function getStory(id: string, tracking: Record<string, number>): Pr
   return { ...result.story, ...description, ...reading, summary: reading.bullets[0], summarizedByAI: reading.summaryKind === 'ai', tracking: tracking[id] ?? null }
 }
 
+function describeArticle(story: NonNullable<Awaited<ReturnType<typeof publicArticle>>>, tracking: Record<string, number>): NewsItem {
+  return {
+    id: story.id, url: story.url, source: story.source, title: story.title, publishedAt: story.publishedAt, type: story.type,
+    favicon: story.favicon, category: getCategory(story.title), summary: story.excerpt || undefined,
+    summarizedByAI: false, tracking: tracking[story.id] ?? null,
+  }
+}
+
 export async function getNewsPage(input: { page: number; category: string; text: string; sort: string }, tracking: Record<string, number>): Promise<NewsPage> {
-  const feed = await getResearchFeed()
-  if (!feed.stories.length && feed.unavailable.length === sources.length) throw new Error('All feed sources unavailable')
+  const [feed, articles] = await Promise.all([getResearchFeed(), publicArticles()])
+  if (!feed.stories.length && !articles.articles.length && feed.unavailable.length === sources.length && articles.unavailable.length) {
+    throw new Error('All feed sources unavailable')
+  }
   const search = input.text.trim().toLowerCase()
-  const selected = feed.stories.map(story => ({ ...story, ...describe(story) }))
+  const selected = [
+    ...feed.stories.map(story => ({ ...story, ...describe(story), summarizedByAI: false, tracking: null })),
+    ...articles.articles.map(story => describeArticle(story, tracking)),
+  ]
     .filter(story => (input.category === 'all' || story.category === input.category) && `${story.title} ${story.source}`.toLowerCase().includes(search))
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
   if (input.sort === 'tracked') selected.sort((a, b) => (tracking[b.id] ?? -1) - (tracking[a.id] ?? -1))
   const offset = input.page * pageSize
   const stories = await Promise.all(selected.slice(offset, offset + pageSize).map(async story => {
+    if (story.type !== 'governance') return story
     const summary = await getSummary(story.id)
     return { ...story, summary: summary.text, summarizedByAI: summary.ai, tracking: tracking[story.id] ?? null }
   }))
-  return { stories, unavailable: feed.unavailable, nextPage: offset + pageSize < selected.length ? input.page + 1 : null }
+  return { stories, unavailable: [...feed.unavailable, ...articles.unavailable], nextPage: offset + pageSize < selected.length ? input.page + 1 : null }
 }
