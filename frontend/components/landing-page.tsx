@@ -31,31 +31,27 @@ export function LandingPage() {
           </div>
         </div>
       </section>
-      <section className="landing-workflow" id="workflow" aria-labelledby="workflow-title">
-        <div className="landing-wide">
-          <div className="landing-section-head">
-            <div><p className="landing-kicker">{landing.simulation}</p><h2 id="workflow-title">{landing.flowTitle}</h2></div>
-            <p>{landing.flowText}</p>
-          </div>
-          <ResearchSimulation />
+      <section className="landing-width landing-workflow" id="workflow" aria-labelledby="workflow-title">
+        <div className="landing-section-head">
+          <div><p className="landing-kicker">{landing.simulation}</p><h2 id="workflow-title">{landing.flowTitle}</h2></div>
+          <p>{landing.flowText}</p>
         </div>
+        <ResearchSimulation />
       </section>
-      <section className="landing-explore" id="explore" aria-labelledby="explore-title">
-        <div className="landing-wide">
-          <div className="landing-section-head">
-            <h2 id="explore-title">{landing.workspaceTitle}</h2>
-            <p>{landing.workspaceText}</p>
-          </div>
-          <div className="landing-areas">
-            {landing.areas.map(area => <Link className="landing-area" data-area={area.href.slice(1)} key={area.href} href={area.href}>
-              <h3>{area.label}</h3>
-              <p>{area.description}</p>
-            </Link>)}
-          </div>
+      <section className="landing-width landing-explore" id="explore" aria-labelledby="explore-title">
+        <div className="landing-section-head">
+          <h2 id="explore-title">{landing.workspaceTitle}</h2>
+          <p>{landing.workspaceText}</p>
+        </div>
+        <div className="landing-areas">
+          {landing.areas.map(area => <Link className="landing-area" key={area.href} href={area.href}>
+            <h3>{area.label}</h3>
+            <p>{area.description}</p>
+          </Link>)}
         </div>
       </section>
       <section className="landing-evidence" aria-labelledby="evidence-title">
-        <div className="landing-wide landing-evidence-inner">
+        <div className="landing-width landing-evidence-inner">
           <div className="landing-evidence-copy">
             <h2 id="evidence-title">{landing.evidenceTitle}</h2>
             <p>{landing.evidenceText}</p>
@@ -70,11 +66,9 @@ export function LandingPage() {
           </figure>
         </div>
       </section>
-      <section className="landing-close" aria-labelledby="closing-title">
-        <div className="landing-wide landing-close-inner">
-          <h2 id="closing-title">{landing.closing}</h2>
-          <Link className="landing-button" href="/feed">{landing.launch}</Link>
-        </div>
+      <section className="landing-width landing-close" aria-labelledby="closing-title">
+        <h2 id="closing-title">{landing.closing}</h2>
+        <Link className="landing-button" href="/feed">{landing.launch}</Link>
       </section>
     </main>
     <PublicFooter />
