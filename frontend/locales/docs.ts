@@ -91,10 +91,11 @@ export const docPages: readonly DocPage[] = [
   },
   {
     slug: 'research', group: 'workspace', label: 'Research', title: 'Work in Research',
-    description: 'Reopen a task, ask the agent follow-up questions and review evidence versions.',
+    description: 'Start with a research question, return to a conversation and review evidence versions.',
     action: { label: 'Open Research', href: '/research' },
     sections: [
-      { heading: 'Open a workspace', paragraphs: ['Research history lists tasks saved for your connected wallet in this browser. Search task titles and conversations or open a recent entry to continue. The workspace also has a Research history button.'] },
+      { heading: 'Start a conversation', paragraphs: ['In New research, enter a question and choose a recent article. Review the task and confirm it with the wallet that holds your Agent ID. Open the workspace to send your research question to the agent or ask a follow-up.'] },
+      { heading: 'Return to a task', paragraphs: ['Research history lists tasks saved for your connected wallet in this browser. Search task titles and conversations or open a recent entry to continue. The workspace also has a Research history button.'] },
       { heading: 'Ask and verify', paragraphs: ['Task owners can ask questions about the linked discussion from the workspace when the research agent is available. Its answers use material from that discussion and the recent conversation. Check the source before relying on a claim.', 'A compatible browser can transcribe voice input into the text field. Review and edit it before sending.'] },
       { heading: 'Review the evidence timeline', entries: [
         { label: 'Evidence', detail: 'Review the hypothesis, source timeline and anchored versions available for the task.' },

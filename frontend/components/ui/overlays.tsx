@@ -27,10 +27,10 @@ export function Modal({ title, description, children, trigger, open, onOpenChang
 
 export function Drawer(props: Omit<Parameters<typeof Modal>[0], 'drawer'>) { return <Modal {...props} drawer /> }
 
-export function Tabs({ label, items }: { label: string; items: { id: string; label: string; content: ReactNode }[] }) {
+export function Tabs({ label, items }: { label: string; items: { id: string; label: string; content: ReactNode; keepMounted?: true }[] }) {
   return <RadixTabs.Root defaultValue={items[0]?.id}>
     <RadixTabs.List aria-label={label} className="tab-list">{items.map(item => <RadixTabs.Trigger key={item.id} value={item.id}>{item.label}</RadixTabs.Trigger>)}</RadixTabs.List>
-    {items.map(item => <RadixTabs.Content className="tab-content" key={item.id} value={item.id}>{item.content}</RadixTabs.Content>)}
+    {items.map(item => <RadixTabs.Content className="tab-content" key={item.id} value={item.id} forceMount={item.keepMounted}>{item.content}</RadixTabs.Content>)}
   </RadixTabs.Root>
 }
 

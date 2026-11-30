@@ -14,7 +14,9 @@ import { useWalletDialog } from '@/components/wallet-dialog'
 import { Button, buttonStyles, Card } from '@/components/ui/primitives'
 import { StoryVoice } from './story-voice'
 
-export function StoryAssign({ story, focusAssignment, initialPrompt }: { story: StoryDetail; focusAssignment: boolean; initialPrompt?: string }) {
+export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 'story' }: {
+  story: Pick<StoryDetail, 'id' | 'title' | 'url'>; focusAssignment: boolean; initialPrompt?: string; layout?: 'story' | 'inline'
+}) {
   const identity = useAgentIdentity()
   const { address } = useConnection()
   const switchChain = useSwitchChain()
@@ -73,7 +75,7 @@ export function StoryAssign({ story, focusAssignment, initialPrompt }: { story: 
                 ? <Button disabled={switchChain.isPending} onClick={() => switchChain.mutate({ chainId: bsc.id })}>{t.story.switchNetwork}</Button>
                 : <Button form={formId} type="submit" disabled={task.busy || !task.contract}>{task.busy ? t.story.preparing : task.failure ? t.story.retryCreate : t.story.create}</Button>
 
-  return <div className="story-assignment">
+  return <div className={layout === 'story' ? 'story-assignment' : 'research-inline-assignment'}>
     <Card className="assign-card">
       <h2 id="assign" ref={heading} tabIndex={-1}>{t.story.assign}</h2>
       <p>{t.tracking.assignDetail}</p>
@@ -128,6 +130,6 @@ export function StoryAssign({ story, focusAssignment, initialPrompt }: { story: 
       <div className="assign-primary">{action}</div>
       <p className="assignment-risk">{t.footer.disclaimer}</p>
     </Card>
-    <div className="story-mobile-cta">{action}</div>
+    {layout === 'story' && <div className="story-mobile-cta">{action}</div>}
   </div>
 }

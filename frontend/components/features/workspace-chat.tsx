@@ -109,7 +109,9 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
         </article>)}
         {!own || !brief ? <p className="chat-read-only">{copy.readOnly}</p> : !chat.ready ? <LoadingState />
           : !chat.messages.length && <EmptyState title={t.product.noMessages} detail={t.product.noMessagesDetail}
-            action={canAsk ? <div className="chat-starters">{t.product.chatPrompts.map(item => <Button key={item} variant="secondary"
+            action={canAsk ? <div className="chat-starters">
+              <Button variant="secondary" onClick={() => { chat.setDraft(brief.question); draft.current?.focus() }}>{copy.askTaskQuestion}</Button>
+              {t.product.chatPrompts.map(item => <Button key={item} variant="secondary"
               onClick={() => { chat.setDraft(item); draft.current?.focus() }}>{item}</Button>)}</div> : undefined} />}
         {chat.streaming && <article className="chat-message" data-role="assistant"><header><strong>{copy.assistant}</strong></header><p>{chat.streaming.text}</p></article>}
         {chat.busy && <p className="chat-response-state" role="status">{copy.responding}</p>}
