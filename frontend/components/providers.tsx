@@ -5,13 +5,20 @@ import { MotionConfig } from 'framer-motion'
 import { useState, type ReactNode } from 'react'
 import { createConfig, http, WagmiProvider } from 'wagmi'
 import { bsc } from 'wagmi/chains'
+import { injected } from 'wagmi/connectors/injected'
 import { RPC } from '@/lib/data/network'
+import { getBinanceWalletProvider } from '@/lib/data/binance-wallet'
 import { ToastProvider } from '@/components/ui/feedback'
 import { TransactionProvider } from '@/components/transactions'
 import { WalletDialogProvider } from '@/components/wallet-dialog'
 
-// Wallet discovery uses injected EIP-6963 providers. No remote pairing or signing service.
-const config = createConfig({ chains: [bsc], transports: { [bsc.id]: http(RPC) }, ssr: true })
+const config = createConfig({
+  chains: [bsc],
+  connectors: [injected({ target: { id: 'binanceWallet', name: 'Binance Wallet', provider: getBinanceWalletProvider } })],
+  multiInjectedProviderDiscovery: false,
+  transports: { [bsc.id]: http(RPC) },
+  ssr: true,
+})
 
 export function Providers({ children }: { children: ReactNode }) {
   const [query] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }))

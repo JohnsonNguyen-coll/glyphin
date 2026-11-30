@@ -3,6 +3,7 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { useConnect, useConnectors, useConnection, useDisconnect } from 'wagmi'
 import { t } from '@/locales'
+import { getBinanceWalletProvider } from '@/lib/data/binance-wallet'
 import { AddressChip } from '@/components/ui/address-chip'
 import { Modal } from '@/components/ui/overlays'
 import { Button } from '@/components/ui/primitives'
@@ -16,6 +17,8 @@ export function WalletDialogProvider({ children }: { children: ReactNode }) {
   const { address } = useConnection()
   const connection = useConnect()
   const connectors = useConnectors()
+  const connector = connectors[0]
+  const available = open && !!getBinanceWalletProvider()
   const disconnect = useDisconnect()
 
   return <WalletDialogContext.Provider value={() => {
@@ -28,9 +31,9 @@ export function WalletDialogProvider({ children }: { children: ReactNode }) {
       if (!next) requestAnimationFrame(() => opener.current?.focus())
     }}>
       {address ? <div className="wallet-list"><AddressChip address={address} /><Button variant="secondary" onClick={() => disconnect.mutate()}>{t.wallet.disconnect}</Button></div>
-        : <div className="wallet-list">{connectors.length
-          ? connectors.map(connector => <Button key={connector.uid} disabled={connection.isPending} onClick={() => connection.mutate({ connector })}>
-            {connection.isPending ? t.wallet.connecting : connector.name}</Button>)
+        : <div className="wallet-list">{connector && available
+          ? <Button disabled={connection.isPending} onClick={() => connection.mutate({ connector })}>
+            {connection.isPending ? t.wallet.connecting : connector.name}</Button>
           : <p>{t.wallet.unavailable}</p>}
         {connection.isError && <p role="alert">{t.wallet.failure}</p>}</div>}
     </Modal>
