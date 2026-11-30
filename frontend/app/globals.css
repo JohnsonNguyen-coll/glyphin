@@ -70,8 +70,8 @@ h3 { font-size: 1rem; font-weight: 620; }
 p { color: var(--muted-foreground); }
 .skip-link { position: fixed; z-index: 80; top: .5rem; left: .5rem; padding: .65rem 1rem; background: var(--card); transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
-.app-shell { --app-gutter: 2rem; display: flex; flex-direction: column; min-height: 100dvh; }
-.topbar,.app-main,.app-footer { width: min(1920px, calc(100% - 2 * var(--app-gutter, 1rem))); margin-inline: auto; }
+.app-shell { --app-gutter: clamp(2rem, 3.6vw, 4rem); display: flex; flex-direction: column; min-height: 100dvh; }
+.topbar,.app-main,.app-footer { width: min(1440px, calc(100% - 2 * var(--app-gutter, 1rem))); margin-inline: auto; }
 .topbar {
   position: sticky; z-index: 20; top: .8rem; margin-top: .8rem; min-height: 66px; padding: .55rem 1rem;
   display: flex; justify-content: space-between; align-items: center; gap: 1rem;
