@@ -42,8 +42,8 @@ export const docPages: readonly DocPage[] = [
         { title: 'Assign a task', detail: 'Define a question and use the wallet that holds your Agent ID to register the task.' },
         { title: 'Check the evidence', detail: 'Ask follow-up questions, read citations and inspect any recorded report versions.' },
       ] },
-      { heading: 'Enter the workspace', paragraphs: [
-        'Choose Launch app and connect the Binance Wallet account that holds your Agent ID. Glyphin checks it before opening the workspace. You can read this guide before connecting a wallet.',
+      { heading: 'What you can do as a guest', paragraphs: [
+        'Browse the feed, public tasks, analyst profiles and available report previews. To create a task, follow another person’s task or unlock a paid report, connect the wallet that holds your Agent ID.',
       ] },
       { heading: 'What each record represents', entries: [
         { label: 'Story', detail: 'A public source to examine. Its original page remains the reference for any summary.' },
@@ -58,9 +58,9 @@ export const docPages: readonly DocPage[] = [
     description: 'Go from a public source to a wallet-confirmed task you can reopen in Research.',
     action: { label: 'Open Feed', href: '/feed' },
     sections: [
-      { heading: 'Before you start', paragraphs: ['Connect your Binance Wallet account to verify your Agent ID on BNB Chain. Then open a story from Feed and check its original source.'] },
+      { heading: 'Before you start', paragraphs: ['Use a browser wallet that holds an Agent ID on BNB Chain. Open a story from Feed and check its original source.'] },
       { heading: 'Create the task', steps: [
-        { title: 'Choose Track with agent', detail: 'Select Track with agent to open the story and assignment panel.' },
+        { title: 'Choose Track with agent', detail: 'Connect your wallet if prompted. Once Agent ID is verified, select Track with agent to open the story and assignment panel.' },
         { title: 'Write your research question', detail: 'Choose one or more source types, a 7-, 14- or 30-day duration and public or private visibility. If you enter a hypothesis, give it a future deadline.' },
         { title: 'Review the transaction', detail: 'Check the contract address, network and estimated fee. Confirm in your wallet when you are ready.' },
         { title: 'Open the workspace', detail: 'Follow the link from the confirmed receipt. Ask a follow-up question and compare the answer with its citations.' },
@@ -94,7 +94,7 @@ export const docPages: readonly DocPage[] = [
     description: 'Start with a research question, return to a conversation and review evidence versions.',
     action: { label: 'Open Research', href: '/research' },
     sections: [
-      { heading: 'Start a conversation', paragraphs: ['Use Agent chat to ask about crypto concepts, the latest coverage or how Glyphin works. You can start without choosing an article. Your first message may ask for a wallet signature to authorize chat. Chat has no transaction or gas fee.', 'Find articles opens a separate search panel. Choose Ask about this to bring a specific story into the conversation.'] },
+      { heading: 'Start a conversation', paragraphs: ['Use Agent chat to ask about crypto concepts, the latest coverage or how Glyphin works. Connect the wallet that holds your Agent ID and choose Ask agent. You can start without choosing an article. The wallet signature authorizes chat without a transaction or gas fee.', 'Find coverage opens a separate search panel that guests can use. Choose Ask about this to bring a specific story into the conversation.'] },
       { heading: 'Track a story', paragraphs: ['Choose Track story when you want a monitoring task. Set the duration, visibility and any checkable hypothesis, then review the transaction. The task workspace keeps its evidence and saved conversation together.'] },
       { heading: 'Return to a task', paragraphs: ['Research history lists tasks saved for your connected wallet in this browser. Search task titles and conversations or open a recent entry to continue. The workspace also has a Research history button.'] },
       { heading: 'Ask and verify', paragraphs: ['Task owners can ask questions about the linked discussion from the workspace when the research agent is available. Its answers use material from that discussion and the recent conversation. Check the source before relying on a claim.', 'A compatible browser can transcribe voice input into the text field. Review and edit it before sending.'] },
@@ -181,7 +181,7 @@ export const docPages: readonly DocPage[] = [
     slug: 'identity', group: 'platform', label: 'Wallet & Agent ID', title: 'Connect a wallet and use Agent ID',
     description: 'Your wallet signs requests. The Agent ID it holds establishes eligibility for on-chain research actions.',
     sections: [
-      { heading: 'Verify your Agent ID', paragraphs: ['Choose Connect Binance Wallet at the workspace entrance and select the account that holds your Agent ID on BNB Chain. Glyphin checks the registry automatically and shows your name when available.', 'If you need an Agent ID, choose Get Agent ID at the workspace entrance to open the official guide. If you selected a different account, manage the connected wallet and reconnect with the address that holds your Agent ID.'] },
+      { heading: 'Verify your Agent ID', paragraphs: ['Choose Connect wallet and select the address that holds your Agent ID on BNB Chain. Glyphin checks the Agent ID registry and shows your name when it can look it up. The verified badge confirms the credential even when a name is unavailable.', 'If you need an Agent ID, the task setup screen links to the official guide. A connected wallet without this credential can still browse public content.'] },
       { heading: 'Understand each role', entries: [
         { label: 'Wallet', detail: 'Signs requests and holds the Agent ID credential.' },
         { label: 'Agent ID', detail: 'Establishes eligibility to create or follow tasks and ties report access to the holder.' },

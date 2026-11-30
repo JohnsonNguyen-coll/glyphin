@@ -144,14 +144,6 @@ button, input, select, textarea { font: inherit; }
 .app-footer-links { display: flex; flex-wrap: wrap; gap: .55rem 1.2rem; }
 
 .app-shell { background: radial-gradient(ellipse at 58% 0, color-mix(in srgb, var(--primary) 10%, transparent), transparent 34rem); }
-.workspace-entry-header { width: min(1080px, calc(100% - 2rem)); margin-inline: auto; padding-block: 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.workspace-entry-header > a:last-child { color: var(--muted-foreground); font-size: .875rem; padding: .65rem .4rem; }
-.workspace-entry-header > a:last-child:hover { color: var(--foreground); }
-.workspace-entry-main { flex: 1; display: grid; place-items: center; padding: 1.5rem 1rem clamp(2rem, 10vh, 6rem); }
-.workspace-entry-card { width: min(100%, 36rem); padding: clamp(1.4rem, 5vw, 2.5rem); }
-.workspace-entry-card h1 { font-size: clamp(1.85rem, 5vw, 2.8rem); font-weight: 650; letter-spacing: -.025em; line-height: 1.14; }
-.workspace-entry-card p { margin-block: .85rem 1.4rem; }
-.workspace-entry-card .button { min-height: 44px; }
 .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; border-radius: 18px; }
 .workspace-nav { min-width: 0; justify-self: center; display: flex; align-items: center; gap: .25rem; }
 .workspace-nav a {
