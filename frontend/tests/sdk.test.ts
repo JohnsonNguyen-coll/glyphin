@@ -10,11 +10,58 @@ import { shareEvidenceMessage, shareEvidenceSchema } from '../lib/data/public-ev
 import { monitorEnds, monitorMessage, updateMonitor } from '../../backend/research/monitor-model.js'
 import { discoverNews } from '../../backend/research/news-discovery.js'
 import type { NewsItem } from '../../backend/research/news.js'
+import { completeWithOpenRouter, streamWithOpenRouter } from '../../backend/research/openrouter.js'
 import { chatAccessCurrent, chatAccessDuration, chatAccessMessage } from '../lib/data/research-chat-access.js'
 import { permit2Matches, permit2ReportMessage, reportPaymentMethod } from '../lib/data/report-payment.js'
 
 const contracts = Object.fromEntries(modules.map((module, index) => [module, `0x${(index + 1).toString(16).padStart(40, '0')}`]))
 const input = { chainId: 56, rpc: 'https://bsc-dataseed.bnbchain.org', startBlock: 1, agentID: OFFICIAL_AGENT_ID, contracts }
+
+test('OpenRouter sends structured summary requests with the selected model', async context => {
+  const schema = { type: 'object' }
+  context.mock.method(globalThis, 'fetch', async (url: RequestInfo | URL, options?: RequestInit) => {
+    assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions')
+    assert.equal(new Headers(options?.headers).get('authorization'), 'Bearer test-key')
+    const payload = JSON.parse(String(options?.body))
+    assert.equal(payload.model, 'example/summary')
+    assert.equal(payload.stream, false)
+    assert.deepEqual(payload.response_format.json_schema.schema, schema)
+    return Response.json({ choices: [{ message: { content: '{"bullets":[]}' } }] })
+  })
+  const result = await completeWithOpenRouter({ apiKey: 'test-key', model: 'example/summary' }, {
+    messages: [{ role: 'user', content: 'Article text' }], maxTokens: 260, signal: AbortSignal.timeout(1000),
+  }, schema)
+  assert.equal(result, '{"bullets":[]}')
+})
+
+test('OpenRouter chat decodes split SSE chunks and rejects failed or interrupted streams', async context => {
+  const config = { apiKey: 'test-key', model: 'example/chat' }
+  const request = { messages: [{ role: 'user', content: 'Explain a liquidity pool' }] as const, maxTokens: 600 }
+  const event = 'data: {"choices":[{"delta":{"content":"Chào"}}]}\r\n\r\n'
+  const cases = [
+    { chunks: [': OPENROUTER PROCESSING\r\n\r\n', event.slice(0, 26), event.slice(26), 'data: [DONE]\r\n\r\n'] },
+    { chunks: [event, 'data: {"error":{"code":502}}\n\n'], failure: /stream failed/ },
+    { chunks: [event], failure: /ended early/ },
+  ]
+  const transport = context.mock.method(globalThis, 'fetch')
+  for (const { chunks, failure } of cases) {
+    transport.mock.mockImplementationOnce(async (_url, options) => {
+      const payload = JSON.parse(String(options?.body))
+      assert.equal(payload.model, config.model)
+      assert.equal(payload.stream, true)
+      const stream = new ReadableStream({ start(controller) {
+        const encoder = new TextEncoder()
+        for (const chunk of chunks) controller.enqueue(encoder.encode(chunk))
+        controller.close()
+      } })
+      return new Response(stream, { headers: { 'content-type': 'text/event-stream' } })
+    })
+    const body = await streamWithOpenRouter(config, { ...request, messages: [...request.messages], signal: AbortSignal.timeout(1000) })
+    const text = new Response(body).text()
+    if (failure) await assert.rejects(text, failure)
+    else assert.equal(await text, 'Chào')
+  }
+})
 
 test('USDC Permit2 checkout binds the exact token, seller, spender and amount', async () => {
   const buyer = privateKeyToAccount(generatePrivateKey())
