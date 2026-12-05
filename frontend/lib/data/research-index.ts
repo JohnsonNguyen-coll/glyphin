@@ -24,12 +24,14 @@ async function read() {
   try {
     const reader = createPublicClient({ chain: bsc, transport: http(process.env.GLYPHIN_IDENTITY_RPC || RPC, { timeout: 3500, retryCount: 0 }) })
     const address = getAddress(registry)
-    const abi = parseAbi(['function taskCount() view returns (uint256)', 'function agentID() view returns (address)'])
-    const [chain, identity, tasks] = await Promise.all([
+    const abi = parseAbi(['function taskCount() view returns (uint256)', 'function agentID() view returns (address)', 'function resolvedHypothesisCount() view returns (uint256)'])
+    const [chain, identity, tasks, resolved] = await Promise.all([
       reader.getChainId(), reader.readContract({ address, abi, functionName: 'agentID' }), reader.readContract({ address, abi, functionName: 'taskCount' }),
+      reader.readContract({ address, abi, functionName: 'resolvedHypothesisCount' }).catch(() => undefined),
     ])
     if (chain !== bsc.id || identity !== AGENT_ID_REGISTRY || tasks > BigInt(Number.MAX_SAFE_INTEGER)) return empty
-    return { metrics: { ...unavailable, tasksCreated: Number(tasks) }, tracking: {} }
+    return { metrics: { ...unavailable, tasksCreated: Number(tasks),
+      resolvedHypotheses: resolved !== undefined && resolved <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(resolved) : null }, tracking: {} }
   } catch { return empty }
 }
 

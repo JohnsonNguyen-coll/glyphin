@@ -1,0 +1,18 @@
+export const hypothesisCopy = {
+  title: 'Hypothesis review',
+  claim: 'Checkable claim',
+  claimHelp: 'Use a measurable claim. The claim and deadline will be public on BNB Chain.',
+  date: 'Review deadline',
+  dateHelp: 'Choose a deadline between 1 hour and 30 days from now.',
+  register: 'Register hypothesis',
+  review: 'Record verdict',
+  authorHelp: 'Anchor and share evidence after the deadline so the Glyphin reviewer can check the result.',
+  reviewerHelp: 'Read the shared evidence in the Evidence panel before recording a verdict. Your decision is final and becomes part of the analyst’s track record.',
+  needsEvidence: 'A shared evidence version anchored after the deadline is required.',
+  verdict: 'Verdict',
+  pending: 'Awaiting review',
+  pendingCount: 'Awaiting review',
+  outcomes: ['Awaiting review', 'Confirmed', 'Refuted', 'Inconclusive'],
+  evidenceVersion: 'Evidence version',
+  unavailable: 'Hypothesis review is unavailable. Try again.',
+} as const

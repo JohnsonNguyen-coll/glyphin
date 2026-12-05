@@ -13,6 +13,7 @@ import { AddressChip } from '@/components/ui/address-chip'
 import { Badge, Card, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
 import { WorkspaceChat } from '@/components/features/workspace-chat'
 import { Gate } from '@/components/features/gate'
+import { HypothesisReview } from '@/components/features/hypothesis-review'
 
 export function TaskWorkspace({ id, requestedContract }: { id: string; requestedContract?: string }) {
   const { address: viewer } = useConnection()
@@ -39,6 +40,7 @@ export function TaskWorkspace({ id, requestedContract }: { id: string; requested
   </Gate>
   return <><WorkspaceChat key={owner + ':' + address + ':' + id} id={id} contract={address!} brief={brief}
     version={version} owner={owner} isPublic={isPublic} onRecorded={() => void task.refetch()} />
+  {isPublic && <HypothesisReview key={address + ':' + id} id={id} contract={address!} owner={owner} version={version} brief={brief} />}
   <section className="task-workspace feature-card">
     <header className="page-heading"><p className="eyebrow">{t.story.taskLabel.replace('{id}', id)}</p>
       <h1>{brief?.question ?? t.story.workspace}</h1>

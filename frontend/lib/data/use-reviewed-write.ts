@@ -15,6 +15,8 @@ type Action =
   | { method: 'anchorEvidence'; args: [bigint, bigint, Hex] }
   | { method: 'publishReport'; args: [bigint, bigint] }
   | { method: 'setReadDelegation'; args: [`0x${string}`, Address, bigint] }
+  | { method: 'registerHypothesis'; args: [bigint, string, bigint] }
+  | { method: 'resolveHypothesis'; args: [bigint, number, bigint] }
 
 export function useReviewedWrite() {
   const registry = useResearchTaskRegistry()

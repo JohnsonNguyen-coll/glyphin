@@ -14,6 +14,7 @@ export async function GET() {
       chainReader.readContract({ address, abi: registryActions, functionName: 'settlementAttestor' }),
     ])
     if (chain !== bsc.id || getAddress(identity) !== AGENT_ID_REGISTRY) return new Response(null, { status: 503 })
-    return Response.json({ address, attestor })
+    const reviewer = await chainReader.readContract({ address, abi: registryActions, functionName: 'hypothesisReviewer' }).catch(() => null)
+    return Response.json({ address, attestor, reviewer })
   } catch { return new Response(null, { status: 503 }) }
 }

@@ -14,7 +14,7 @@ import { t } from '@/locales'
 
 export function useResearchTaskRegistry() {
   return useQuery({ queryKey: ['research-task-registry'], staleTime: 60_000,
-    queryFn: ({ signal }) => request<{ address: Address | null }>('/api/research-task', signal) })
+    queryFn: ({ signal }) => request<{ address: Address | null; reviewer?: Address | null }>('/api/research-task', signal) })
 }
 
 export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, eligible: boolean) {

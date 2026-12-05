@@ -52,14 +52,14 @@ assert.ok(metadata.forkedNetwork?.forkBlockNumber, 'Start the Anvil fork before 
 const snapshot = await fork('evm_snapshot')
 try {
   const [seller, buyer] = await findHolders(BigInt(metadata.forkedNetwork.forkBlockNumber))
-  const [attestor, delegate] = await wallet.getAddresses()
+  const [attestor, delegate, reviewer] = await wallet.getAddresses()
   assert.equal(await identityBalance(delegate), 0n, 'Expected a local account without Agent ID')
   for (const holder of [seller, buyer]) {
     await fork('anvil_impersonateAccount', [holder])
     await fork('anvil_setBalance', [holder, '0x56bc75e2d63100000'])
   }
   const { abi, bytecode } = artifact('ResearchRegistry')
-  const deployment = await wallet.deployContract({ account: attestor, abi, bytecode, args: [AGENT_ID, attestor] })
+  const deployment = await wallet.deployContract({ account: attestor, abi, bytecode, args: [AGENT_ID, attestor, reviewer] })
   const deployed = await reader.waitForTransactionReceipt({ hash: deployment })
   assert.equal(deployed.status, 'success')
   const address = deployed.contractAddress
@@ -86,6 +86,16 @@ try {
   const digest = kind('Glyphin fork research evidence')
   await write(seller, 'anchorEvidence', [publicTask, 0n, digest])
   assert.equal(await read('evidence', [publicTask, 1n]), digest)
+  const deadline = (await reader.getBlock({ cacheTime: 0 })).timestamp + 3700n
+  const claim = 'The proposal is executed by the deadline.'
+  await assert.rejects(simulate(seller, 'registerHypothesis', [privateTask, claim, deadline]), /Public task owner required/)
+  await assert.rejects(simulate(buyer, 'registerHypothesis', [publicTask, claim, deadline]), /Public task owner required/)
+  await write(seller, 'registerHypothesis', [publicTask, claim, deadline])
+  assert.equal(await read('researchAnalystCount'), 1n)
+  assert.deepEqual(await read('trackRecords', [seller]), [1n, 0n, 0n, 0n])
+  await assert.rejects(simulate(seller, 'registerHypothesis', [publicTask, claim, deadline]), /Hypothesis already registered/)
+  await assert.rejects(simulate(seller, 'resolveHypothesis', [publicTask, 1, 1n]), /Reviewer required/)
+  await assert.rejects(simulate(reviewer, 'resolveHypothesis', [publicTask, 1, 1n]), /Review deadline not reached/)
   await assert.rejects(simulate(seller, 'anchorEvidence', [publicTask, 0n, digest]), /Invalid version or digest/)
   const report = await write(seller, 'publishReport', [publicTask, 1n])
   assert.equal(await read('sellers', [report]), seller)
@@ -106,7 +116,16 @@ try {
   await fork('evm_increaseTime', [601])
   await fork('evm_mine')
   assert.equal(await read('canReadReport', [report, buyer, delegate]), false)
-  console.log('ResearchRegistry fork passed: Agent ID, tasks, follows, evidence, report entitlement and expiring read delegation.')
+  await fork('evm_increaseTime', [3701])
+  await fork('evm_mine')
+  await assert.rejects(simulate(reviewer, 'resolveHypothesis', [publicTask, 1, 1n]), /Post-deadline evidence required/)
+  await write(seller, 'anchorEvidence', [publicTask, 1n, kind('Post-deadline source evidence')])
+  await write(reviewer, 'resolveHypothesis', [publicTask, 1, 2n])
+  assert.deepEqual(await read('hypotheses', [publicTask]), [claim, deadline, 1, 2n])
+  assert.deepEqual(await read('trackRecords', [seller]), [0n, 1n, 0n, 0n])
+  assert.equal(await read('resolvedHypothesisCount'), 1n)
+  await assert.rejects(simulate(reviewer, 'resolveHypothesis', [publicTask, 2, 2n]), /Invalid review outcome/)
+  console.log('ResearchRegistry fork passed: Agent ID, tasks, follows, evidence, report entitlement, read delegation and hypothesis review.')
 } finally {
   await fork('evm_revert', [snapshot])
 }

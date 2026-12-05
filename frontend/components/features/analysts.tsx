@@ -1,8 +1,10 @@
 'use client'
+
 import Link from 'next/link'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts'
 import { useAnalyst, useCatalog } from '@/lib/data/catalog-hooks'
 import { locale, t } from '@/locales'
+import { hypothesisCopy } from '@/locales/hypothesis'
 import { AddressChip } from '@/components/ui/address-chip'
 import { Badge, Card, DataTable, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
 import { MetricStat } from '@/components/ui/feedback'
@@ -30,7 +32,8 @@ export function AnalystProfileView({ address }: { address: string }) {
   if (query.isError) return <ErrorState detail={t.common.unexpected} onRetry={() => void query.refetch()} />
   if (!query.data) return <EmptyState title={t.product.analystMissing} detail={t.product.noRecords} />
   const profile = query.data
-  const metrics = [[t.product.resolved,profile.resolved],[t.product.accuracy,profile.accuracy],[t.product.activeTasks,profile.active],[t.product.reportCount,profile.reports],[t.product.followers,profile.followers]] as const
+  const metrics = [[t.product.resolved,profile.resolved],[t.product.accuracy,profile.accuracy],
+    [hypothesisCopy.pendingCount,profile.pendingHypotheses],[t.product.activeTasks,profile.active],[t.product.reportCount,profile.reports],[t.product.followers,profile.followers]] as const
   const noData = <p>{t.product.noRecords}</p>
   return <><header className="page-heading analyst-heading">
     <span className="profile-avatar" aria-hidden style={{ background: `linear-gradient(${parseInt(address.slice(2,6),16) % 360}deg,var(--primary),var(--accent))` }} />
@@ -45,12 +48,13 @@ export function AnalystProfileView({ address }: { address: string }) {
         <section><h2>{t.product.outcomes}</h2>{profile.outcomes?.length ? <div className="profile-chart"><ResponsiveContainer>
           <BarChart data={profile.outcomes.map(item => ({ ...item, result: t.product.taskStatus[item.result] }))}><XAxis dataKey="result" /><YAxis /><ChartTooltip /><Bar dataKey="count" fill="var(--accent)" /></BarChart>
         </ResponsiveContainer></div> : noData}</section></div> },
-      { id:'hypotheses',label:t.product.hypotheses,content:profile.hypotheses?.length ? <DataTable label={t.product.hypotheses} rows={profile.hypotheses} pageSize={8} rowKey={row => row.claim + row.deadline}
+      { id:'hypotheses',label:t.product.hypotheses,content:profile.hypotheses?.length ? <DataTable label={t.product.hypotheses} rows={profile.hypotheses} pageSize={8} rowKey={row => row.taskId ?? row.claim + row.deadline}
         columns={[
           { key:'claim', label:t.product.hypothesis, render:row => row.claim },
           { key:'deadline',label:t.product.deadline,render:row => fmt.format(new Date(row.deadline)) },
-          { key:'result',label:t.product.result,render:row => <Badge>{t.product.taskStatus[row.result]}</Badge> },
-          { key:'evidence',label:t.product.evidence,render:row => row.evidence ? <a className="story-link" href={row.evidence} target="_blank" rel="noreferrer">{t.product.readSource}</a> : '—' },
+          { key:'result',label:t.product.result,render:row => <Badge>{row.result === 'active' ? hypothesisCopy.pending : t.product.taskStatus[row.result]}</Badge> },
+          { key:'evidence',label:t.product.evidence,render:row => row.taskId ? <Link className="story-link" href={'/app/research/' + row.taskId}>{t.story.taskLabel.replace('{id}', row.taskId)}</Link>
+            : row.evidence ? <a className="story-link" href={row.evidence} target="_blank" rel="noreferrer">{t.product.readSource}</a> : '—' },
         ]} /> : noData },
       { id:'reports',label:t.nav.reports,content:reports.isPending ? <LoadingState /> : reports.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void reports.refetch()} /> : reports.data.some(item => item.creator.toLowerCase() === address.toLowerCase()) ? <ul>{reports.data.filter(item => item.creator.toLowerCase() === address.toLowerCase()).map(item => <li key={item.id}><Link className="story-link" href={'/app/reports/' + item.id}>{item.title}</Link></li>)}</ul> : noData },
       { id:'tasks',label:t.product.activeTasks,content:tasks.isPending ? <LoadingState /> : tasks.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void tasks.refetch()} /> : tasks.data.some(item => item.owner.toLowerCase() === address.toLowerCase() && item.status === 'active') ? <ul>{tasks.data.filter(item => item.owner.toLowerCase() === address.toLowerCase() && item.status === 'active').map(item => <li key={item.id}><Link className="story-link" href={'/app/research/' + item.id}>{item.title ?? t.story.taskLabel.replace('{id}',item.id)}</Link></li>)}</ul> : noData },

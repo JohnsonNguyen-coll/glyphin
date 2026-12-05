@@ -27,10 +27,11 @@ export const reportSchema = z.object({
 const outcome = z.enum(['confirmed', 'refuted', 'inconclusive'])
 export const analystSchema = z.object({
   address: nonzeroWallet, name: name.nullish(), joined: date.optional(), accuracy: fraction.optional(), resolved: count.optional(),
-  active: count.optional(), reports: count.optional(), followers: count.optional(), tier: z.string().max(65).optional(), nextTier: z.string().max(65).optional(),
+  active: count.optional(), pendingHypotheses: count.optional(), reports: count.optional(), followers: count.optional(), tier: z.string().max(65).optional(), nextTier: z.string().max(65).optional(),
   threshold: fraction.optional(), history: z.array(z.object({ date, accuracy: fraction })).max(200).optional(),
   outcomes: z.array(z.object({ result: outcome, count })).max(3).optional(), badges: z.array(z.string().max(60)).max(30).optional(),
-  hypotheses: z.array(z.object({ claim: z.string().max(300), deadline: date, result: outcome, evidence: url.optional() })).max(100).optional(),
+  hypotheses: z.array(z.object({ claim: z.string().max(300), deadline: date, result: z.enum(['active', 'confirmed', 'refuted', 'inconclusive']),
+    evidence: url.optional(), taskId: taskIdSchema.optional() })).max(100).optional(),
 })
 export const sourcesSchema = z.array(z.object({ source: z.string(), url, publishedAt: date.optional() })).max(40)
 export type PublicTask = z.infer<typeof taskSchema>
