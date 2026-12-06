@@ -1,10 +1,12 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { t } from '@/locales'
 import { docs } from '@/locales/docs'
 import { landing } from '@/locales/landing'
 import { PublicFooter } from './public-footer'
 import { ResearchSimulation } from './research-simulation'
 import { WaterSurface } from './water-surface'
+import { LandingBriefing, LandingBriefingSkeleton } from './landing-briefing'
 
 export function LandingPage() {
   return <div className="landing-page">
@@ -23,12 +25,15 @@ export function LandingPage() {
       <section className="landing-hero" aria-labelledby="landing-title">
         <WaterSurface />
         <div className="landing-width landing-hero-inner">
-          <h1 id="landing-title">{landing.headline}<br /><span>{landing.headlineSecond}</span></h1>
-          <p>{landing.subtitle}</p>
-          <div className="landing-actions">
-            <Link className="landing-button" href="/app/feed">{landing.launch}</Link>
-            <a className="landing-button landing-button-outline" href="#workflow">{landing.workflow}</a>
+          <div className="landing-hero-copy">
+            <h1 id="landing-title">{landing.headline}<br /><span>{landing.headlineSecond}</span></h1>
+            <p>{landing.subtitle}</p>
+            <div className="landing-actions">
+              <Link className="landing-button" href="/app/feed">{landing.launch}</Link>
+              <Link className="landing-button landing-button-outline" href="/app/research">{landing.ask}</Link>
+            </div>
           </div>
+          <Suspense fallback={<LandingBriefingSkeleton />}><LandingBriefing /></Suspense>
         </div>
       </section>
       <section className="landing-width landing-workflow" id="workflow" aria-labelledby="workflow-title">

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import type { NewsItem } from '../../backend/research/news'
 import type { Story } from '@/lib/data/types'
@@ -44,13 +45,14 @@ function NewsCard({ story, onTrack, checking }: { story: NewsItem; onTrack: () =
       <time dateTime={story.publishedAt} title={formatDate.format(new Date(story.publishedAt))}>{relativeDate(story.publishedAt)}</time>
     </div>
     <div className="news-tags"><Badge>{t.home.categories[story.category]}</Badge><span>{t.home.types[story.type]}</span></div>
-    <h3><a className="story-link" href={story.url} target="_blank" rel="noreferrer">{story.title}</a></h3>
-    {story.summary && <p className="news-summary"><a href={story.url} target="_blank" rel="noreferrer">{story.summary}</a></p>}
-    <div className="news-caption">{story.summary ? story.summarizedByAI ? t.home.summarized : story.type === 'preprint' ? t.home.paperExcerpt : t.home.excerpt : t.home.summaryMissing}</div>
+    <h3><Link className="story-link" href={'/app/story/' + story.id}>{story.title}</Link></h3>
+    {story.summary && <>
+      <p className="news-summary">{story.summary}</p>
+      <div className="news-caption">{story.summarizedByAI ? t.home.summarized : story.type === 'preprint' ? t.home.paperExcerpt : t.home.excerpt}</div>
+    </>}
     <div className="news-actions"><a className={buttonStyles({ variant: 'secondary', className: 'feed-source-button' })} href={story.url} target="_blank" rel="noreferrer">{story.type === 'preprint' ? t.home.readPaper : t.home.read}</a>
       <Button onClick={onTrack} disabled={checking}>{t.tracking.track}</Button></div>
-    <div className="news-foot">{story.tracking === null ? t.home.trackingUnavailable
-      : t.home.trackingCount.replace('{count}', numbers.format(story.tracking))}</div>
+    {story.tracking !== null && <div className="news-foot">{t.home.trackingCount.replace('{count}', numbers.format(story.tracking))}</div>}
   </article>
 }
 
@@ -69,8 +71,8 @@ function MetricStrip() {
   </section>
 }
 
-export function FeedView() {
-  const [category, setCategory] = useState('all')
+export function FeedView({ initialCategory }: { initialCategory: string }) {
+  const [category, setCategory] = useState(initialCategory)
   const [text, setText] = useState('')
   const [filter, setFilter] = useState('')
   const [sort, setSort] = useState('varied')
@@ -81,6 +83,7 @@ export function FeedView() {
   const heading = useRef<HTMLHeadingElement>(null)
   const reducedMotion = useReducedMotion()
   const items = feed.data?.stories ?? []
+  const leadCount = page === 0 && (items.length >= 4 || feed.isPending) ? 2 : 0
   const sourceNames = feed.data?.sources ?? (source ? [source] : [])
   const hasNextPage = feed.data?.nextPage != null
 
@@ -96,18 +99,34 @@ export function FeedView() {
     heading.current?.scrollIntoView({ block: 'start' })
   }
 
+  function changeTopic(key: string) {
+    if (category === key) return
+    setCategory(key)
+    setSource('')
+    setPage(0)
+    const url = new URL(window.location.href)
+    if (key === 'all') url.searchParams.delete('category')
+    else url.searchParams.set('category', key)
+    window.history.replaceState(null, '', url)
+  }
+
+  function storyCard(story: NewsItem) {
+    return <NewsCard key={story.id} story={story} checking={gate.checking} onTrack={() => void gate.track(story.id)} />
+  }
+
   return <motion.div initial={reducedMotion ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .24 }}>
-    <header className="workspace-feed-head"><div><h1>{t.feed.title}</h1><p>{t.feed.subtitle}</p></div></header>
+    <header className="workspace-feed-head feed-masthead">
+      <div><h1>{t.feed.title}</h1><p>{t.feed.subtitle}</p></div>
+      <Link className={buttonStyles({ variant: 'secondary', className: 'feed-source-button' })} href="/app/research">{t.home.askAgent}</Link>
+    </header>
     <MetricStrip />
     <Onboarding />
     <section className="home-feed" id="feed-results" aria-labelledby="feed-title">
       <div className="feed-section-heading"><h2 id="feed-title" ref={heading} tabIndex={-1}>{t.feed.latest}</h2>
         {!!feed.data?.sources.length && <span>{t.home.sourceCount.replace('{count}', numbers.format(feed.data.sources.length))}</span>}</div>
       <div className="sticky-filters feed-toolbar"><div className="chips" role="group" aria-label={t.home.filterLabel}>
-        {Object.entries(t.home.categories).map(([key, label]) => <Chip key={key} pressed={category === key} onClick={() => {
-          if (category === key) return
-          setCategory(key); setSource(''); setPage(0)
-        }}>{label}</Chip>)}
+        {Object.entries(t.home.categories).map(([key, label]) => <Chip key={key} pressed={category === key}
+          onClick={() => changeTopic(key)}>{label}</Chip>)}
       </div><div className="filter-fields">
         <input type="search" className="text-input" aria-label={t.feed.search} placeholder={t.feed.search} value={text} maxLength={200} onChange={event => setText(event.target.value)} />
         <Dropdown label={t.home.sourceFilter} value={source} onChange={value => { setSource(value); setPage(0) }}
@@ -120,10 +139,13 @@ export function FeedView() {
       {!!feed.data?.unavailable.length && <p className="notice" role="status">{t.feed.partial}</p>}
       {feed.isError && !items.length ? <ErrorState detail={t.feed.failed} onRetry={() => void feed.refetch()} />
         : !feed.isPending && !items.length ? <EmptyState title={t.feed.empty} detail={t.feed.emptyText} />
-          : <div className="news-grid">{items.map(story => <NewsCard key={story.id} story={story}
-            checking={gate.checking} onTrack={() => void gate.track(story.id)} />)}
-            {feed.isPending && <><span className="sr-only" role="status">{t.common.loading}</span>
-              {Array.from({ length: 8 }, (_, index) => <NewsSkeleton key={index} />)}</>}</div>}
+          : <>
+            {feed.isPending && <span className="sr-only" role="status">{t.common.loading}</span>}
+            {!!leadCount && <div className="news-leads">{items.slice(0, leadCount).map(storyCard)}
+              {feed.isPending && Array.from({ length: leadCount }, (_, index) => <NewsSkeleton key={index} />)}</div>}
+            <div className={'news-grid' + (leadCount ? ' news-below-leads' : '')}>{items.slice(leadCount).map(storyCard)}
+              {feed.isPending && Array.from({ length: 8 - leadCount }, (_, index) => <NewsSkeleton key={index} />)}</div>
+          </>}
       {(page > 0 || hasNextPage) && <Pagination label={t.nav.feed} page={page} canAdvance={hasNextPage} pending={feed.isPending} onChange={changePage} />}
     </section>
     {gate.gate}

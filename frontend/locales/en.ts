@@ -24,6 +24,7 @@ export const en = {
     types: { press: 'Press', official: 'Official', governance: 'Governance', creator: 'Creator', preprint: 'Preprint', publication: 'Publication' },
     filterLabel: 'Filter by category', sort: 'Sort news', varied: 'Across sources', latest: 'Latest', mostTracked: 'Most tracked',
     sourceFilter: 'Filter by source', sourceCount: '{count} sources',
+    askAgent: 'Ask the agent',
     summarized: 'Summarized by AI', excerpt: 'Source excerpt', paperExcerpt: 'From the abstract', summaryMissing: 'Preview unavailable', read: 'Read source', readPaper: 'Open preprint',
     trackingCount: '{count} Agent IDs tracking', trackingUnavailable: 'Tracking count unavailable',
     unavailable: 'Unavailable', more: 'Load more stories',
