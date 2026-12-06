@@ -7,7 +7,7 @@ import { completeWithOpenRouter, openRouterModel } from './openrouter'
 
 export const categories = ['quantum', 'technology', 'defi', 'governance', 'tokens', 'wallets', 'creator'] as const
 export type NewsCategory = typeof categories[number]
-export type NewsType = 'press' | 'official' | 'governance' | 'creator' | 'preprint'
+export type NewsType = 'press' | 'official' | 'governance' | 'creator' | 'preprint' | 'publication'
 export type NewsItem = ResearchStory & {
   id: string
   favicon: string
@@ -17,7 +17,7 @@ export type NewsItem = ResearchStory & {
   summarizedByAI: boolean
   tracking: number | null
 }
-export type NewsPage = { stories: NewsItem[]; unavailable: string[]; nextPage: number | null }
+export type NewsPage = { stories: NewsItem[]; sources: string[]; unavailable: string[]; nextPage: number | null }
 export type StoryDetail = NewsItem & StoryReading
 
 const sourceKeys = ['aave', 'uniswap', 'arbitrum']
@@ -151,18 +151,38 @@ export async function getNewsDiscovery(question: string): Promise<NewsDiscovery>
   return { ...discoverNews(question, stories), unavailable }
 }
 
-export async function getNewsPage(input: { page: number; category: string; text: string; sort: string }, tracking: Record<string, number>): Promise<NewsPage> {
+export function varyNewsSources<T extends Pick<NewsItem, 'source' | 'publishedAt'>>(newestFirst: T[]): T[] {
+  const newest = newestFirst[0]
+  if (!newest) return newestFirst
+  const cutoff = Date.parse(newest.publishedAt) - 30 * 86_400_000
+  const archiveStart = newestFirst.findIndex(story => Date.parse(story.publishedAt) < cutoff)
+  const recent = archiveStart < 0 ? newestFirst : newestFirst.slice(0, archiveStart)
+  const appearances = new Map<string, number>()
+  const ranked = recent.map(story => {
+    const count = appearances.get(story.source) ?? 0
+    appearances.set(story.source, count + 1)
+    return { story, count }
+  })
+  const varied = ranked.sort((a, b) => a.count - b.count).map(item => item.story)
+  return archiveStart < 0 ? varied : [...varied, ...newestFirst.slice(archiveStart)]
+}
+
+export async function getNewsPage(input: { page: number; category: string; text: string; sort: string; source?: string }, tracking: Record<string, number>): Promise<NewsPage> {
   const { stories: candidates, unavailable } = await getNewsSnapshot(tracking)
   const search = input.text.trim().toLowerCase()
-  const selected = candidates
-    .filter(story => (input.category === 'all' || story.category === input.category) && `${story.title} ${story.source}`.toLowerCase().includes(search))
+  const categoryStories = candidates.filter(story => input.category === 'all' || story.category === input.category)
+  const sources = [...new Set(categoryStories.map(story => story.source))].sort((a, b) => a.localeCompare(b, 'en'))
+  const matching = categoryStories.filter(story => (!input.source || input.source === story.source)
+    && `${story.title} ${story.source}`.toLowerCase().includes(search))
+  const selected = [...new Map(matching.map(story => [story.url, story])).values()]
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
   if (input.sort === 'tracked') selected.sort((a, b) => (tracking[b.id] ?? -1) - (tracking[a.id] ?? -1))
+  const ordered = input.sort === 'varied' ? varyNewsSources(selected) : selected
   const offset = input.page * pageSize
-  const stories = await Promise.all(selected.slice(offset, offset + pageSize).map(async story => {
+  const stories = await Promise.all(ordered.slice(offset, offset + pageSize).map(async story => {
     if (story.type !== 'governance') return story
     const summary = await getSummary(story.id)
     return { ...story, summary: summary.text, summarizedByAI: summary.ai, tracking: tracking[story.id] ?? null }
   }))
-  return { stories, unavailable, nextPage: offset + pageSize < selected.length ? input.page + 1 : null }
+  return { stories, sources, unavailable, nextPage: offset + pageSize < ordered.length ? input.page + 1 : null }
 }
