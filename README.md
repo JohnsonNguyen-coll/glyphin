@@ -55,7 +55,6 @@ The Research feed has Quantum and Technology filters and a publisher selector. T
 
 The Feed toolbar and source-link hover adapt the [glass panel by SteveBloX](https://uiverse.io/SteveBloX/dangerous-warthog-85) and the [hover button by satyamchaudharydev](https://uiverse.io/satyamchaudharydev/rude-wolverine-24) from Uiverse.
 The homepage and Feed header adapt the flow from [React Bits Waves](https://reactbits.dev/backgrounds/waves) by David Haz under the [MIT + Commons Clause license](https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md).
-The homepage walkthrough adapts the [Halo Prism Segmented Pill Tabs](https://uiverse.io/uiverse-astronaut/loud-shrimp-94) from Uiverse Astronaut.
 
 Set the server-only `GLYPHIN_ETHERSCAN_API_KEY` for wallet research. A prompt can include up to two public EVM addresses and a network. Without a network, Glyphin uses BNB Smart Chain. The key needs [Etherscan V2 coverage](https://docs.etherscan.io/supported-chains) for the selected network. Analysis uses up to 25 recent external transactions per address.
 
