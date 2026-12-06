@@ -33,7 +33,6 @@ export const landing = {
     { label: 'Open question', detail: 'Did incentives or market conditions also change?' },
   ],
   closing: 'Start with a story worth following.',
-  feedIntro: 'Browse crypto news and governance updates. Pick a story to assign to your research agent.',
   browseFeed: 'Browse Feed',
   footerAbout: 'Crypto research with the sources and evidence in view.',
   footerNav: 'Footer navigation',

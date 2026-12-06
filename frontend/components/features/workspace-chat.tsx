@@ -44,7 +44,9 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
   const own = address?.toLowerCase() === owner.toLowerCase()
   const canAsk = own && !!brief && chainId === bsc.id && identity.data?.status === 'held'
   const chatKey = chatStorageKey(owner, contract, id)
-  const chat = useResearchChat(chatKey, own && !!brief, brief ? { source: brief.storyId, wallets: brief.publicWallets } : undefined)
+  const chat = useResearchChat(chatKey, own && !!brief, brief ? {
+    source: brief.storyId, wallets: brief.publicWallets, papers: brief.sources.includes('academic'),
+  } : undefined)
   const lastQuestion = [...chat.messages].reverse().find(message => message.role === 'user')
   const jump = () => { if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; setAtBottom(true) }
 

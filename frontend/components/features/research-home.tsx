@@ -19,7 +19,7 @@ import { locale, t } from '@/locales'
 
 const published = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
 
-type ResearchArticle = Pick<NewsItem, 'id' | 'title' | 'url'>
+type ResearchArticle = Pick<NewsItem, 'id' | 'title' | 'url'> & Partial<Pick<NewsItem, 'category'>>
 type GuestDraft = { question: string; story?: ResearchArticle }
 
 export function ResearchHome() {
@@ -115,6 +115,7 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
             <article>
               <div className="research-discovery-meta">
                 <span>{source.source}</span>
+                {source.type === 'preprint' && <span>{t.home.types.preprint}</span>}
                 <time dateTime={source.publishedAt}>{published.format(new Date(source.publishedAt))}</time>
               </div>
               <h4><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a></h4>

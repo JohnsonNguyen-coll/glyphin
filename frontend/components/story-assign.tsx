@@ -19,7 +19,7 @@ import { Dropdown } from '@/components/ui/dropdown'
 import { StoryVoice } from './story-voice'
 
 export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 'story' }: {
-  story: Pick<StoryDetail, 'id' | 'title' | 'url'>; focusAssignment: boolean; initialPrompt?: string; layout?: 'story' | 'inline'
+  story: Pick<StoryDetail, 'id' | 'title' | 'url'> & Partial<Pick<StoryDetail, 'category'>>; focusAssignment: boolean; initialPrompt?: string; layout?: 'story' | 'inline'
 }) {
   const identity = useAgentIdentity()
   const router = useRouter()
@@ -29,10 +29,11 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
   const heading = useRef<HTMLHeadingElement>(null)
   const started = useRef('')
   const formId = useId()
-  const suggested = t.story.suggested.replace('{title}', story.title).slice(0, 1200)
+  const technology = story.category === 'quantum' || story.category === 'technology'
+  const suggested = (technology ? t.story.technologySuggested : t.story.suggested).replace('{title}', story.title).slice(0, 1200)
   const [question, setQuestion] = useState(initialPrompt?.trim().slice(0, 1200) || suggested)
   const [isPublic, setPublic] = useState(false)
-  const [sources, setSources] = useState<ResearchSource[]>(['official', 'governance', 'onchain'])
+  const [sources, setSources] = useState<ResearchSource[]>(technology ? ['official', 'academic'] : ['official', 'governance', 'onchain'])
   const [walletInput, setWalletInput] = useState('')
   const [hypothesis, setHypothesis] = useState('')
   const [deadline, setDeadline] = useState('')
@@ -106,7 +107,7 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
             <label htmlFor={formId + '-question'}>{t.tracking.question}</label>
             <textarea id={formId + '-question'} className="text-input" rows={4} maxLength={1200} value={question} required onChange={event => setQuestion(event.target.value)} />
             <div className="example-prompts" role="group" aria-label={t.story.examples}>
-              {t.story.prompts.map(prompt => <button key={prompt.label} type="button" className="chip" onClick={() => {
+              {(technology ? t.story.technologyPrompts : t.story.prompts).map(prompt => <button key={prompt.label} type="button" className="chip" onClick={() => {
                 setValidation('')
                 setQuestion(prompt.text.replace('{title}', story.title).slice(0, 1200))
               }}>{prompt.label}</button>)}

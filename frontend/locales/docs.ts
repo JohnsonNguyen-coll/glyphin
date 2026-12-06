@@ -79,7 +79,7 @@ export const docPages: readonly DocPage[] = [
     description: 'Find a story, check where it came from and decide whether to assign it to your agent.',
     action: { label: 'Open Feed', href: '/app/feed' },
     sections: [
-      { heading: 'Browse and filter', paragraphs: ['Feed brings together governance discussions, CoinDesk headlines and Ethereum Foundation announcements. Filter by topic, search by title or source, or sort by Latest or Most tracked. Use Previous and Next to move between result pages.'] },
+      { heading: 'Browse and filter', paragraphs: ['Feed brings together crypto coverage, governance discussions, academic preprints and official technology updates. Use Quantum for research papers and updates on quantum computing, or Technology for AI and engineering. Search by title or source, and use Previous and Next to move between pages.'] },
       { heading: 'Read a story', entries: [
         { label: 'Read source', detail: 'Open the original publication or discussion in its own tab.' },
         { label: 'Summary label', detail: 'The description is either an AI summary or a source excerpt. CoinDesk and Ethereum Foundation entries come from their public RSS feeds. Open the original for the full article.' },
@@ -109,6 +109,7 @@ export const docPages: readonly DocPage[] = [
         { title: 'Record the version', detail: 'Preview the exact report text and review the anchor transaction. Once confirmed, Open report draft fills the publication form with that version’s text.' },
       ], note: 'The anchor records a fingerprint. Use Share version on a public task to make the full text available to readers after reviewing it.' },
       { heading: 'Verify an Aave proposal', paragraphs: ['Ask about an Aave Governance V3 proposal by title, ID or link. Glyphin checks the Ethereum governance contract and verifies the payload receipts on the target networks when available. The answer links to verified transactions and identifies any missing evidence.'] },
+      { heading: 'Find research papers', paragraphs: ['Ask about a technical topic or request relevant papers explicitly. The agent searches scholarly works and can cite available abstracts or metadata, along with original updates from the feed. A preprint label identifies a version made available before formal publication.'] },
       { heading: 'Check market and wallet data', paragraphs: [
         'To review recent external wallet activity, ask the agent about a public address and name the network. Glyphin uses BNB Smart Chain when the question does not name a network. Results include the time range checked, activity totals and links to recent transactions when history is available.',
         'Research data shows Binance Spot 24-hour prices and quote volume for a symbol such as BNBUSDT. A public BNB Chain address returns its native balance and account nonce at the same block.',

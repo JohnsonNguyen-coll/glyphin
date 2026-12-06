@@ -27,6 +27,8 @@ export function discoverNews(question: string, stories: readonly NewsItem[], now
   const range = windows.find(({ pattern }) => query.replace(pattern, '') !== query)
   const text = windows.reduce<string>((rest, { pattern }) => rest.replace(pattern, ' '), query)
   const relatedTopics = topics.filter(topic => topic.some(term => hasPhrase(text, term)))
+  const asksQuantum = /\b(?:quantum|luong tu|qubits?|pqc)\b/.test(text)
+  const asksTechnology = /\b(?:technology|tech|cong nghe|artificial intelligence|ai|ha tang)\b/.test(text)
   const terms = [...new Set(text.split(' ').filter(term => term && !filler.has(term)))]
   const matches = stories.flatMap(story => {
     const published = Date.parse(story.publishedAt)
@@ -36,8 +38,9 @@ export function discoverNews(question: string, stories: readonly NewsItem[], now
     const topicMatch = relatedTopics.some(topic => topic.some(term => hasPhrase(title, term) || hasPhrase(details, term)))
     const score = terms.reduce((total, term) => total + (hasPhrase(title, term) ? 3 : hasPhrase(details, term) ? 1 : 0), 0)
       + (topicMatch ? 2 : 0)
+      + (asksQuantum && story.category === 'quantum' || asksTechnology && story.category === 'technology' ? 3 : 0)
     return (!terms.length || score > 0) ? [{ story, published, score }] : []
   })
-  matches.sort((a, b) => b.published - a.published || b.score - a.score)
+  matches.sort((a, b) => range ? b.published - a.published || b.score - a.score : b.score - a.score || b.published - a.published)
   return { stories: matches.slice(0, 8).map(item => item.story), window: range?.key ?? 'all' }
 }

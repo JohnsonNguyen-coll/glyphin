@@ -10,7 +10,7 @@ export const taskAbi = parseAbi([
   'event TaskCreated(uint256 indexed taskId, address indexed owner, bytes32 briefHash, bool isPublic)',
 ])
 
-export const researchSources = ['official', 'press', 'governance', 'onchain', 'wallets'] as const
+export const researchSources = ['official', 'academic', 'press', 'governance', 'onchain', 'wallets'] as const
 export type ResearchSource = typeof researchSources[number]
 export type TaskBrief = {
   storyId: string; source: string; question: string; isPublic: boolean;

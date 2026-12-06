@@ -4,18 +4,31 @@ import { resolve } from 'node:path'
 import { XMLParser } from 'fast-xml-parser'
 import { z } from 'zod'
 
-const publishers = [
+type Publisher = {
+  key: string; name: string; rss: string; origin: string
+  type: 'press' | 'official' | 'preprint'
+  topic?: 'quantum' | 'technology'
+  format?: 'atom'
+}
+
+const publishers: Publisher[] = [
   { key: 'coindesk', name: 'CoinDesk', rss: 'https://www.coindesk.com/arc/outboundfeeds/rss', origin: 'https://www.coindesk.com', type: 'press' },
   { key: 'ethereum', name: 'Ethereum Foundation', rss: 'https://blog.ethereum.org/en/feed.xml', origin: 'https://blog.ethereum.org', type: 'official' },
-] as const
-type Publisher = typeof publishers[number]
+  { key: 'mit-q', name: 'MIT News', rss: 'https://news.mit.edu/rss/topic/quantum-computing', origin: 'https://news.mit.edu', type: 'official', topic: 'quantum' },
+  { key: 'arxiv', name: 'arXiv · Quantum Physics', rss: 'https://export.arxiv.org/api/query?search_query=cat%3Aquant-ph&sortBy=submittedDate&sortOrder=descending&max_results=20', origin: 'https://arxiv.org', type: 'preprint', topic: 'quantum', format: 'atom' },
+  { key: 'google-r', name: 'Google Research', rss: 'https://research.google/blog/rss/', origin: 'https://research.google', type: 'official', topic: 'technology' },
+  { key: 'cloudflare', name: 'Cloudflare', rss: 'https://blog.cloudflare.com/rss/', origin: 'https://blog.cloudflare.com', type: 'official', topic: 'technology' },
+]
 const parser = new XMLParser({ ignoreAttributes: true, processEntities: false, parseTagValue: false })
 const article = z.object({
   id: z.string(), url: z.string().url(), title: z.string().min(1).max(300),
-  publishedAt: z.string().datetime(), excerpt: z.string().max(350),
+  publishedAt: z.string().datetime(), excerpt: z.string().max(350), abstract: z.string().max(2200).optional(),
 })
 const rssItem = z.object({ title: z.string(), link: z.string(), pubDate: z.string(), description: z.string().optional() })
 const rss = z.object({ rss: z.object({ channel: z.object({ item: z.unknown() }) }) })
+const atomItem = z.object({ title: z.string(), id: z.string(), published: z.string(), summary: z.string() })
+  .transform(({ title, id, published, summary }) => ({ title, link: id, pubDate: published, description: summary }))
+const atom = z.object({ feed: z.object({ entry: z.unknown() }) })
 type Article = z.infer<typeof article>
 type Cached = { articles: Article[]; expires: number; unavailable: boolean }
 const cache = new Map<string, Cached>()
@@ -36,7 +49,9 @@ function canonical(publisher: Publisher, link: string) {
   if (link.length > 2048) return
   try {
     const url = new URL(link.trim())
+    if (publisher.format === 'atom' && url.protocol === 'http:' && url.hostname === 'arxiv.org' && !url.port) url.protocol = 'https:'
     if (url.origin !== publisher.origin || url.username || url.password || url.pathname === '/') return
+    if (publisher.format === 'atom' && !/^\/abs\/(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})(?:v\d+)?$/i.test(url.pathname)) return
     url.search = ''
     url.hash = ''
     return url.href
@@ -45,19 +60,22 @@ function canonical(publisher: Publisher, link: string) {
 
 function parseFeed(publisher: Publisher, xml: string): Article[] {
   if (xml.length > 2_000_000 || /<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('Unexpected RSS document')
-  const value = rss.parse(parser.parse(xml)).rss.channel.item
+  const document: unknown = parser.parse(xml)
+  const value = publisher.format === 'atom' ? atom.parse(document).feed.entry : rss.parse(document).rss.channel.item
   const items = Array.isArray(value) ? value : [value]
   return items.slice(0, 20).flatMap(item => {
-    const result = rssItem.safeParse(item)
-    if (!result.success) return []
-    const url = canonical(publisher, result.data.link)
-    const published = Date.parse(result.data.pubDate)
-    const title = plain(result.data.title).slice(0, 300)
+    const record = (publisher.format === 'atom' ? atomItem : rssItem).safeParse(item).data
+    if (!record) return []
+    const url = canonical(publisher, record.link)
+    const published = Date.parse(record.pubDate)
+    const title = plain(record.title).slice(0, 300)
     if (!url || !title || !Number.isFinite(published)) return []
-    const words = plain(result.data.description ?? '').split(/\s+/).filter(Boolean)
+    const description = plain(record.description ?? '')
+    const words = description.split(/\s+/).filter(Boolean)
     const brief = words.slice(0, 24).join(' ')
     const excerpt = brief.slice(0, 345) + (words.length > 24 || brief.length > 345 ? '…' : '')
-    return [{ id: articleId(publisher, url), url, publishedAt: new Date(published).toISOString(), title, excerpt }]
+    return [{ id: articleId(publisher, url), url, publishedAt: new Date(published).toISOString(), title, excerpt,
+      ...(publisher.type === 'preprint' && description ? { abstract: description.slice(0, 2200) } : {}) }]
   })
 }
 
@@ -83,16 +101,19 @@ async function saveArchive(publisher: Publisher, articles: Article[]) {
 async function refresh(publisher: Publisher): Promise<Cached> {
   const previous = cache.get(publisher.key)?.articles ?? await loadArchive(publisher)
   try {
-    const response = await fetch(publisher.rss, {
-      headers: { accept: 'application/rss+xml, application/xml' }, redirect: 'error', signal: AbortSignal.timeout(7000),
-    })
+    const interval = publisher.format === 'atom' ? 3600 : 300
+    const options: RequestInit & { next: { revalidate: number } } = {
+      headers: { accept: 'application/atom+xml, application/rss+xml, application/xml' }, redirect: 'error',
+      signal: AbortSignal.timeout(7000), next: { revalidate: interval },
+    }
+    const response = await fetch(publisher.rss, options)
     if (!response.ok) throw new Error('RSS unavailable')
     const fresh = parseFeed(publisher, await response.text())
     if (!fresh.length) throw new Error('RSS contains no articles')
     const articles = [...new Map([...previous, ...fresh].map(item => [item.id, item])).values()]
       .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 250)
     await saveArchive(publisher, articles).catch(() => undefined)
-    return { articles, expires: Date.now() + 300_000, unavailable: false }
+    return { articles, expires: Date.now() + interval * 1000, unavailable: false }
   } catch { return { articles: previous, expires: Date.now() + 60_000, unavailable: true } }
 }
 
@@ -110,7 +131,7 @@ function publisherFeed(publisher: Publisher): Promise<Cached> {
 }
 
 function describe(publisher: Publisher, item: Article) {
-  return { ...item, source: publisher.name, type: publisher.type, favicon: publisher.origin + '/favicon.ico' }
+  return { ...item, source: publisher.name, type: publisher.type, topic: publisher.topic, favicon: publisher.origin + '/favicon.ico' }
 }
 
 export async function publicArticles() {
@@ -122,7 +143,7 @@ export async function publicArticles() {
 }
 
 export async function publicArticle(id: string) {
-  const target = /^(coindesk|ethereum)-[a-f0-9]{28}$/.exec(id)
+  const target = /^([a-z-]{1,11})-[a-f0-9]{28}$/.exec(id)
   const publisher = publishers.find(item => item.key === target?.[1])
   if (!publisher) return
   const item = (await publisherFeed(publisher)).articles.find(article => article.id === id)

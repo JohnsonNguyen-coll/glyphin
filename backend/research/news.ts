@@ -5,9 +5,9 @@ import { publicArticle, publicArticles } from './published-feed'
 import { discoverNews, type NewsDiscovery } from './news-discovery'
 import { completeWithOpenRouter, openRouterModel } from './openrouter'
 
-export const categories = ['defi', 'governance', 'tokens', 'wallets', 'creator'] as const
+export const categories = ['quantum', 'technology', 'defi', 'governance', 'tokens', 'wallets', 'creator'] as const
 export type NewsCategory = typeof categories[number]
-export type NewsType = 'press' | 'official' | 'governance' | 'creator'
+export type NewsType = 'press' | 'official' | 'governance' | 'creator' | 'preprint'
 export type NewsItem = ResearchStory & {
   id: string
   favicon: string
@@ -107,12 +107,12 @@ function getSummary(id: string) {
 }
 
 export async function getStory(id: string, tracking: Record<string, number>): Promise<StoryDetail | undefined> {
-  if (/^(coindesk|ethereum)-[a-f0-9]{28}$/.test(id)) {
+  if (/^[a-z-]{1,11}-[a-f0-9]{28}$/.test(id)) {
     const story = await publicArticle(id)
     if (!story) return
     const { entities } = await buildStoryReading({ title: story.title, url: story.url, text: '', html: '', toPlainText })
     return {
-      ...describeArticle(story, tracking), bullets: story.excerpt ? [story.excerpt] : [],
+      ...describeArticle(story, tracking), bullets: story.abstract ? [story.abstract] : story.excerpt ? [story.excerpt] : [],
       entities, summaryKind: 'excerpt', related: [],
     }
   }
@@ -124,9 +124,10 @@ export async function getStory(id: string, tracking: Record<string, number>): Pr
 }
 
 function describeArticle(story: NonNullable<Awaited<ReturnType<typeof publicArticle>>>, tracking: Record<string, number>): NewsItem {
+  const quantum = /\b(?:quantum|qubits?|pqc)\b/i.test(story.title)
   return {
     id: story.id, url: story.url, source: story.source, title: story.title, publishedAt: story.publishedAt, type: story.type,
-    favicon: story.favicon, category: getCategory(story.title), summary: story.excerpt || undefined,
+    favicon: story.favicon, category: quantum ? 'quantum' : story.topic ?? getCategory(story.title), summary: story.excerpt || undefined,
     summarizedByAI: false, tracking: tracking[story.id] ?? null,
   }
 }

@@ -234,6 +234,8 @@ html { scroll-padding-block: calc(var(--header-h, 66px) + 1.65rem) 5rem; }
 .news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: .85rem; }
 .news-card { display: flex; flex-direction: column; gap: .72rem; min-width: 0; padding: 1.1rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); transition: transform .18s ease, border-color .18s ease; }
 .news-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ring) 38%, var(--border)); }
+.news-card[data-category="quantum"] .news-tags .badge { color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card)); }
+.news-card[data-category="technology"] .news-tags .badge { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
 .news-meta,.news-source,.news-tags,.news-actions { display: flex; align-items: center; gap: .45rem; }
 .news-meta { justify-content: space-between; color: var(--muted-foreground); font-size: .81rem; }
 .news-source { color: var(--foreground); font-weight: 580; min-width: 0; }

@@ -15,6 +15,13 @@ import { completeWithOpenRouter, streamWithOpenRouter } from '../../backend/rese
 import { chatAccessCurrent, chatAccessDuration, chatAccessMessage } from '../lib/data/research-chat-access.js'
 import { matchesReportPaymentNonce, permit2Matches, permit2ReportMessage, reportPaymentMethod, reportPaymentNonce } from '../lib/data/report-payment.js'
 import { aaveProposalId, matchAaveProposals } from '../../backend/research/aave-governance.js'
+import { abstractText, scholarlyQuery } from '../../backend/research/scholarly.js'
+
+test('quantum research recognizes Vietnamese topics and reconstructs paper abstracts in order', () => {
+  assert.equal(scholarlyQuery('Tìm bài nghiên cứu về sửa lỗi lượng tử'), 'quantum error correction')
+  assert.equal(scholarlyQuery('What do recent papers say about quantum error correction?'), 'quantum error correction?')
+  assert.equal(abstractText({ 'correction.': [2], quantum: [0], error: [1], ignored: [400] }), 'quantum error correction.')
+})
 
 test('Aave lookups retain ambiguous proposals and accept explicit IDs', () => {
   const proposals = [{ id: 6, title: 'Aave v3 BNB Activation' }, { id: 17, title: 'Onboard fdUSD to Aave v3 on BNB chain' }]
