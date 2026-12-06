@@ -13,6 +13,7 @@ import { useStoryTrack } from '@/components/story-track'
 import { Onboarding } from '@/components/features/onboarding'
 import { Pagination } from '@/components/ui/pagination'
 import { Dropdown } from '@/components/ui/dropdown'
+import { WaterSurface } from '@/components/water-surface'
 
 const formatDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const relativeTime = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
@@ -116,8 +117,9 @@ export function FeedView({ initialCategory }: { initialCategory: string }) {
 
   return <motion.div initial={reducedMotion ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .24 }}>
     <header className="workspace-feed-head feed-masthead">
+      <WaterSurface variant="feed" />
       <div><h1>{t.feed.title}</h1><p>{t.feed.subtitle}</p></div>
-      <Link className={buttonStyles({ variant: 'secondary', className: 'feed-source-button' })} href="/app/research">{t.home.askAgent}</Link>
+      <Link className={buttonStyles({ className: 'feed-ask-button' })} href="/app/research">{t.home.askAgent}</Link>
     </header>
     <MetricStrip />
     <Onboarding />

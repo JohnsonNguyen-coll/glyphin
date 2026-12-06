@@ -54,6 +54,7 @@ Research chat can find Aave Governance V3 proposals by title or ID. It reads Eth
 The Research feed has Quantum and Technology filters and a publisher selector. The default Across sources sort alternates recent material from different publishers. The publisher catalog lives in [the feed adapters](backend/research/published-feed.ts). Research chat supplements source excerpts with OpenAlex abstracts and bibliographic metadata for scholarly questions. Set a server-side `GLYPHIN_OPENALEX_API_KEY` to give production its own API allowance. Without a key, paper searches use the shared public IP quota.
 
 The Feed toolbar and source-link hover adapt the [glass panel by SteveBloX](https://uiverse.io/SteveBloX/dangerous-warthog-85) and the [hover button by satyamchaudharydev](https://uiverse.io/satyamchaudharydev/rude-wolverine-24) from Uiverse.
+The homepage and Feed header adapt the flow from [React Bits Waves](https://reactbits.dev/backgrounds/waves) by David Haz under the [MIT + Commons Clause license](https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md).
 
 Set the server-only `GLYPHIN_ETHERSCAN_API_KEY` for wallet research. A prompt can include up to two public EVM addresses and a network. Without a network, Glyphin uses BNB Smart Chain. The key needs [Etherscan V2 coverage](https://docs.etherscan.io/supported-chains) for the selected network. Analysis uses up to 25 recent external transactions per address.
 
