@@ -14,6 +14,13 @@ export interface ChatMessage {
 
 export interface StoredChat { messages: ChatMessage[]; draft: string }
 
+export function researchRunStatus(messages: ChatMessage[], busy = false): 'ready' | 'researching' | 'completed' | 'failed' {
+  if (busy) return 'researching'
+  const question = messages.filter(message => message.role === 'user').at(-1)
+  if (!question) return 'ready'
+  return question.awaiting ? 'failed' : 'completed'
+}
+
 export const chatChangeEvent = 'glyphin:research-chat'
 export const chatStorageKey = (owner: Address, contract: Address, id: string) =>
   'glyphin.chat.' + getAddress(owner) + ':' + getAddress(contract) + ':' + id

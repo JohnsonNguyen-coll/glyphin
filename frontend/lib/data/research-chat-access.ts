@@ -3,7 +3,7 @@ import { getAddress, type Address, type Hex } from 'viem'
 export const chatAccessDuration = 10 * 60_000
 
 export type ChatAccess = { address: Address; expires: number; signature: Hex }
-export type ResearchChatContext = { source: string } | { topic: string }
+export type ResearchChatContext = ({ source: string } | { topic: string }) & { wallets?: Address[] }
 
 export function chatAccessMessage(origin: string, address: Address, expires: number) {
   return [

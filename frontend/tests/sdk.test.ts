@@ -6,7 +6,7 @@ import { decodeFunctionData, keccak256, stringToHex, verifyMessage, verifyTypedD
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import { OFFICIAL_AGENT_ID, abi, createGlyphin, deployment, modules } from '../../backend/sdk/index.js'
 import { actions, parseAction } from '../src/actions.js'
-import { parseStoredChat, queueTaskResearch, resolveChatTurn, takeTaskResearch, type ChatMessage } from '../lib/data/research-chat-store.js'
+import { parseStoredChat, queueTaskResearch, researchRunStatus, resolveChatTurn, takeTaskResearch, type ChatMessage } from '../lib/data/research-chat-store.js'
 import { compareSource, evidenceDigest, sourceEvidenceMarkdown, type SourceSnapshot } from '../lib/data/source-evidence.js'
 import { shareEvidenceMessage, shareEvidenceSchema } from '../lib/data/public-evidence.js'
 import { discoverNews } from '../../backend/research/news-discovery.js'
@@ -14,6 +14,24 @@ import type { NewsItem } from '../../backend/research/news.js'
 import { completeWithOpenRouter, streamWithOpenRouter } from '../../backend/research/openrouter.js'
 import { chatAccessCurrent, chatAccessDuration, chatAccessMessage } from '../lib/data/research-chat-access.js'
 import { matchesReportPaymentNonce, permit2Matches, permit2ReportMessage, reportPaymentMethod, reportPaymentNonce } from '../lib/data/report-payment.js'
+import { aaveProposalId, matchAaveProposals } from '../../backend/research/aave-governance.js'
+
+test('Aave lookups retain ambiguous proposals and accept explicit IDs', () => {
+  const proposals = [{ id: 6, title: 'Aave v3 BNB Activation' }, { id: 17, title: 'Onboard fdUSD to Aave v3 on BNB chain' }]
+  assert.deepEqual(matchAaveProposals('Đề xuất Aave đã được thực thi chưa?', proposals), [])
+  assert.deepEqual(matchAaveProposals('Aave v3 BNB Activation executed?', proposals), [proposals[0]])
+  assert.equal(matchAaveProposals('Aave BNB', proposals).length, 2)
+  assert.equal(aaveProposalId('Đề xuất Aave #0 đã thực thi chưa?'), '0')
+})
+
+test('task research restores an interrupted reply and clears it when a retry succeeds', () => {
+  const question: ChatMessage = { id: 'question', role: 'user', text: 'Was it executed?', awaiting: true }
+  const answer: ChatMessage = { id: 'answer', role: 'assistant', text: 'Verified.' }
+  assert.equal(researchRunStatus([]), 'ready')
+  assert.equal(researchRunStatus([question], true), 'researching')
+  assert.equal(researchRunStatus(parseStoredChat(JSON.stringify({ messages: [question] })).messages), 'failed')
+  assert.equal(researchRunStatus(resolveChatTurn([question], question.id, answer)), 'completed')
+})
 
 const contracts = Object.fromEntries(modules.map((module, index) => [module, `0x${(index + 1).toString(16).padStart(40, '0')}`]))
 const input = { chainId: 56, rpc: 'https://bsc-dataseed.bnbchain.org', startBlock: 1, agentID: OFFICIAL_AGENT_ID, contracts }

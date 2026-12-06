@@ -1,7 +1,7 @@
 import type { Address, Hex } from 'viem'
 import type { TaskBrief } from './research-task'
 
-export type Citation = { source: string; url: string; publishedAt?: string; id?: string; title?: string; number?: number }
+export type Citation = { source: string; url: string; publishedAt?: string; id?: string; title?: string; number?: number; verified?: boolean }
 
 export interface Story {
   url: string

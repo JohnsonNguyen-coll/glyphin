@@ -11,7 +11,7 @@ import { useWorkspaceVersions } from '@/lib/data/workspace-hooks'
 import { workspacePath, type TaskBrief } from '@/lib/data/research-task'
 import { useToast } from '@/components/ui/feedback'
 import { Drawer, Tabs } from '@/components/ui/overlays'
-import { Button, Card, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
+import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, buttonStyles, type Tone } from '@/components/ui/primitives'
 import { AnchorBadge, CitationChip, Timeline } from '@/components/ui/research-primitives'
 import { StoryVoice } from '@/components/story-voice'
 import { locale, t } from '@/locales'
@@ -24,6 +24,7 @@ import { ResearchHistory } from './research-history'
 import type { Address } from 'viem'
 
 const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' })
+const researchTones = { ready: 'neutral', researching: 'caution', completed: 'positive', failed: 'negative' } satisfies Record<string, Tone>
 
 export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, onRecorded }: {
   id: string; brief?: TaskBrief; version: bigint; owner: Address; contract: Address; isPublic: boolean; onRecorded: () => void;
@@ -43,7 +44,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
   const own = address?.toLowerCase() === owner.toLowerCase()
   const canAsk = own && !!brief && chainId === bsc.id && identity.data?.status === 'held'
   const chatKey = chatStorageKey(owner, contract, id)
-  const chat = useResearchChat(chatKey, own && !!brief, brief?.storyId)
+  const chat = useResearchChat(chatKey, own && !!brief, brief ? { source: brief.storyId, wallets: brief.publicWallets } : undefined)
   const lastQuestion = [...chat.messages].reverse().find(message => message.role === 'user')
   const jump = () => { if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; setAtBottom(true) }
 
@@ -81,6 +82,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
         <div className="chat-heading">
           <Link href="/app/research" className="story-link">{t.nav.research}</Link>
           <h1>{brief?.question ?? t.story.taskLabel.replace('{id}', id)}</h1>
+          {own && brief && chat.ready && <div role="status"><Badge tone={researchTones[chat.status]}>{copy.runStatus[chat.status]}</Badge></div>}
           {brief && <a className="story-link" href={brief.source} target="_blank" rel="noreferrer">{t.product.readSource}</a>}
         </div>
         <div className="chat-header-actions">
@@ -100,7 +102,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
           <header><strong>{message.role === 'user' ? copy.you : copy.assistant}</strong>
             {message.at && Number.isFinite(Date.parse(message.at)) && <time dateTime={message.at}>{time.format(new Date(message.at))}</time>}</header>
           <p>{message.text}</p>
-          {message.citations?.map((citation, number) => <CitationChip citation={citation} number={number + 1} key={citation.url} />)}
+          {message.citations?.map((citation, number) => <CitationChip citation={citation} number={citation.number ?? number + 1} key={citation.url + number} />)}
           {message.role === 'assistant' && <div className="chat-message-actions">
             <Button variant="ghost" onClick={async () => {
               try { await navigator.clipboard.writeText(message.text); toast({ title: t.product.messageCopied }) } catch { toast({ title: t.common.copyFailed }) }

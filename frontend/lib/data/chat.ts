@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ResearchChatContext } from './research-chat-access'
 import { ResearchReplyError, useResearchReply } from './research-reply'
-import { readChat, resolveChatTurn, saveChat, saveChatDraft, type ChatMessage, type StoredChat } from './research-chat-store'
+import { readChat, researchRunStatus, resolveChatTurn, saveChat, saveChatDraft, type ChatMessage, type StoredChat } from './research-chat-store'
 
 const empty: StoredChat = { messages: [], draft: '' }
 
-export function useResearchChat(key: string, enabled: boolean, defaultSource?: string) {
+export function useResearchChat(key: string, enabled: boolean, defaultContext?: ResearchChatContext) {
   const reply = useResearchReply()
   const [record, setRecord] = useState<StoredChat>(empty)
   const current = useRef<StoredChat>(empty)
@@ -69,7 +69,7 @@ export function useResearchChat(key: string, enabled: boolean, defaultSource?: s
 
   async function run(question: ChatMessage, base: ChatMessage[]) {
     if (!enabled || running.current) return
-    const context = question.context ?? (defaultSource ? { source: defaultSource } : { topic: question.text.slice(0, 1200) })
+    const context = question.context ?? defaultContext ?? { topic: question.text.slice(0, 1200) }
     const controller = new AbortController()
     running.current = controller
     setBusy(true)
@@ -91,7 +91,7 @@ export function useResearchChat(key: string, enabled: boolean, defaultSource?: s
       if ('topic' in context) {
         const referenced = new Set([...answer.text.matchAll(/\[(\d+)\]/g)].map(match => Number(match[1])))
         answer.citations = citations.map((citation, index) => ({ ...citation, number: index + 1 }))
-          .filter(citation => referenced.has(citation.number))
+          .filter(citation => citation.verified || referenced.has(citation.number))
       }
       if (!controller.signal.aborted) {
         const latest = sync()
@@ -128,11 +128,17 @@ export function useResearchChat(key: string, enabled: boolean, defaultSource?: s
   }
 
   function retry(id: string) {
-    const messages = sync().messages
+    if (!enabled || running.current) return
+    const latest = sync()
+    const messages = [...latest.messages]
     const index = messages.findIndex(item => item.id === id && item.role === 'user')
-    if (index >= 0) void run(messages[index], messages.slice(0, index + 1))
+    if (index < 0) return
+    messages[index] = { ...messages[index], awaiting: true }
+    persist({ ...latest, messages })
+    void run(messages[index], messages.slice(0, index + 1))
   }
 
   return { ...record, streaming, ready, busy, failed, failureReason, storageError, setDraft, send, retry,
+    status: researchRunStatus(record.messages, busy),
     stop: () => running.current?.abort() }
 }

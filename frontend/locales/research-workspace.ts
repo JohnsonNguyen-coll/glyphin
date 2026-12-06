@@ -9,7 +9,7 @@ export const researchWorkspace = {
   starters: [
     { topic: 'Learn a concept', prompt: 'What is a liquidity pool?', detail: 'Get a plain-language explanation of a DeFi building block.' },
     { topic: 'Catch up on news', prompt: 'What happened in DeFi this week?', detail: 'Get an overview of recent developments with sources to read next.' },
-    { topic: 'Research a story', prompt: 'How do I research a story?', detail: 'Learn how to turn an article into a task you can revisit.' },
+    { topic: 'Verify a proposal', prompt: 'Has Aave v3 BNB Activation been executed?', detail: 'Compare the governance decision with its on-chain execution.' },
   ],
   selectedSource: 'Article to research',
   sourceError: 'Couldn’t look up coverage. Try again.',
@@ -55,6 +55,7 @@ export const researchWorkspace = {
   conversation: 'Conversation',
   readOnly: 'The conversation is saved in the task owner’s browser.',
   assistant: 'Research agent',
+  runStatus: { ready: 'Ready to research', researching: 'Researching', completed: 'Research completed', failed: 'Research incomplete' },
   you: 'You',
   responding: 'Agent is writing…',
   stop: 'Stop reply',
