@@ -79,7 +79,7 @@ export const docPages: readonly DocPage[] = [
     description: 'Find a story, check where it came from and decide whether to assign it to your agent.',
     action: { label: 'Open Feed', href: '/app/feed' },
     sections: [
-      { heading: 'Browse and filter', paragraphs: ['Feed brings together crypto coverage, governance discussions, academic preprints and official technology updates. Use Quantum for research papers and updates on quantum computing, or Technology for AI and engineering. Search by title or source, and use Previous and Next to move between pages.'] },
+      { heading: 'Browse and filter', paragraphs: ['Feed brings together crypto coverage, governance discussions, academic preprints and official technology updates. Use Quantum for quantum computing or Technology for AI and engineering. The source selector lists publishers for the selected topic. Across sources gives different publishers a turn among recent stories. Choose Latest for chronological order.'] },
       { heading: 'Read a story', entries: [
         { label: 'Read source', detail: 'Open the original publication or discussion in its own tab.' },
         { label: 'Summary label', detail: 'The description is either an AI summary or a source excerpt. CoinDesk and Ethereum Foundation entries come from their public RSS feeds. Open the original for the full article.' },

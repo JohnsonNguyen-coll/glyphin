@@ -47,7 +47,7 @@ function NewsCard({ story, onTrack, checking }: { story: NewsItem; onTrack: () =
     <h3><a className="story-link" href={story.url} target="_blank" rel="noreferrer">{story.title}</a></h3>
     {story.summary && <p className="news-summary"><a href={story.url} target="_blank" rel="noreferrer">{story.summary}</a></p>}
     <div className="news-caption">{story.summary ? story.summarizedByAI ? t.home.summarized : story.type === 'preprint' ? t.home.paperExcerpt : t.home.excerpt : t.home.summaryMissing}</div>
-    <div className="news-actions"><a className={buttonStyles({ variant: 'secondary' })} href={story.url} target="_blank" rel="noreferrer">{story.type === 'preprint' ? t.home.readPaper : t.home.read}</a>
+    <div className="news-actions"><a className={buttonStyles({ variant: 'secondary', className: 'feed-source-button' })} href={story.url} target="_blank" rel="noreferrer">{story.type === 'preprint' ? t.home.readPaper : t.home.read}</a>
       <Button onClick={onTrack} disabled={checking}>{t.tracking.track}</Button></div>
     <div className="news-foot">{story.tracking === null ? t.home.trackingUnavailable
       : t.home.trackingCount.replace('{count}', numbers.format(story.tracking))}</div>
@@ -73,13 +73,15 @@ export function FeedView() {
   const [category, setCategory] = useState('all')
   const [text, setText] = useState('')
   const [filter, setFilter] = useState('')
-  const [sort, setSort] = useState('latest')
+  const [sort, setSort] = useState('varied')
+  const [source, setSource] = useState('')
   const [page, setPage] = useState(0)
   const gate = useStoryTrack()
-  const feed = useNewsPage({ category, text: filter, sort }, page)
+  const feed = useNewsPage({ category, text: filter, sort, source }, page)
   const heading = useRef<HTMLHeadingElement>(null)
   const reducedMotion = useReducedMotion()
   const items = feed.data?.stories ?? []
+  const sourceNames = feed.data?.sources ?? (source ? [source] : [])
   const hasNextPage = feed.data?.nextPage != null
 
   useEffect(() => {
@@ -99,13 +101,20 @@ export function FeedView() {
     <MetricStrip />
     <Onboarding />
     <section className="home-feed" id="feed-results" aria-labelledby="feed-title">
-      <h2 id="feed-title" ref={heading} tabIndex={-1}>{t.feed.latest}</h2>
-      <div className="sticky-filters"><div className="chips" role="group" aria-label={t.home.filterLabel}>
-        {Object.entries(t.home.categories).map(([key, label]) => <Chip key={key} pressed={category === key} onClick={() => { setCategory(key); setPage(0) }}>{label}</Chip>)}
+      <div className="feed-section-heading"><h2 id="feed-title" ref={heading} tabIndex={-1}>{t.feed.latest}</h2>
+        {!!feed.data?.sources.length && <span>{t.home.sourceCount.replace('{count}', numbers.format(feed.data.sources.length))}</span>}</div>
+      <div className="sticky-filters feed-toolbar"><div className="chips" role="group" aria-label={t.home.filterLabel}>
+        {Object.entries(t.home.categories).map(([key, label]) => <Chip key={key} pressed={category === key} onClick={() => {
+          if (category === key) return
+          setCategory(key); setSource(''); setPage(0)
+        }}>{label}</Chip>)}
       </div><div className="filter-fields">
         <input type="search" className="text-input" aria-label={t.feed.search} placeholder={t.feed.search} value={text} maxLength={200} onChange={event => setText(event.target.value)} />
+        <Dropdown label={t.home.sourceFilter} value={source} onChange={value => { setSource(value); setPage(0) }}
+          options={[{ value: '', label: t.feed.all }, ...sourceNames.map(name => ({ value: name, label: name }))]} />
         <Dropdown label={t.home.sort} value={sort} onChange={value => { setSort(value); setPage(0) }}
-          options={[{ value: 'latest', label: t.home.latest }, { value: 'tracked', label: t.home.mostTracked }]} />
+          options={[{ value: 'varied', label: t.home.varied }, { value: 'latest', label: t.home.latest },
+            { value: 'tracked', label: t.home.mostTracked }]} />
       </div></div>
       {gate.error && <p className="notice" role="alert">{t.wallet.unknown}</p>}
       {!!feed.data?.unavailable.length && <p className="notice" role="status">{t.feed.partial}</p>}

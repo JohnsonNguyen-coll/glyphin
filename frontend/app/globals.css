@@ -231,6 +231,25 @@ html { scroll-padding-block: calc(var(--header-h, 66px) + 1.65rem) 5rem; }
 .filter-fields { display: flex; align-items: center; gap: .5rem; max-width: 100%; }
 .filter-fields input { width: min(13rem, 100%); }
 .filter-fields .dropdown-trigger { flex: 0 1 auto; }
+.feed-section-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .35rem 1rem; }
+.feed-section-heading > span { color: var(--muted-foreground); font-size: .82rem; font-variant-numeric: tabular-nums; }
+/* Glass toolbar adapted from SteveBloX on Uiverse. See README for source credits. */
+.feed-toolbar { display: grid; grid-template-columns: minmax(0,1fr); gap: .65rem; padding: .65rem .85rem;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 58%),
+    color-mix(in srgb, var(--card) 93%, transparent); border-color: color-mix(in srgb, var(--ring) 22%, var(--border));
+  box-shadow: 0 10px 24px #0002; }
+.feed-toolbar .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 4px; margin: -4px; }
+.feed-toolbar .chip { flex-shrink: 0; white-space: nowrap; min-height: 40px; background: transparent; border-color: transparent; }
+.feed-toolbar .chip[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 13%, var(--card));
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border)); color: var(--accent); }
+.feed-toolbar .filter-fields { display: grid; grid-template-columns: minmax(10rem,1fr) minmax(9rem,14rem) minmax(8rem,11rem);
+  width: 100%; border-top: 1px solid var(--border); padding-top: .6rem; }
+.feed-toolbar .filter-fields input { width: 100%; }
+.feed-toolbar .filter-fields .text-input { min-width: 0; min-height: 42px; }
+@media (max-width: 580px) {
+  .feed-toolbar .filter-fields { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .feed-toolbar .filter-fields input { grid-column: 1 / -1; }
+}
 .news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: .85rem; }
 .news-card { display: flex; flex-direction: column; gap: .72rem; min-width: 0; padding: 1.1rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); transition: transform .18s ease, border-color .18s ease; }
 .news-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ring) 38%, var(--border)); }
@@ -250,6 +269,14 @@ html { scroll-padding-block: calc(var(--header-h, 66px) + 1.65rem) 5rem; }
 .news-caption { padding-bottom: .05rem; }
 .news-actions { margin-top: auto; flex-wrap: wrap; padding-top: .3rem; }
 .news-actions .button { min-height: 40px; padding-inline: .8rem; font-size: .8rem; }
+/* Single-pass highlight adapted from satyamchaudharydev on Uiverse. */
+.news-actions .feed-source-button { position: relative; overflow: hidden; border-radius: 999px; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .feed-source-button::before { content: ''; position: absolute; inset: 0 auto 0 -60%; width: 50%; pointer-events: none;
+    background: linear-gradient(115deg, transparent, color-mix(in srgb, var(--accent) 25%, transparent), transparent);
+    transform: translateX(0); }
+  .feed-source-button:is(:hover,:focus-visible)::before { transform: translateX(325%); transition: transform .48s ease-out; }
+}
 .news-foot { border-top: 1px solid var(--border); padding-top: .55rem; }
 .news-skeleton { min-height: 220px; display: grid; align-content: center; gap: 1rem; }
 .news-sentinel { display: grid; justify-items: center; margin-top: 1.2rem; }

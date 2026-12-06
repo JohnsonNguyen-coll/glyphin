@@ -6,7 +6,7 @@ import type { NewsDiscovery } from '../../../backend/research/news-discovery'
 import type { ResearchMetrics } from './research-index'
 import { request } from './hooks'
 
-export type FeedFilters = { category: string; text: string; sort: string }
+export type FeedFilters = { category: string; text: string; sort: string; source: string }
 
 export function useNewsPage(filters: FeedFilters, page: number) {
   return useQuery({
