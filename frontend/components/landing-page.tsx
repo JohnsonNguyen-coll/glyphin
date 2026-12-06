@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 import { t } from '@/locales'
 import { docs } from '@/locales/docs'
 import { landing } from '@/locales/landing'
+import { briefingTopics } from '../../backend/research/news'
 import { PublicFooter } from './public-footer'
 import { ResearchSimulation } from './research-simulation'
 import { WaterSurface } from './water-surface'
@@ -49,7 +50,7 @@ export function LandingPage() {
           <p>{landing.workspaceText}</p>
         </div>
         <div className="landing-areas">
-          {landing.areas.map(area => <Link className="landing-area" key={area.href} href={area.href}>
+          {landing.areas.map(area => <Link className="landing-area" data-area={area.href.split('/').at(-1)} key={area.href} href={area.href}>
             <h3>{area.label}</h3>
             <p>{area.description}</p>
           </Link>)}
@@ -71,9 +72,21 @@ export function LandingPage() {
           </figure>
         </div>
       </section>
-      <section className="landing-width landing-close" aria-labelledby="closing-title">
-        <h2 id="closing-title">{landing.closing}</h2>
-        <Link className="landing-button" href="/app/feed">{landing.launch}</Link>
+      <section className="landing-close" aria-labelledby="closing-title">
+        <WaterSurface variant="closing" />
+        <div className="landing-width landing-close-inner">
+          <div className="landing-close-copy">
+            <h2 id="closing-title">{landing.closing} <span>{landing.closingAccent}</span></h2>
+            <p>{landing.closingDetail}</p>
+            <Link className="landing-button" href="/app/feed">{landing.launch}</Link>
+          </div>
+          <nav className="landing-close-topics" aria-label={landing.closingTopics}>
+            <h3>{landing.closingTopics}</h3>
+            {briefingTopics.map(topic => <Link data-topic={topic} key={topic} href={'/app/feed?category=' + topic}>
+              {t.home.categories[topic]}
+            </Link>)}
+          </nav>
+        </div>
       </section>
     </main>
     <PublicFooter />

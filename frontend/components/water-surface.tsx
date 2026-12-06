@@ -24,7 +24,7 @@ function perlin(x: number, y: number) {
   return mix(top, bottom, ease(dy))
 }
 
-export function WaterSurface({ variant = 'landing' }: { variant?: 'landing' | 'feed' }) {
+export function WaterSurface({ variant = 'landing' }: { variant?: 'landing' | 'feed' | 'closing' }) {
   const canvas = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -33,13 +33,14 @@ export function WaterSurface({ variant = 'landing' }: { variant?: 'landing' | 'f
     if (!element || !ctx) return
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const compact = variant === 'feed'
+    const compact = variant !== 'landing'
+    const openingPhase = variant === 'closing' ? 9 : compact ? 2 : 4
     let width = 1
     let height = 1
     let frame = 0
     let visible = false
     let previousTime = 0
-    let flow = compact ? 2 : 4
+    let flow = openingPhase
 
     function paint(time: number) {
       if (!ctx) return
@@ -86,7 +87,7 @@ export function WaterSurface({ variant = 'landing' }: { variant?: 'landing' | 'f
       cancelAnimationFrame(frame)
       previousTime = 0
       if (visible && !document.hidden && !reduced.matches) frame = requestAnimationFrame(tick)
-      else if (reduced.matches) paint(compact ? 2 : 4)
+      else if (reduced.matches) paint(openingPhase)
     }
 
     const size = new ResizeObserver(([entry]) => {
@@ -96,7 +97,7 @@ export function WaterSurface({ variant = 'landing' }: { variant?: 'landing' | 'f
       element.width = Math.round(width * scale)
       element.height = Math.round(height * scale)
       ctx.setTransform(scale, 0, 0, scale, 0, 0)
-      paint(reduced.matches ? (compact ? 2 : 4) : flow)
+      paint(reduced.matches ? openingPhase : flow)
     })
     const viewport = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
