@@ -136,9 +136,9 @@ test('research chat preserves legacy messages and replaces only the retried answ
 })
 
 test('deployment requires the official Agent ID and the expected network', () => {
-  assert.equal(deployment(input).local, false)
+  assert.equal(deployment(input).chainId, 56)
   assert.throws(() => deployment({ ...input, agentID: contracts.Market }), /official Agent ID/)
-  assert.throws(() => deployment({ ...input, chainId: 31337 }), /loopback/)
+  assert.throws(() => deployment({ ...input, chainId: 97 }), /Unsupported chain/)
   assert.throws(() => deployment({ ...input, contracts: {} }), /PassportRegistry/)
 })
 

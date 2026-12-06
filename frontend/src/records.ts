@@ -263,8 +263,8 @@ export async function loadRecords(api: Glyphin, tab: string, account: Address | 
     const indexed = await activity(api, signal)
     if (!indexed) return { rows: [{ title: 'Activity unavailable', detail: 'This deployment does not have an activity feed.' }] }
     return { rows: indexed.map(row => ({ kind: 'event', title: activityNames[row.event] ?? row.event.replace(/([a-z])([A-Z])/g, '$1 $2'),
-      detail: row.module, metric: { value: row.block, label: 'Block' }, advanced: row.hash, link: api.config.local ? undefined : 'View transaction',
-      url: api.config.local ? undefined : `https://bscscan.com/tx/${row.hash}` })) }
+      detail: row.module, metric: { value: row.block, label: 'Block' }, advanced: row.hash, link: 'View transaction',
+      url: `https://bscscan.com/tx/${row.hash}` })) }
   }
   return { rows: [] }
 }

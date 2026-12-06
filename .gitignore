@@ -10,4 +10,7 @@ artifacts/
 !.env.example
 *.tsbuildinfo
 /backend/sdk/abi.ts
-/frontend/public/deployment.local.json
+/frontend/public/deployment.*.json
+/contract/out/
+/contract/cache/
+/broadcast/

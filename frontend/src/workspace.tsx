@@ -91,7 +91,7 @@ export function Workspace({ tab }: { tab: string }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    const endpoint = import.meta.env.VITE_DEPLOYMENT_URL || '/deployment.local.json'
+    const endpoint = import.meta.env.VITE_DEPLOYMENT_URL || '/deployment.json'
     async function check() {
       try {
         const response = await fetch(endpoint, { signal: controller.signal, cache: 'no-store' })
@@ -317,7 +317,7 @@ export function Workspace({ tab }: { tab: string }) {
       <button className="text-button" onClick={() => window.location.reload()}>Retry</button>
     </div>}
     {status && !selection && !walletOpen && !preview && <div className={`notice workspace-status ${failure ? 'error' : ''}`} role={failure ? 'alert' : 'status'}>
-      {status} {hash && api && (api.config.local ? <details><summary>Transaction hash</summary><code>{hash}</code></details> :
+      {status} {hash && api && (
         <a className="inline-link" href={`https://bscscan.com/tx/${hash}`}>View on BscScan</a>)}
     </div>}
 
@@ -394,10 +394,9 @@ export function Workspace({ tab }: { tab: string }) {
           </dl>
         </details>
         {injected ? <button className="workspace-button solid" onClick={sign}>Continue to wallet</button> : <p>
-          {api.config.local ? 'Connect a browser wallet to your local fork to sign this request.' :
-            <>Use the reviewed call with <a className="inline-link" href="https://web3.binance.com/en/dev-docs/products/agentic-wallet/use-cases/developer-mode">Agentic Wallet Developer Mode</a> and confirm in Binance App.</>}
+          Use the reviewed call with <a className="inline-link" href="https://web3.binance.com/en/dev-docs/products/agentic-wallet/use-cases/developer-mode">Agentic Wallet Developer Mode</a> and confirm in Binance App.
         </p>}
-        {!injected && !api.config.local && <details className="workspace-advanced"><summary>Agentic Wallet command</summary>
+        {!injected && <details className="workspace-advanced"><summary>Agentic Wallet command</summary>
           <pre>{`baw contract-call preview --binanceChainId 56 --from ${preview.from} --to ${preview.to} --value ${preview.value} --inputData ${preview.data} --json`}</pre>
         </details>}
       </div>

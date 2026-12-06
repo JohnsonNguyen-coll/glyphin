@@ -24,7 +24,16 @@ Research data reads the public Binance Spot rolling 24-hour ticker and native ba
 
 Set `GLYPHIN_MONITOR_DIR` to the same absolute persistent directory for the web app and a single `npm run research:monitor` worker. The owner of a public task can sign to start or stop scheduled checks. The worker checks supported discussions hourly for the selected period and retains the latest changed observations. Open an observation to review it and separately confirm its anchor. Run `npm run research:monitor -- --once` to process one batch.
 
-For a chain-56 deployment, compile and prepare the unsigned ResearchRegistry transaction with `node contract/scripts/prepare-deployment.mjs ResearchRegistry <officialAgentIdRegistry> <settlementAttestor> <hypothesisReviewer>`. Use distinct operator-controlled addresses for settlement and review. Submit and confirm the deployment from the deployer wallet, then verify the source on BscScan. After setting the address and start block, check that `GET /api/research-task` returns the deployed address, attestor, and reviewer. Start the web server and monitor worker with the same persistent monitor directory.
+### Deploy ResearchRegistry with Foundry
+
+Run `npm ci` from the repository root to install the pinned Forge CLI. In the root `.env`, set `GLYPHIN_DEPLOYER_PRIVATE_KEY`, `GLYPHIN_SETTLEMENT_ATTESTOR` and `GLYPHIN_HYPOTHESIS_REVIEWER`. Choose distinct public addresses for settlement and review. The deployer wallet needs BNB for gas. The signing key is read locally from `.env`, which Git ignores. The app itself uses settings from `frontend/.env.local`. Set `GLYPHIN_DEPLOY_RPC` in the root `.env` if you use a different HTTPS BNB Smart Chain RPC.
+
+```powershell
+npm run test:contracts
+npm run deploy:preview
+```
+
+Check the deployer, role addresses, and gas estimate in the preview. `npm run deploy:mainnet` sends the deployment transaction. Foundry uses the official Agent ID registry on chain 56 and prints the transaction hash plus the values for `GLYPHIN_RESEARCH_REGISTRY` and `GLYPHIN_RESEARCH_START_BLOCK` after confirmation. Copy those two public values to `frontend/.env.local` or your server environment, then restart the web app. `GET /api/research-task` returns the registry address, settlement attestor, and reviewer. Verify the Solidity source on BscScan and start the web server and monitor worker with the same persistent monitor directory.
 
 Set `GLYPHIN_PRODUCT_API_URL` to a trusted service with GET routes `tasks`, `reports`, `analysts`, `analysts/<address>`, and `tasks/<id>/versions`. Use the schemas in `frontend/lib/data/catalog-schema.ts` and `workspace-schema.ts`. Only public tasks appear in the explorer. A version manifest item contains a version number and the exact JSON string committed by its on-chain hash. Without manifests, the workspace shows confirmed hashes and receipt links. The unindexed explorer and evidence list are bounded to recent records.
 
@@ -64,9 +73,9 @@ The existing BNB Chain credential modules remain accessible from their explicit 
 |---|---|
 | `frontend/` | Next.js App Router, shared UI and typed data, alongside the prior Vite research desk under `src/`. Outputs are `.next/` for Next.js and `dist/` for Vite. |
 | `backend/` | MCP server under `mcp/`, event indexer under `indexer/`, shared connection code under `shared/`, reusable TypeScript SDK under `sdk/`, and agent skills under `skills/`. |
-| `contract/` | Solidity source under `src/`, compile and deployment scripts under `scripts/`, and Anvil fork tests under `tests/`. Generated verification artifacts go to `contract/artifacts/`. |
+| `contract/` | Solidity source under `src/`, compile and deployment scripts under `scripts/`, and Foundry tests under `tests/`. Generated SDK verification artifacts go to `contract/artifacts/`. |
 
-Run the npm scripts from the repository root. The contract compiler also generates the ABI consumed through the shared SDK, and both the frontend and backend read the local deployment file written by the contract scripts.
+Run the npm scripts from the repository root. `npm run compile` generates the ABI consumed through the shared SDK. The legacy workspace and legacy services read the public deployment manifest for their contracts.
 
 ## Run locally
 
@@ -80,24 +89,7 @@ npm test
 
 Open `http://localhost:5173/app/profile/credentials` for the legacy credential workspace and `/docs` for its guide. Horizontal navigation covers Profile, League, Market, Court, Rounds, Trust, Policy and Activity. League, work briefs, disputes and funding rounds accept a trailing numeric ID. Configure SPA fallback to `index.html` on any future static host.
 
-### BNB Chain fork
-
-Set `GLYPHIN_FORK_URL` to an archive-capable HTTPS BNB Chain endpoint in your shell. Keep upstream keys out of the browser configuration. Run the following in separate terminals, in order.
-
-```powershell
-npm run chain
-npm run deploy:local
-npm run indexer
-npm run dev:legacy
-```
-
-The fork is bound to loopback on port 8545 and has chain ID **31337**. The deployment script checks that chain ID and reads the official Agent ID name before deploying. It writes the ignored `frontend/public/deployment.local.json`, which the app validates before enabling transactions. Public upstreams may restrict historical state or rate-limit fork requests, so choose an endpoint with archive support. On the fork, the Agent ID contract and state come from BNB Chain. Browser users still need a wallet with an Agent ID in that state to register. An arbitrary new local account does not automatically qualify.
-
-Run `npm run test:fork` against a fresh Anvil fork. The suite reads real Agent ID balances and a Chainlink price reference, and uses local-only accounts and time changes to cover registration, forecast submission, issuer permissions, work fulfillment, dispute resolution, matching, endorsements and spending limits. If the RPC limits recent event queries, provide five public Agent ID holder addresses in `GLYPHIN_FORK_HOLDERS` as a comma-separated list.
-
-`npm run test:fork -- --preview` keeps the verified test deployment and its confirmed fork events for browser review. It also refreshes the local deployment JSON. Run this mode on a dedicated dev fork. The default test restores its snapshot. Production builds exclude the fork configuration.
-
-Compile with `npm run compile`. This produces contract ABI, bytecode, and `contract/artifacts/standard-input.json` for verification. The configuration is shown in [.env.example](.env.example). Copy just the public values that belong in the browser into a deployment JSON and set `VITE_DEPLOYMENT_URL`. Avoid embedding private RPC URLs or API keys in public frontend configuration.
+Compile with `npm run compile`. This produces contract ABI, bytecode, and `contract/artifacts/standard-input.json` for verification. For the legacy workspace, serve a BNB Smart Chain deployment manifest at `/deployment.json` or set `VITE_DEPLOYMENT_URL` to its public path. Set `GLYPHIN_DEPLOYMENT` to the corresponding file for the legacy indexer and MCP process. Copy only public values into the manifest. See [.env.example](.env.example).
 
 ## Protocol and applications
 
@@ -144,13 +136,13 @@ Point a stdio MCP client at `node node_modules/tsx/dist/cli.mjs backend/mcp/serv
 
 Example prompts include “Check the qualifications on my profile”, “Prepare a forecast of 82.5% for round 1” and “Find a gated brief my League credential qualifies me to accept”. The [agent skill](skills/glyphin/SKILL.md) describes the review step and the wallet handoff.
 
-In the browser, connect a compatible wallet for preview and signing, or enter your own Agentic Wallet address to prepare a request. On chain 56, the dialog shows the command for the official Developer Mode CLI. Its native value is in wei. Use the same sender that holds Agent ID. Run the official preview, check the parsed request and warnings, and proceed with the wallet's confirmation flow only after explicit approval. A local fork cannot be signed through the Binance chain-56 CLI. [Binance Developer Mode](https://web3.binance.com/en/dev-docs/products/agentic-wallet/use-cases/developer-mode)
+In the browser, connect a compatible wallet for preview and signing, or enter your own Agentic Wallet address to prepare a request. The dialog shows the command for the official Developer Mode CLI. Its native value is in wei. Use the same sender that holds Agent ID. Run the official preview, check the parsed request and warnings, and proceed with the wallet's confirmation flow only after explicit approval. [Binance Developer Mode](https://web3.binance.com/en/dev-docs/products/agentic-wallet/use-cases/developer-mode)
 
 ### Indexer
 
 `GET /events?limit=30` lists confirmed event records, and `GET /health` exposes the last indexed block and upstream failure state. The service uses a 15-block delay on BNB Chain, persists checkpoints with block hashes, and drops affected records after a reorg. It writes a local JSON snapshot keyed by chain and registry address. Run one process per deployment directory. The web app reads current contract data via RPC and uses indexed events for activity and leaderboard. BNB Chain transaction links open BscScan.
 
-### Prepare a BNB Chain deployment
+### Prepare legacy contracts for BNB Smart Chain
 
 1. Compile and record the exact compiler version and optimization settings. Confirm the registry address `0x60b9262456de011f7d15a54cdd8c48baaa8b022f` on chain 56. [Binance hackathon announcement](https://www.binance.com/en/support/announcement/detail/95f5dbe0ea674a48a739b59e046648bf)
 2. Prepare constructor transactions with `node contract/scripts/prepare-deployment.mjs PassportRegistry`, then the remaining contracts with their prerequisite addresses. See the argument map in that script. It prints unsigned calldata and uses no signer. Mainnet contract creation needs a user-controlled deployer and deliberate signing.

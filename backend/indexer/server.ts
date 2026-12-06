@@ -5,7 +5,7 @@ import { abi, modules, type Module } from '../sdk/index.js'
 import { connect, stringify } from '../shared/runtime.js'
 
 const api = await connect()
-const confirmationDepth = api.config.local ? 0n : 15n
+const confirmationDepth = 15n
 const start = BigInt(api.config.startBlock)
 const namespace = `${api.config.chainId}-${api.config.contracts.PassportRegistry.toLowerCase()}`
 const filename = `.glyphin/${namespace}.json`

@@ -10,13 +10,9 @@
     "compile": "node contract/scripts/compile.mjs",
     "pretest": "npm run compile",
     "test": "tsx --test frontend/tests/sdk.test.ts",
-    "pretest:fork": "npm run compile",
-    "test:fork": "node contract/tests/fork.mjs",
-    "pretest:research:fork": "npm run compile",
-    "test:research:fork": "node contract/tests/research-registry-fork.mjs",
-    "chain": "node contract/scripts/fork.mjs",
-    "predeploy:local": "npm run compile",
-    "deploy:local": "node contract/scripts/deploy.mjs",
+    "test:contracts": "node node_modules/@foundry-rs/forge/bin.mjs test",
+    "deploy:preview": "node --env-file-if-exists=.env contract/scripts/deploy-research.mjs preview",
+    "deploy:mainnet": "node --env-file-if-exists=.env contract/scripts/deploy-research.mjs broadcast",
     "premcp": "node contract/scripts/compile.mjs --quiet",
     "mcp": "tsx backend/mcp/server.ts",
     "preindexer": "npm run compile",
@@ -60,6 +56,7 @@
     "zod": "3.25.76"
   },
   "devDependencies": {
+    "@foundry-rs/forge": "1.7.1",
     "@types/node": "22.15.3",
     "@types/react": "19.1.10",
     "@types/react-dom": "19.1.7",
@@ -67,13 +64,6 @@
     "tsx": "4.20.6",
     "typescript": "5.9.3",
     "vite": "6.4.1"
-  },
-  "optionalDependencies": {
-    "@foundry-rs/anvil-darwin-amd64": "1.7.1",
-    "@foundry-rs/anvil-darwin-arm64": "1.7.1",
-    "@foundry-rs/anvil-linux-amd64": "1.7.1",
-    "@foundry-rs/anvil-linux-arm64": "1.7.1",
-    "@foundry-rs/anvil-win32-amd64": "1.7.1"
   },
   "engines": {
     "node": ">=22"

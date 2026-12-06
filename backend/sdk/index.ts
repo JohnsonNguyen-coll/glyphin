@@ -10,12 +10,11 @@ export const BNB_RPC = 'https://bsc-dataseed.bnbchain.org'
 export const modules = ['PassportRegistry', 'CredentialHub', 'League', 'Market', 'Court', 'Rounds', 'TrustGraph', 'PolicyVault', 'WorkAccess'] as const
 export type Module = typeof modules[number]
 export type Deployment = {
-  chainId: 56 | 31337
+  chainId: 56
   rpc: string
   startBlock: number
   agentID: Address
   contracts: Record<Module, Address>
-  local: boolean
   indexer?: string
 }
 
@@ -30,29 +29,26 @@ export async function agentIDBalance(holder: Address, rpc = BNB_RPC) {
 export function deployment(input: unknown): Deployment {
   if (!input || typeof input !== 'object') throw new Error('Deployment configuration missing')
   const data = input as Partial<Deployment>
-  if (data.chainId !== 56 && data.chainId !== 31337) throw new Error('Unsupported chain')
+  if (data.chainId !== 56) throw new Error('Unsupported chain')
   if (typeof data.startBlock !== 'number' || !Number.isSafeInteger(data.startBlock) || data.startBlock < 0) throw new Error('Invalid deployment block')
   if (!data.rpc || !data.agentID || !isAddress(data.agentID) || data.agentID.toLowerCase() !== OFFICIAL_AGENT_ID) {
     throw new Error('The official Agent ID registry is required')
   }
   const rpc = new URL(data.rpc)
-  if (data.chainId === 31337 && (!['localhost', '127.0.0.1', '[::1]'].includes(rpc.hostname) || !['http:', 'https:'].includes(rpc.protocol))) {
-    throw new Error('Local fork RPC must use HTTP(S) on loopback')
-  }
-  if (data.chainId === 56 && rpc.protocol !== 'https:') throw new Error('BNB Chain RPC must use HTTPS')
+  if (rpc.protocol !== 'https:') throw new Error('BNB Chain RPC must use HTTPS')
   const contracts = {} as Deployment['contracts']
   for (const name of modules) {
     const address = data.contracts?.[name]
     if (!address || !isAddress(address) || BigInt(address) === 0n) throw new Error(`Invalid ${name} address`)
     contracts[name] = getAddress(address)
   }
-  return { ...data, agentID: getAddress(data.agentID), contracts, local: data.chainId === 31337 } as Deployment
+  return { ...data, agentID: getAddress(data.agentID), contracts } as Deployment
 }
 
 export function createGlyphin(config: Deployment) {
   const chain = defineChain({
     id: config.chainId,
-    name: config.local ? 'BNB Chain local fork' : 'BNB Smart Chain',
+    name: 'BNB Smart Chain',
     nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
     rpcUrls: { default: { http: [config.rpc] } },
   })

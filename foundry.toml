@@ -1,0 +1,13 @@
+[profile.default]
+src = "contract/src"
+test = "contract/tests"
+script = "contract/scripts"
+out = "contract/out"
+cache_path = "contract/cache"
+solc_version = "0.8.30"
+evm_version = "shanghai"
+optimizer = true
+optimizer_runs = 200
+
+[rpc_endpoints]
+bsc = "${GLYPHIN_DEPLOY_RPC}"
