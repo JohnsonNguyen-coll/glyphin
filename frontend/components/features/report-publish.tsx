@@ -27,8 +27,9 @@ type EvidenceSeed = { task: string; version: string }
 
 function Publisher({ seed }: { seed?: EvidenceSeed }) {
   const { address } = useConnection()
-  const profile = useAnalyst(address ?? '')
   const config = useQuery({ queryKey: ['publication-config'], queryFn: ({ signal }) => request<{ threshold: number | null }>('/api/report-publication', signal) })
+  const requiresTrackRecord = (config.data?.threshold ?? 0) > 0
+  const profile = useAnalyst(requiresTrackRecord ? address ?? '' : '')
   const registry = useResearchTaskRegistry()
   const client = usePublicClient({ chainId: bsc.id })
   const wallet = useWalletClient({ chainId: bsc.id })
@@ -59,8 +60,9 @@ function Publisher({ seed }: { seed?: EvidenceSeed }) {
     setValues({ ...fields, taskId: seed.task, version: seed.version })
     setSeedStatus('missing')
   }, [seed, address, contractAddress])
-  if (config.isPending || profile.isPending) return <LoadingState />
-  if (config.isError || profile.isError) return <ErrorState detail={t.product.thresholdMissing} onRetry={() => { void config.refetch(); void profile.refetch() }} />
+  if (config.isPending || registry.isPending || (requiresTrackRecord && profile.isPending)) return <LoadingState />
+  if (config.isError || registry.isError || (requiresTrackRecord && profile.isError)) return <ErrorState detail={t.product.thresholdMissing}
+    onRetry={() => { void config.refetch(); void registry.refetch(); if (requiresTrackRecord) void profile.refetch() }} />
   if (threshold === null || threshold === undefined || !registry.data?.address) return <Card><p>{t.product.thresholdMissing}</p></Card>
   if (threshold > 0 && (accuracy === undefined || accuracy < threshold)) return <Card><h2>{t.product.threshold}</h2><ProgressBar label={t.product.nextTier} value={accuracy ?? 0} max={threshold} /><p>{threshold}%</p></Card>
   const assign = (field: keyof typeof fields, value: string) => setValues(current => ({ ...current, [field]: value }))

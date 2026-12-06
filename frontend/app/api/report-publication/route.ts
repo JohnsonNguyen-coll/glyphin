@@ -24,7 +24,8 @@ async function anchorTransaction(registry: Address, taskId: bigint, version: big
 function threshold() {
   const raw = process.env.GLYPHIN_PUBLISHER_ACCURACY
   const external = !!process.env.GLYPHIN_PRODUCT_API_URL && !!process.env.GLYPHIN_PRODUCT_API_TOKEN
-  return (external || builtInReportStoreConfigured()) && raw?.trim() ? z.number().min(0).max(100).parse(Number(raw)) : null
+  if (!external && !builtInReportStoreConfigured()) return null
+  return z.number().min(0).max(100).parse(Number(raw?.trim() || '0'))
 }
 export function GET() { try { return Response.json({ threshold: threshold() }) } catch { return new Response(null, { status: 503 }) } }
 export async function POST(request: Request) {

@@ -95,7 +95,7 @@ export const docPages: readonly DocPage[] = [
     action: { label: 'Open Research', href: '/app/research' },
     sections: [
       { heading: 'Start a conversation', paragraphs: ['Use Agent chat to ask about crypto concepts, the latest coverage or how Glyphin works. Connect the wallet that holds your Agent ID and choose Ask agent. You can start without choosing an article. The wallet signature authorizes chat without a transaction or gas fee.', 'Find coverage opens a separate search panel that guests can use. Choose Ask about this to bring a specific story into the conversation.'] },
-      { heading: 'Research a story', paragraphs: ['Choose Research story to create a task from an article. After the transaction confirms, the agent starts with your question. The workspace keeps evidence and the saved conversation together.'] },
+      { heading: 'Research a story', paragraphs: ['Choose Research story to create a task from an article. After the transaction confirms, the agent starts with your question. The task shows whether research is running, completed or incomplete. If a reply stops, open the question and choose Retry reply.'] },
       { heading: 'Return to a task', paragraphs: ['Research history lists tasks saved for your connected wallet in this browser. Search task titles and conversations or open a recent entry to continue. The workspace also has a Research history button.'] },
       { heading: 'Ask and verify', paragraphs: ['Task owners can ask questions about the linked discussion from the workspace when the research agent is available. Its answers use material from that discussion and the recent conversation. Check the source before relying on a claim.', 'A compatible browser can transcribe voice input into the text field. Review and edit it before sending.'] },
       { heading: 'Review the evidence timeline', entries: [
@@ -108,8 +108,9 @@ export const docPages: readonly DocPage[] = [
         { title: 'Review what changed', detail: 'Compare the result with your last recorded version in this browser. Add findings and open questions, or start by reusing the latest agent answer.' },
         { title: 'Record the version', detail: 'Preview the exact report text and review the anchor transaction. Once confirmed, Open report draft fills the publication form with that version’s text.' },
       ], note: 'The anchor records a fingerprint. Use Share version on a public task to make the full text available to readers after reviewing it.' },
-      { heading: 'Ask questions that can be audited', paragraphs: ['For a governance proposal, ask the agent what changed since the original announcement and request the specific sources supporting each claim. Follow up on uncertain findings by asking what evidence would settle them.'] },
+      { heading: 'Verify an Aave proposal', paragraphs: ['Ask about an Aave Governance V3 proposal by title, ID or link. Glyphin checks the Ethereum governance contract and verifies the payload receipts on the target networks when available. The answer links to verified transactions and identifies any missing evidence.'] },
       { heading: 'Check market and wallet data', paragraphs: [
+        'To review recent external wallet activity, ask the agent about a public address and name the network. Glyphin uses BNB Smart Chain when the question does not name a network. Results include the time range checked, activity totals and links to recent transactions when history is available.',
         'Research data shows Binance Spot 24-hour prices and quote volume for a symbol such as BNBUSDT. A public BNB Chain address returns its native balance and account nonce at the same block.',
         'In Source evidence, add either observation to your draft before recording a version. The draft retains the source and check time.',
       ] },
@@ -152,7 +153,7 @@ export const docPages: readonly DocPage[] = [
         { label: 'Access', detail: 'Open the report while connected as the purchasing holder. Glyphin checks the current entitlement and verifies the report content before returning it.' },
       ] },
       { heading: 'Publish from research', steps: [
-        { title: 'Select your task and version', detail: 'Use a task you own and a version recorded for that task. The publishing flow checks your analyst eligibility.' },
+        { title: 'Select your task and version', detail: 'Use a task you own and a version anchored on-chain. Your wallet must hold Agent ID. New creators can publish before resolving a hypothesis.' },
         { title: 'Prepare the preview and full report', detail: 'Enter the title, category and preview. The full Markdown must match the recorded evidence fingerprint exactly. Add source URLs for readers to review.' },
         { title: 'Set the price and review', detail: 'Enter the USDC price and access duration. The report service handles the duration. Review the on-chain publication and the separate signature that saves the listing.' },
         { title: 'Open the published preview', detail: 'Use the link shown after publication to review the report’s title, creator and price.' },

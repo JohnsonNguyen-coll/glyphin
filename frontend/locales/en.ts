@@ -58,7 +58,7 @@ export const en = {
     addresses: 'Public wallet addresses', addressPlaceholder: '0x… Separate addresses with spaces or commas',
     addressError: 'Enter one to ten valid wallet addresses. Use 0x addresses only.',
     questionRequired: 'Enter a research question.', sourceRequired: 'Select at least one data source.',
-    hypothesis: 'Hypothesis', hypothesisHelp: 'Optional. Draft a measurable claim and deadline. You can register it for review from a public task.',
+    hypothesis: 'Hypothesis', hypothesisHelp: 'Optional. Example: Aave proposal #550 will be executed by December 15. Register a claim on a public task to have the outcome reviewed after the deadline.',
     claim: 'Checkable claim', deadline: 'Deadline', deadlineError: 'Set a claim and a future deadline to track a hypothesis.',
     fee: 'Estimated network fee', estimating: 'Estimating…', feeFailed: 'Could not estimate the network fee. Check the wallet’s balance and try again.',
     registryMissing: 'Task creation becomes available when the research registry is configured.',

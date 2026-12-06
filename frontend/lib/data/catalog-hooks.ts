@@ -8,5 +8,6 @@ export function useCatalog<K extends keyof Catalog>(kind: K) {
   return useQuery({ queryKey: ['product', kind], queryFn: ({ signal }) => request<Catalog[K][]>('/api/product/' + kind, signal), staleTime: 30_000 })
 }
 export function useAnalyst(address: string) {
-  return useQuery({ queryKey: ['analyst', address], queryFn: ({ signal }) => request<AnalystProfile | null>('/api/product/analyst?address=' + encodeURIComponent(address), signal) })
+  return useQuery({ queryKey: ['analyst', address], enabled: !!address,
+    queryFn: ({ signal }) => request<AnalystProfile | null>('/api/product/analyst?address=' + encodeURIComponent(address), signal) })
 }
