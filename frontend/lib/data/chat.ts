@@ -112,9 +112,10 @@ export function useResearchChat(key: string, enabled: boolean, defaultSource?: s
     }
   }
 
-  function send(text = current.current.draft, context?: ResearchChatContext) {
+  function send(text = current.current.draft, context?: ResearchChatContext, options?: { onlyIfEmpty: boolean }) {
     if (!ready || !enabled || running.current) return false
     const next = sync()
+    if (options?.onlyIfEmpty && next.messages.length) return false
     const prompt = text.trim()
     if (!prompt) return false
     const message: ChatMessage = { id: crypto.randomUUID(), role: 'user', text: prompt,

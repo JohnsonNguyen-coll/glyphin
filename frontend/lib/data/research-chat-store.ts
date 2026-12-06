@@ -18,6 +18,18 @@ export const chatChangeEvent = 'glyphin:research-chat'
 export const chatStorageKey = (owner: Address, contract: Address, id: string) =>
   'glyphin.chat.' + getAddress(owner) + ':' + getAddress(contract) + ':' + id
 
+export function queueTaskResearch(key: string) {
+  try { sessionStorage.setItem(key + ':start', '1') } catch { /* The workspace also lets users start research directly. */ }
+}
+
+export function takeTaskResearch(key: string) {
+  try {
+    if (sessionStorage.getItem(key + ':start') !== '1') return false
+    sessionStorage.removeItem(key + ':start')
+    return true
+  } catch { return false }
+}
+
 export function parseStoredChat(raw: string | null): StoredChat {
   const parsed = raw ? JSON.parse(raw) : undefined
   const messages = Array.isArray(parsed) ? parsed : parsed?.messages

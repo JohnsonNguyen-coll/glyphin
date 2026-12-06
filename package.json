@@ -18,7 +18,6 @@
     "preindexer": "npm run compile",
     "indexer": "tsx backend/indexer/server.ts",
     "research:api": "tsx backend/research/server.ts",
-    "research:monitor": "node --env-file-if-exists=frontend/.env.local --import tsx backend/research/monitor.ts",
     "research:mcp": "tsx backend/mcp/research.ts",
     "predev:legacy": "npm run compile",
     "dev:legacy": "vite frontend --host 127.0.0.1",

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useConnection, useSwitchChain } from 'wagmi'
 import { bsc } from 'viem/chains'
@@ -8,6 +9,7 @@ import type { StoryDetail } from '../../backend/research/news'
 import { useAgentIdentity } from '@/lib/data/hooks'
 import { useTaskCreation } from '@/lib/data/task-hooks'
 import { researchSources, walletAddresses, workspacePath, type ResearchSource, type TaskBrief } from '@/lib/data/research-task'
+import { chatStorageKey, queueTaskResearch } from '@/lib/data/research-chat-store'
 import { AGENT_ID_GUIDE } from '@/lib/data/network'
 import { t } from '@/locales'
 import { researchWorkspace } from '@/locales/research-workspace'
@@ -20,14 +22,15 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
   story: Pick<StoryDetail, 'id' | 'title' | 'url'>; focusAssignment: boolean; initialPrompt?: string; layout?: 'story' | 'inline'
 }) {
   const identity = useAgentIdentity()
+  const router = useRouter()
   const { address } = useConnection()
   const switchChain = useSwitchChain()
   const showWallet = useWalletDialog()
   const heading = useRef<HTMLHeadingElement>(null)
+  const started = useRef('')
   const formId = useId()
   const suggested = t.story.suggested.replace('{title}', story.title).slice(0, 1200)
   const [question, setQuestion] = useState(initialPrompt?.trim().slice(0, 1200) || suggested)
-  const [duration, setDuration] = useState<7 | 14 | 30>(7)
   const [isPublic, setPublic] = useState(false)
   const [sources, setSources] = useState<ResearchSource[]>(['official', 'governance', 'onchain'])
   const [walletInput, setWalletInput] = useState('')
@@ -43,13 +46,23 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
   const validBrief = !!question.trim() && sources.length > 0 && !!publicWallets && (!wantsWallets || publicWallets.length > 0)
     && (!claim && !deadline || !!claim && deadlineValid)
   const brief: TaskBrief | undefined = validBrief ? {
-    storyId: story.id, source: story.url, question: question.trim(), duration, isPublic, sources,
+    storyId: story.id, source: story.url, question: question.trim(), isPublic, sources,
     publicWallets, hypothesis: claim, deadline: deadlineDate?.toISOString() ?? '',
   } : undefined
   const eligible = identity.data?.status === 'held'
   const task = useTaskCreation(story.id, brief, eligible)
   const disabled = task.busy || !!task.pending || !!task.success
   useEffect(() => { if (focusAssignment) heading.current?.focus() }, [focusAssignment])
+
+  useEffect(() => {
+    const success = task.success
+    if (!success?.localSaved) return
+    const key = chatStorageKey(success.owner, success.contract, success.id)
+    if (started.current === key) return
+    started.current = key
+    queueTaskResearch(key)
+    router.replace(workspacePath(success.id, success.contract))
+  }, [router, task.success])
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -81,8 +94,7 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
     <Card className="assign-card">
       <h2 id="assign" ref={heading} tabIndex={-1}>{t.story.assign}</h2>
       <p>{t.tracking.assignDetail}</p>
-      <p className="assignment-risk">{/^(aave|uniswap|arbitrum)-/.test(story.id)
-        ? researchWorkspace.monitorAfterCreate : researchWorkspace.articleTask}</p>
+      <p className="assignment-risk">{researchWorkspace.startAfterCreate}</p>
       {!address && <p className="assignment-gate">{t.story.connectGate}</p>}
       {address && identity.data?.status === 'not-held' && <p className="assignment-gate">{t.tracking.gateDetail}</p>}
       {address && identity.isError && <p role="alert">{t.wallet.unknown}</p>}
@@ -101,11 +113,6 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
             </div>
             <StoryVoice onTranscript={transcript => setQuestion(current => (current === suggested ? transcript : (current + ' ' + transcript).trim()).slice(0, 1200))} />
             <div className="assign-options">
-              <div><label htmlFor={formId + '-duration'}>{t.story.duration}</label>
-                <Dropdown id={formId + '-duration'} disabled={disabled} value={String(duration)}
-                  onChange={value => { setDuration(Number(value) as 7 | 14 | 30); setValidation('') }}
-                  options={[7, 14, 30].map(days => ({ value: String(days), label: t.story.days.replace('{days}', String(days)) }))} />
-              </div>
               <div><label htmlFor={formId + '-visibility'}>{t.story.visibility}</label>
                 <Dropdown id={formId + '-visibility'} descriptionId={formId + '-visibility-help'} disabled={disabled}
                   value={isPublic ? 'public' : 'private'} onChange={value => { setPublic(value === 'public'); setValidation('') }}

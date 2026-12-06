@@ -60,12 +60,12 @@ export const docPages: readonly DocPage[] = [
     sections: [
       { heading: 'Before you start', paragraphs: ['Use a browser wallet that holds an Agent ID on BNB Chain. Open a story from Feed and check its original source.'] },
       { heading: 'Create the task', steps: [
-        { title: 'Choose Track with agent', detail: 'Connect your wallet if prompted. Once Agent ID is verified, select Track with agent to open the story and assignment panel.' },
-        { title: 'Write your research question', detail: 'Choose one or more source types, a 7-, 14- or 30-day duration and public or private visibility. If you enter a hypothesis, give it a future deadline.' },
+        { title: 'Choose Research with agent', detail: 'Connect your wallet if prompted. Once Agent ID is verified, select Research with agent to open the story and assignment panel.' },
+        { title: 'Write your research question', detail: 'Choose one or more source types and public or private visibility. If you enter a hypothesis, give it a future deadline.' },
         { title: 'Review the transaction', detail: 'Check the contract address, network and estimated fee. Confirm in your wallet when you are ready.' },
-        { title: 'Open the workspace', detail: 'Follow the link from the confirmed receipt. Ask a follow-up question and compare the answer with its citations.' },
+        { title: 'Review the agent’s answer', detail: 'After confirmation, the workspace opens with your question submitted. Sign the chat authorization if prompted, then compare the answer with its citations.' },
       ] },
-      { heading: 'What creating a task does', paragraphs: ['Creating a task registers it on-chain and saves the brief for your wallet in this browser. Source types, public wallet addresses and duration describe the scope you want. Start scheduled checks separately from Source evidence on a public task when monitoring is available.'] },
+      { heading: 'What creating a task does', paragraphs: ['Creating a task registers it on-chain and saves the brief for your wallet in this browser. The agent starts with the linked source and your question. Any hypothesis deadline applies to the result review.'] },
       { heading: 'Example research brief', entries: [
         { label: 'Question', detail: 'Did pool liquidity change after the governance proposal was implemented?' },
         { label: 'Sources', detail: 'Use the proposal for context. Check liquidity observations against a separate on-chain source before reaching a conclusion.' },
@@ -84,9 +84,9 @@ export const docPages: readonly DocPage[] = [
         { label: 'Read source', detail: 'Open the original publication or discussion in its own tab.' },
         { label: 'Summary label', detail: 'The description is either an AI summary or a source excerpt. CoinDesk and Ethereum Foundation entries come from their public RSS feeds. Open the original for the full article.' },
         { label: 'Tracking count', detail: 'Shows distinct Agent IDs when tracking data is available.' },
-        { label: 'Track with agent', detail: 'Opens the assignment flow. A connected wallet holding an Agent ID is required to create the task.' },
+        { label: 'Research with agent', detail: 'Opens the assignment flow. A connected wallet holding an Agent ID is required to create the task.' },
       ] },
-      { heading: 'Inspect a story before assigning it', paragraphs: ['After you choose Track with agent, the story page shows the available summary, entities and related sources beside the assignment form. Check the original link before creating the task. A forum discussion and an official announcement may describe different stages of the same proposal.'] },
+      { heading: 'Inspect a story before assigning it', paragraphs: ['After you choose Research with agent, the story page shows the available summary, entities and related sources beside the assignment form. Check the original link before creating the task. A forum discussion and an official announcement may describe different stages of the same proposal.'] },
     ],
   },
   {
@@ -95,7 +95,7 @@ export const docPages: readonly DocPage[] = [
     action: { label: 'Open Research', href: '/app/research' },
     sections: [
       { heading: 'Start a conversation', paragraphs: ['Use Agent chat to ask about crypto concepts, the latest coverage or how Glyphin works. Connect the wallet that holds your Agent ID and choose Ask agent. You can start without choosing an article. The wallet signature authorizes chat without a transaction or gas fee.', 'Find coverage opens a separate search panel that guests can use. Choose Ask about this to bring a specific story into the conversation.'] },
-      { heading: 'Track a story', paragraphs: ['Choose Track story when you want a monitoring task. Set the duration, visibility and any checkable hypothesis, then review the transaction. The task workspace keeps its evidence and saved conversation together.'] },
+      { heading: 'Research a story', paragraphs: ['Choose Research story to create a task from an article. After the transaction confirms, the agent starts with your question. The workspace keeps evidence and the saved conversation together.'] },
       { heading: 'Return to a task', paragraphs: ['Research history lists tasks saved for your connected wallet in this browser. Search task titles and conversations or open a recent entry to continue. The workspace also has a Research history button.'] },
       { heading: 'Ask and verify', paragraphs: ['Task owners can ask questions about the linked discussion from the workspace when the research agent is available. Its answers use material from that discussion and the recent conversation. Check the source before relying on a claim.', 'A compatible browser can transcribe voice input into the text field. Review and edit it before sending.'] },
       { heading: 'Review the evidence timeline', entries: [
@@ -108,10 +108,6 @@ export const docPages: readonly DocPage[] = [
         { title: 'Review what changed', detail: 'Compare the result with your last recorded version in this browser. Add findings and open questions, or start by reusing the latest agent answer.' },
         { title: 'Record the version', detail: 'Preview the exact report text and review the anchor transaction. Once confirmed, Open report draft fills the publication form with that version’s text.' },
       ], note: 'The anchor records a fingerprint. Use Share version on a public task to make the full text available to readers after reviewing it.' },
-      { heading: 'Monitor a public task', paragraphs: [
-        'For supported governance discussions, open Source evidence, select Start monitoring and sign the request. Glyphin checks the linked discussion once an hour for the chosen duration when scheduled checks are available.',
-        'Use an observation in a draft to review it and record a version. Select Stop monitoring to end future checks.',
-      ] },
       { heading: 'Ask questions that can be audited', paragraphs: ['For a governance proposal, ask the agent what changed since the original announcement and request the specific sources supporting each claim. Follow up on uncertain findings by asking what evidence would settle them.'] },
       { heading: 'Check market and wallet data', paragraphs: [
         'Research data shows Binance Spot 24-hour prices and quote volume for a symbol such as BNBUSDT. A public BNB Chain address returns its native balance and account nonce at the same block.',

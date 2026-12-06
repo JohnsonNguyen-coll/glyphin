@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/primitives'
 
 export interface TransactionReview {
   action: string; amount: string; contract: Address; network: string; gasEstimate?: string; token?: string; recipient?: Address;
+  closeOnSuccess?: boolean;
 }
 type Track = (hash: Hex, verify: () => Promise<boolean>) => void
 type Operation = { review: TransactionReview; submit: (track: Track) => Promise<void> }
@@ -23,17 +24,24 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
   const [walletError, setWalletError] = useState(false)
   const active = useRef(false)
   const target = useRef<HTMLElement | null>(null)
+  const verifying = useRef<Receipt | null>(null)
 
   function close() {
     if (walletBusy) return
+    verifying.current = null
     setOperation(undefined); setReceipt(undefined)
     requestAnimationFrame(() => target.current?.focus())
   }
 
   async function verify(item: Receipt) {
+    verifying.current = item
     setReceipt(item)
     try {
       const status = await item.verify() ? 'success' : 'failed'
+      if (status === 'success' && operation?.review.closeOnSuccess && verifying.current === item) {
+        close()
+        return
+      }
       setReceipt(current => current?.hash === item.hash ? { ...item, status } : current)
     } catch { setReceipt(current => current?.hash === item.hash ? { ...item, status: 'unavailable' } : current) }
   }
@@ -55,6 +63,7 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
 
   return <TxContext.Provider value={(review, submit) => {
     if (operation || active.current) return
+    verifying.current = null
     target.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setWalletError(false); setReceipt(undefined); setOperation({ review, submit })
   }}>{children}

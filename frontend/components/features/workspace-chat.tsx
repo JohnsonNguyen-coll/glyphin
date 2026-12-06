@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useConnection } from 'wagmi'
 import { bsc } from 'viem/chains'
 import { useResearchChat } from '@/lib/data/chat'
-import { chatStorageKey } from '@/lib/data/research-chat-store'
+import { chatStorageKey, takeTaskResearch } from '@/lib/data/research-chat-store'
 import { useAgentIdentity } from '@/lib/data/hooks'
 import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
 import { useWorkspaceVersions } from '@/lib/data/workspace-hooks'
@@ -20,7 +20,6 @@ import { researchWorkspace as copy } from '@/locales/research-workspace'
 import { Gate } from './gate'
 import { EvidenceCard } from './evidence-card'
 import { SourceEvidencePanel } from './source-evidence-panel'
-import { SourceMonitor } from './source-monitor'
 import { ResearchHistory } from './research-history'
 import type { Address } from 'viem'
 
@@ -43,7 +42,8 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
   const toast = useToast()
   const own = address?.toLowerCase() === owner.toLowerCase()
   const canAsk = own && !!brief && chainId === bsc.id && identity.data?.status === 'held'
-  const chat = useResearchChat(chatStorageKey(owner, contract, id), own && !!brief, brief?.storyId)
+  const chatKey = chatStorageKey(owner, contract, id)
+  const chat = useResearchChat(chatKey, own && !!brief, brief?.storyId)
   const lastQuestion = [...chat.messages].reverse().find(message => message.role === 'user')
   const jump = () => { if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; setAtBottom(true) }
 
@@ -57,6 +57,12 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
     return () => window.removeEventListener('keydown', key)
   }, [])
   useEffect(() => { if (atBottom && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight }, [chat.messages, chat.streaming, atBottom])
+
+  useEffect(() => {
+    if (canAsk && brief && chat.ready && !chat.busy && takeTaskResearch(chatKey)) {
+      chat.send(brief.question, undefined, { onlyIfEmpty: true })
+    }
+  }, [brief, canAsk, chat, chatKey])
 
   function send() {
     if (!canAsk || chat.busy || !chat.draft.trim()) return
@@ -110,7 +116,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
         {!own || !brief ? <p className="chat-read-only">{copy.readOnly}</p> : !chat.ready ? <LoadingState />
           : !chat.messages.length && <EmptyState title={t.product.noMessages} detail={t.product.noMessagesDetail}
             action={canAsk ? <div className="chat-starters">
-              <Button variant="secondary" onClick={() => { chat.setDraft(brief.question); draft.current?.focus() }}>{copy.askTaskQuestion}</Button>
+              <Button variant="secondary" onClick={() => chat.send(brief.question, undefined, { onlyIfEmpty: true })}>{copy.askTaskQuestion}</Button>
               {t.product.chatPrompts.map(item => <Button key={item} variant="secondary"
               onClick={() => { chat.setDraft(item); draft.current?.focus() }}>{item}</Button>)}</div> : undefined} />}
         {chat.streaming && <article className="chat-message" data-role="assistant"><header><strong>{copy.assistant}</strong></header><p>{chat.streaming.text}</p></article>}
@@ -150,11 +156,10 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
     </Drawer>
   </section>
     {own && brief && <section id="source-evidence"><Gate requires="agentId">
-      <SourceEvidencePanel id={id} owner={owner} contract={contract} version={version} source={brief.source} isPublic={isPublic} days={brief.duration}
+      <SourceEvidencePanel id={id} owner={owner} contract={contract} version={version} source={brief.source} isPublic={isPublic}
         discussion={/^(aave|uniswap|arbitrum)-/.test(brief.storyId)}
         suggestedNotes={chat.busy ? undefined : [...chat.messages].reverse().find(message => message.role === 'assistant')?.text}
         onRecorded={() => { onRecorded(); if (version > 0n) void versions.refetch() }} />
     </Gate></section>}
-    {isPublic && !(own && brief) && registry.data?.address === contract && <SourceMonitor id={id} contract={contract} />}
   </>
 }

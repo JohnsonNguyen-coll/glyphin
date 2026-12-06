@@ -13,7 +13,7 @@ export const taskAbi = parseAbi([
 export const researchSources = ['official', 'press', 'governance', 'onchain', 'wallets'] as const
 export type ResearchSource = typeof researchSources[number]
 export type TaskBrief = {
-  storyId: string; source: string; question: string; duration: 7 | 14 | 30; isPublic: boolean;
+  storyId: string; source: string; question: string; isPublic: boolean;
   sources: ResearchSource[]; publicWallets: Address[]; hypothesis: string; deadline: string;
 }
 export type PendingResearchTask = { contract: Address; owner: Address; hash: Hex; digest: Hex; salt: string; brief: TaskBrief }

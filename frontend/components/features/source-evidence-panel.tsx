@@ -21,11 +21,10 @@ import { t } from '@/locales'
 import { evidence } from '@/locales/evidence'
 import { observations } from '@/locales/observations'
 import { ResearchDataTools } from './research-data-tools'
-import { SourceMonitor } from './source-monitor'
 
-export function SourceEvidencePanel({ id, owner, contract, version, source, isPublic, days, discussion, suggestedNotes, onRecorded }: {
+export function SourceEvidencePanel({ id, owner, contract, version, source, isPublic, discussion, suggestedNotes, onRecorded }: {
   id: string; owner: Address; contract: Address; version: bigint; source: string; isPublic: boolean;
-  days: 7 | 14 | 30; discussion: boolean; suggestedNotes?: string; onRecorded: () => void
+  discussion: boolean; suggestedNotes?: string; onRecorded: () => void
 }) {
   const key = sourceEvidenceKey(owner, contract, id)
   const cache = useQueryClient()
@@ -127,11 +126,6 @@ export function SourceEvidencePanel({ id, owner, contract, version, source, isPu
       <Button variant="secondary" disabled={checking || !!pending || saved.isPending} onClick={() => void check()}>{checking ? evidence.checking : evidence.check}</Button>
     </div>
     <p>{discussion ? evidence.scope : evidence.articleScope}</p>
-    {discussion && isPublic && write.contract?.toLowerCase() === contract.toLowerCase() && <SourceMonitor id={id} contract={contract}
-      control={pending ? undefined : { owner, source, days, onReview: observation => {
-        setMessage('')
-        setSnapshot(observation)
-      } }} />}
     {snapshot && <div className="feature-card">
       <h3>{snapshot.title}</h3>
       <p>{evidence.captured} <time dateTime={snapshot.capturedAt}>{new Date(snapshot.capturedAt).toLocaleString()}</time>

@@ -112,7 +112,7 @@ export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, e
     const intent = { owner, contract, brief, salt: salt.current, digest: taskCommitment(brief, salt.current) }
     try {
       const estimate = await quoteTask(client, contract, owner, intent.digest, brief.isPublic)
-      openConfirm({ action: t.story.create, amount: '0', token: 'BNB', contract, network: bsc.name, gasEstimate: estimate.fee }, async track => {
+      openConfirm({ action: t.story.create, amount: '0', token: 'BNB', contract, network: bsc.name, gasEstimate: estimate.fee, closeOnSuccess: true }, async track => {
         setSending(true)
         try {
           const connected = getConnection(config)
@@ -124,7 +124,8 @@ export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, e
           rememberPendingTask(task)
           setPending(task)
           track(hash, async () => {
-            const confirmed = await client.waitForTransactionReceipt({ hash, confirmations: 2, timeout: 35_000 })
+            const confirmed = await cache.fetchQuery({ queryKey: ['research-task-receipt', hash], staleTime: Infinity,
+              queryFn: () => client.waitForTransactionReceipt({ hash, confirmations: 2, timeout: 35_000 }) })
             return confirmed.status === 'success' && confirmed.logs.some(log => {
               if (log.address.toLowerCase() !== contract.toLowerCase()) return false
               try {

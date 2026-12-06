@@ -48,7 +48,6 @@ export function TaskWorkspace({ id, requestedContract }: { id: string; requested
     <Card>
       <div className="task-owner"><AddressChip address={owner} /><Badge>{isPublic ? t.story.public : t.story.private}</Badge></div>
       {brief ? <dl className="tx-details">
-        <div><dt>{t.story.duration}</dt><dd>{t.story.days.replace('{days}', String(brief.duration))}</dd></div>
         <div><dt>{t.story.sources}</dt><dd>{brief.sources.map(source => t.story.sourceLabels[source]).join(', ')}</dd></div>
         {brief.hypothesis && <div><dt>{t.story.hypothesis}</dt><dd>{brief.hypothesis}</dd></div>}
         {brief.deadline && <div><dt>{t.story.deadline}</dt><dd><time dateTime={brief.deadline}>{new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(brief.deadline))}</time></dd></div>}

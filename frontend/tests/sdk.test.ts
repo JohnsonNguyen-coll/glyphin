@@ -6,10 +6,9 @@ import { decodeFunctionData, keccak256, stringToHex, verifyMessage, verifyTypedD
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import { OFFICIAL_AGENT_ID, abi, createGlyphin, deployment, modules } from '../../backend/sdk/index.js'
 import { actions, parseAction } from '../src/actions.js'
-import { parseStoredChat, resolveChatTurn, type ChatMessage } from '../lib/data/research-chat-store.js'
+import { parseStoredChat, queueTaskResearch, resolveChatTurn, takeTaskResearch, type ChatMessage } from '../lib/data/research-chat-store.js'
 import { compareSource, evidenceDigest, sourceEvidenceMarkdown, type SourceSnapshot } from '../lib/data/source-evidence.js'
 import { shareEvidenceMessage, shareEvidenceSchema } from '../lib/data/public-evidence.js'
-import { monitorEnds, monitorMessage, updateMonitor } from '../../backend/research/monitor-model.js'
 import { discoverNews } from '../../backend/research/news-discovery.js'
 import type { NewsItem } from '../../backend/research/news.js'
 import { completeWithOpenRouter, streamWithOpenRouter } from '../../backend/research/openrouter.js'
@@ -18,6 +17,25 @@ import { matchesReportPaymentNonce, permit2Matches, permit2ReportMessage, report
 
 const contracts = Object.fromEntries(modules.map((module, index) => [module, `0x${(index + 1).toString(16).padStart(40, '0')}`]))
 const input = { chainId: 56, rpc: 'https://bsc-dataseed.bnbchain.org', startBlock: 1, agentID: OFFICIAL_AGENT_ID, contracts }
+
+test('new task research is started once and only in its own workspace', () => {
+  const existing = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage')
+  const stored = new Map<string, string>()
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    setItem: (key: string, value: string) => stored.set(key, value),
+    getItem: (key: string) => stored.get(key) ?? null,
+    removeItem: (key: string) => stored.delete(key),
+  } })
+  try {
+    queueTaskResearch('task-42')
+    assert.equal(takeTaskResearch('task-43'), false)
+    assert.equal(takeTaskResearch('task-42'), true)
+    assert.equal(takeTaskResearch('task-42'), false)
+  } finally {
+    if (existing) Object.defineProperty(globalThis, 'sessionStorage', existing)
+    else Reflect.deleteProperty(globalThis, 'sessionStorage')
+  }
+})
 
 test('a signed Permit2 nonce is scoped to one registry and report', () => {
   const registry = privateKeyToAccount(generatePrivateKey()).address
@@ -261,22 +279,4 @@ test('sharing evidence signs the exact text for one task, version, transaction a
   assert.notEqual(message, shareEvidenceMessage('https://another.example', contracts.Market, '42', intent))
   assert.ok(message.includes(intent.transaction))
   assert.ok(message.includes(evidenceDigest(intent.markdown)))
-})
-
-test('monitor keeps changed source observations and separates signing to start from signing to stop', () => {
-  const checkedAt = Date.parse('2026-11-30T01:00:00Z')
-  const source = 'https://governance.aave.com/t/1'
-  const start = { action: 'start' as const, source, days: 7 as const, issued: checkedAt }
-  assert.equal(monitorEnds({ ...start, owner: OFFICIAL_AGENT_ID }) - checkedAt, 7 * 86_400_000)
-  assert.notEqual(
-    monitorMessage('https://glyphin.example', contracts.Market, '1', OFFICIAL_AGENT_ID, start),
-    monitorMessage('https://glyphin.example', contracts.Market, '1', OFFICIAL_AGENT_ID, { ...start, action: 'stop' }),
-  )
-  const first = { source: 'Aave Governance', url: source, title: 'Example', capturedAt: new Date(checkedAt).toISOString(),
-    postCount: 1, lastPostAt: null, originalVersion: 1, originalDigest: 'a'.repeat(64) }
-  const state = updateMonitor(undefined, checkedAt, first)
-  const later = { ...first, capturedAt: new Date(checkedAt + 3600_000).toISOString() }
-  assert.equal(updateMonitor(state, checkedAt + 3600_000, later).history.length, 1)
-  assert.equal(updateMonitor(state, checkedAt + 3600_000, { ...later, postCount: 2 }).history.length, 2)
-  assert.deepEqual(updateMonitor(state, checkedAt + 3600_000).history, state.history)
 })
