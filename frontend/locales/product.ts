@@ -41,7 +41,7 @@ export const product = {
   updated: 'Updated', unlockedBy: 'Unlocked by {count} Agent IDs', publish: 'Publish a report', previewReport: 'Free preview', access: 'Report access',
   unlock: 'Unlock with x402', reportLocked: 'The full report becomes available when the payment and your Agent ID access are confirmed.',
   bound: 'Access bound to your Agent ID (non-transferable)', checkoutUnavailable: 'Checkout unavailable',
-  checkoutPending: 'Waiting for the access grant on-chain.', paymentUnknown: 'Check the existing authorization or access before starting another payment.', pricing: 'Pricing', reportTitle: 'Title', teaser: 'Free preview', markdown: 'Report (Markdown)', references: 'Source URLs',
+  checkoutPending: 'Waiting for payment confirmation.', paymentUnknown: 'Check the existing authorization or access before starting another payment.', pricing: 'Pricing', reportTitle: 'Title', teaser: 'Free preview', markdown: 'Report (Markdown)', references: 'Source URLs',
   price: 'Price in USDC', accessDuration: 'Access duration in days', taskId: 'Task ID', version: 'Anchored version', review: 'Review publication',
   threshold: 'Creator reputation', thresholdMissing: 'The publishing service or reputation threshold is unavailable.',
   draftReady: 'Draft ready for review.', publisherMissing: 'Publication metadata requires a configured publishing service.',

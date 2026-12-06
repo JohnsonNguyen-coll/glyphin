@@ -29,7 +29,6 @@ contract ResearchRegistry {
     }
 
     IAgentID public immutable agentID;
-    address public immutable settlementAttestor;
     address public immutable hypothesisReviewer;
     uint256 public taskCount;
     uint256 public resolvedHypothesisCount;
@@ -38,8 +37,6 @@ contract ResearchRegistry {
     mapping(uint256 => mapping(address => bool)) public follows;
     mapping(uint256 => mapping(uint64 => bytes32)) public evidence;
     mapping(bytes32 => address) public sellers;
-    mapping(bytes32 => mapping(address => bool)) public reportAccess;
-    mapping(bytes32 => bool) public usedPayments;
     mapping(bytes32 => mapping(address => mapping(address => uint64))) public readDelegations;
     mapping(uint256 => mapping(uint64 => uint256)) public evidenceTimestamp;
     mapping(uint256 => Hypothesis) public hypotheses;
@@ -52,15 +49,13 @@ contract ResearchRegistry {
     event FollowChanged(uint256 indexed taskId, address indexed holder, bool active);
     event EvidenceAnchored(uint256 indexed taskId, uint64 indexed version, bytes32 digest, address publisher);
     event ReportPublished(bytes32 indexed reportId, uint256 indexed taskId, uint64 version, address indexed seller);
-    event AccessGranted(bytes32 indexed reportId, address indexed buyer, bytes32 indexed paymentId);
     event ReadDelegationChanged(bytes32 indexed reportId, address indexed holder, address indexed delegate, uint64 expiresAt);
     event HypothesisRegistered(uint256 indexed taskId, address indexed owner, uint64 deadline);
     event HypothesisResolved(uint256 indexed taskId, address indexed owner, Outcome outcome, uint64 evidenceVersion);
 
-    constructor(IAgentID identity, address attestor, address reviewer) {
-        require(address(identity).code.length != 0 && attestor != address(0) && reviewer != address(0) && attestor != reviewer, "Invalid configuration");
+    constructor(IAgentID identity, address reviewer) {
+        require(address(identity).code.length != 0 && reviewer != address(0), "Invalid configuration");
         agentID = identity;
-        settlementAttestor = attestor;
         hypothesisReviewer = reviewer;
     }
 
@@ -150,30 +145,17 @@ contract ResearchRegistry {
         emit ReportPublished(reportId, id, version, msg.sender);
     }
 
-    // The attestor verifies settled x402 payments off-chain before recording access.
-    function grantPaidAccess(bytes32 reportId, address buyer, bytes32 paymentId) external {
-        require(msg.sender == settlementAttestor, "Attestor required");
-        require(sellers[reportId] != address(0) && isAgent(buyer), "Report and Agent ID required");
-        require(paymentId != 0 && !usedPayments[paymentId], "Payment already used or missing");
-        usedPayments[paymentId] = true;
-        reportAccess[reportId][buyer] = true;
-        emit AccessGranted(reportId, buyer, paymentId);
-    }
-
+    // Glyphin checks paid access separately when honoring a read delegation.
     function setReadDelegation(bytes32 reportId, address delegate, uint64 expiresAt) external {
         require(delegate != address(0) && delegate != msg.sender, "Invalid delegate");
         if (expiresAt != 0) {
-            require(_canRead(reportId, msg.sender) && expiresAt > block.timestamp, "Invalid access or expiry");
+            require(sellers[reportId] != address(0) && isAgent(msg.sender) && expiresAt > block.timestamp, "Invalid report, holder or expiry");
         }
         readDelegations[reportId][msg.sender][delegate] = expiresAt;
         emit ReadDelegationChanged(reportId, msg.sender, delegate, expiresAt);
     }
 
-    function canReadReport(bytes32 reportId, address holder, address reader) external view returns (bool) {
-        return _canRead(reportId, holder) && (holder == reader || readDelegations[reportId][holder][reader] > block.timestamp);
-    }
-
-    function _canRead(bytes32 reportId, address holder) private view returns (bool) {
-        return (sellers[reportId] == holder || reportAccess[reportId][holder]) && isAgent(holder);
+    function hasReadDelegation(bytes32 reportId, address holder, address reader) external view returns (bool) {
+        return readDelegations[reportId][holder][reader] > block.timestamp;
     }
 }

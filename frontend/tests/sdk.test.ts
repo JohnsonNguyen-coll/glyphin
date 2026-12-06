@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { PGlite } from '@electric-sql/pglite'
 import { decodeFunctionData, keccak256, stringToHex, verifyMessage, verifyTypedData, type Address } from 'viem'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import { OFFICIAL_AGENT_ID, abi, createGlyphin, deployment, modules } from '../../backend/sdk/index.js'
@@ -12,10 +14,60 @@ import { discoverNews } from '../../backend/research/news-discovery.js'
 import type { NewsItem } from '../../backend/research/news.js'
 import { completeWithOpenRouter, streamWithOpenRouter } from '../../backend/research/openrouter.js'
 import { chatAccessCurrent, chatAccessDuration, chatAccessMessage } from '../lib/data/research-chat-access.js'
-import { permit2Matches, permit2ReportMessage, reportPaymentMethod } from '../lib/data/report-payment.js'
+import { matchesReportPaymentNonce, permit2Matches, permit2ReportMessage, reportPaymentMethod, reportPaymentNonce } from '../lib/data/report-payment.js'
 
 const contracts = Object.fromEntries(modules.map((module, index) => [module, `0x${(index + 1).toString(16).padStart(40, '0')}`]))
 const input = { chainId: 56, rpc: 'https://bsc-dataseed.bnbchain.org', startBlock: 1, agentID: OFFICIAL_AGENT_ID, contracts }
+
+test('a signed Permit2 nonce is scoped to one registry and report', () => {
+  const registry = privateKeyToAccount(generatePrivateKey()).address
+  const otherRegistry = privateKeyToAccount(generatePrivateKey()).address
+  const id = keccak256(stringToHex('report'))
+  const other = keccak256(stringToHex('different report'))
+  const nonce = reportPaymentNonce(registry, id, 42n)
+  assert.equal(matchesReportPaymentNonce(registry, id, nonce), true)
+  assert.equal(matchesReportPaymentNonce(registry, other, nonce), false)
+  assert.equal(matchesReportPaymentNonce(otherRegistry, id, nonce), false)
+})
+
+test('Supabase migration restricts report data and activates access only for a unique recorded payment', async () => {
+  const db = new PGlite()
+  try {
+    await db.exec('create role anon; create role authenticated; create role service_role bypassrls;')
+    await db.exec(await readFile(new URL('../../supabase/migrations/20261206000000_report_store.sql', import.meta.url), 'utf8'))
+    const registry = '0x' + '1'.repeat(40), payer = '0x' + '2'.repeat(40), other = '0x' + '3'.repeat(40)
+    const id = '0x' + 'a'.repeat(64), another = '0x' + 'b'.repeat(64)
+    const key = '0x' + 'c'.repeat(64), otherKey = '0x' + 'd'.repeat(64), transaction = '0x' + 'e'.repeat(64)
+    const now = Date.now(), expiry = now + 60_000
+    const reserve = (paymentKey: string, report: string) => db.query<{ first_attempt: boolean }>(
+      'select * from public.glyphin_reserve_report_payment($1,$2,$3,$4,$5,$6)', [registry, paymentKey, report, payer, now + 60_000, 'proof'])
+    const record = async (paymentKey: string, until: number | null) => (await db.query<{ recorded: boolean }>(
+      'select public.glyphin_record_report_payment($1,$2,$3,$4) as recorded', [registry, paymentKey, transaction, until])).rows[0].recorded
+    const active = async (report: string, wallet: string, at: number) => (await db.query(
+      'select 1 from public.glyphin_report_payments where registry=$1 and report=$2 and payer=$3 and expires_at>$4', [registry, report, wallet, at])).rows.length > 0
+
+    await db.exec('set role anon')
+    await assert.rejects(db.query('select content from public.glyphin_reports'), /permission denied/)
+    await assert.rejects(reserve(key, id), /permission denied/)
+    await db.exec('set role authenticated')
+    await assert.rejects(record(key, expiry), /permission denied/)
+    await db.exec('set role service_role')
+    assert.equal((await reserve(key, id)).rows[0]?.first_attempt, true)
+    assert.equal((await reserve(key, id)).rows[0]?.first_attempt, false)
+    assert.equal((await reserve(otherKey, id)).rows.length, 0)
+    assert.equal(await record(key, expiry), false)
+    assert.equal(await record(key, null), true)
+    assert.equal(await active(id, payer, now), false)
+    assert.equal((await reserve(otherKey, another)).rows[0]?.first_attempt, true)
+    assert.equal(await record(otherKey, null), false)
+    assert.equal(await record(key, expiry), true)
+    assert.equal(await record(key, expiry + 1), false)
+    assert.equal(await active(id, payer, now), true)
+    assert.equal(await active(id, other, now), false)
+    assert.equal(await active(another, payer, now), false)
+    assert.equal(await active(id, payer, expiry), false)
+  } finally { await db.close() }
+})
 
 test('OpenRouter sends structured summary requests with the selected model', async context => {
   const schema = { type: 'object' }

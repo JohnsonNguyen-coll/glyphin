@@ -1,5 +1,5 @@
 import { PERMIT2_ADDRESS, permit2WitnessTypes, x402ExactPermit2ProxyAddress } from '@x402/evm'
-import { getAddress, parseAbi, type Address } from 'viem'
+import { encodeAbiParameters, getAddress, keccak256, parseAbi, parseAbiParameters, type Address, type Hex } from 'viem'
 import { z } from 'zod'
 import { nonzeroWallet } from './catalog-schema'
 
@@ -11,6 +11,17 @@ export const reportTokenAbi = parseAbi([
 ])
 
 export const permit2Address = PERMIT2_ADDRESS
+const nonceScope = parseAbiParameters('address registry, bytes32 report')
+const entropySize = 1n << 128n
+
+export function reportPaymentNonce(registry: Address, report: Hex, entropy: bigint) {
+  const digest = BigInt(keccak256(encodeAbiParameters(nonceScope, [registry, report])))
+  return digest / entropySize * entropySize + entropy % entropySize
+}
+
+export function matchesReportPaymentNonce(registry: Address, report: Hex, nonce: bigint) {
+  return nonce === reportPaymentNonce(registry, report, nonce)
+}
 const uint = z.string().regex(/^(?:0|[1-9]\d{0,77})$/).refine(value => BigInt(value) < 2n ** 256n)
 export const permit2Authorization = z.object({
   from: nonzeroWallet, spender: nonzeroWallet, nonce: uint, deadline: uint,

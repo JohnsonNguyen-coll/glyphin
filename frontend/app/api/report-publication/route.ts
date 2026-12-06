@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     if (builtInReportStoreConfigured()) {
       const transaction = await anchorTransaction(registry, BigInt(draft.taskId), BigInt(draft.version), digest, draft.anchorTransaction)
       if (!transaction) return new Response(null, { status: 409 })
-      const stored = saveReport(registry, { ...draft, id: reportId, creator: owner, anchorDigest: digest,
+      const stored = await saveReport(registry, { ...draft, id: reportId, creator: owner, anchorDigest: digest,
         anchorTransaction: transaction, updated: new Date().toISOString() })
       return stored ? Response.json({ id: reportId }) : new Response(null, { status: 409 })
     }

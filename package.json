@@ -56,6 +56,7 @@
     "zod": "3.25.76"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
     "@foundry-rs/forge": "1.7.1",
     "@types/node": "22.15.3",
     "@types/react": "19.1.10",

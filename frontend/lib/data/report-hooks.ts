@@ -1,8 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { x402Client } from '@x402/core/client'
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from '@x402/core/http'
-import { registerExactEvmScheme } from '@x402/evm/exact/client'
 import { formatEther, getAddress, parseUnits, toHex, type Hex } from 'viem'
 import { bsc } from 'viem/chains'
 import { useConfig, useConnection, usePublicClient, useWalletClient } from 'wagmi'
@@ -10,8 +8,7 @@ import { getConnection, writeContract } from 'wagmi/actions'
 import { useTransactionConfirmation } from '@/components/transactions'
 import { useResearchTaskRegistry } from './task-hooks'
 import { reportReadMessage } from './report-access'
-import { permit2Address, permit2ReportMessage, reportPaymentMethod, reportTokenAbi } from './report-payment'
-import { registryActions } from '@/lib/contracts/registry'
+import { permit2Address, permit2ReportMessage, reportPaymentMethod, reportPaymentNonce, reportTokenAbi } from './report-payment'
 import type { ReportCard } from './catalog-schema'
 import type { Citation } from '@/components/ui/research-primitives'
 import { t } from '@/locales'
@@ -71,9 +68,6 @@ export function useReportAccess(report: ReportCard) {
     setWorking(true); setError(false)
     setExpiredOwner('')
     try {
-      if (!report.accessWindow && await publicClient.readContract({ address: contract, abi: registryActions, functionName: 'canReadReport', args: [report.id, address, address] })) {
-        await read(); return
-      }
       if (submitted.has(key)) { setSettling(submitted.get(key)); return }
       const previousSignature = signed.get(key)
       if (previousSignature && previousSignature.expires <= Date.now()) signed.delete(key)
@@ -88,10 +82,10 @@ export function useReportAccess(report: ReportCard) {
       const offer = request.accepts[0]
       const method = reportPaymentMethod(offer?.extra)
       if (request.x402Version !== 2 || request.accepts.length !== 1 || offer.network !== 'eip155:56' || offer.scheme !== 'exact'
-        || !method || getAddress(offer.payTo) !== getAddress(report.creator) || price !== report.price
+        || method?.kind !== 'permit2' || getAddress(offer.payTo) !== getAddress(report.creator) || price !== report.price
         || offer.amount !== parseUnits(price, decimals).toString()) throw new Error('Offer changed')
       const asset = getAddress(offer.asset)
-      if (method.kind === 'permit2' && !signed.has(key)) {
+      if (!signed.has(key)) {
         const allowance = await publicClient.readContract({ address: asset, abi: reportTokenAbi, functionName: 'allowance', args: [address, permit2Address] })
         if (allowance < BigInt(offer.amount)) {
           const approval = { address: asset, abi: reportTokenAbi, functionName: 'approve', args: [permit2Address, BigInt(offer.amount)],
@@ -111,28 +105,17 @@ export function useReportAccess(report: ReportCard) {
       confirm({ action: t.product.unlock, amount: price, token: 'USDC', contract: getAddress(offer.asset), recipient: getAddress(offer.payTo), network: bsc.name, gasEstimate: '0 BNB' }, async track => {
         const connected = getConnection(config)
         if (connected.address !== address || connected.chainId !== bsc.id) throw new Error('Wallet changed')
-        const client = registerExactEvmScheme(new x402Client(), { networks: ['eip155:56'], signer: {
-          address, signTypedData: data => {
-            if (data.primaryType !== 'TransferWithAuthorization' || String(data.domain.chainId) !== '56'
-              || String(data.domain.verifyingContract).toLowerCase() !== offer.asset.toLowerCase()
-              || String(data.message.to).toLowerCase() !== offer.payTo.toLowerCase()
-              || String(data.message.from).toLowerCase() !== address.toLowerCase()
-              || String(data.message.value) !== offer.amount) throw new Error('Unexpected payment authorization')
-            return wallet.data!.signTypedData({ ...data, account: address, types: data.types as Parameters<typeof wallet.data.signTypedData>[0]['types'] })
-          },
-        } })
         const cached = signed.get(key)
         let signature = cached && cached.expires > Date.now() ? cached.proof : undefined
         if (!signature) {
           const deadline = Math.floor(Date.now() / 1000) - 10 + offer.maxTimeoutSeconds
-          const payment = method.kind === 'permit2' ? await (async () => {
-            const permit = {
-              from: address, spender: method.spender, deadline: String(deadline), nonce: BigInt(toHex(crypto.getRandomValues(new Uint8Array(32)))).toString(),
-              permitted: { token: asset, amount: offer.amount }, witness: { to: getAddress(offer.payTo), validAfter: String(deadline - offer.maxTimeoutSeconds) },
-            }
-            const signature = await wallet.data!.signTypedData({ ...permit2ReportMessage(permit), account: address })
-            return { x402Version: 2, resource: request.resource, accepted: offer, payload: { signature, permit2Authorization: permit } }
-          })() : await client.createPaymentPayload(request)
+          const entropy = BigInt(toHex(crypto.getRandomValues(new Uint8Array(16))))
+          const permit = {
+            from: address, spender: method.spender, deadline: String(deadline), nonce: reportPaymentNonce(contract, report.id, entropy).toString(),
+            permitted: { token: asset, amount: offer.amount }, witness: { to: getAddress(offer.payTo), validAfter: String(deadline - offer.maxTimeoutSeconds) },
+          }
+          const authorization = await wallet.data!.signTypedData({ ...permit2ReportMessage(permit), account: address })
+          const payment = { x402Version: 2, resource: request.resource, accepted: offer, payload: { signature: authorization, permit2Authorization: permit } }
           signature = encodePaymentSignatureHeader(payment)
           signed.set(key, { proof: signature, expires: deadline * 1000 })
           rememberAuthorization(key, deadline * 1000)

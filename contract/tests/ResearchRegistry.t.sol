@@ -24,13 +24,12 @@ contract ResearchRegistryTest {
     address private constant OWNER = address(0x10);
     address private constant BUYER = address(0x20);
     address private constant REVIEWER = address(0x30);
-    address private constant ATTESTOR = address(0x40);
     address private constant DELEGATE = address(0x50);
     bytes32 private constant EVIDENCE = keccak256("source evidence");
     ResearchRegistry private registry;
 
     function setUp() public {
-        registry = new ResearchRegistry(new TestAgentIdentity(OWNER, BUYER), ATTESTOR, REVIEWER);
+        registry = new ResearchRegistry(new TestAgentIdentity(OWNER, BUYER), REVIEWER);
     }
 
     function testTaskRequiresAgentIdAndOnlyPublicTasksCanBeFollowed() public {
@@ -49,7 +48,7 @@ contract ResearchRegistryTest {
         require(registry.follows(publicTask, BUYER), "Follow not stored");
     }
 
-    function testReportEntitlementAndExpiringDelegation() public {
+    function testPublishedReportAllowsExpiringReadDelegationForAgentIdHolder() public {
         uint256 task = createTask(true);
         VM.prank(OWNER);
         registry.anchorEvidence(task, 0, EVIDENCE);
@@ -59,22 +58,20 @@ contract ResearchRegistryTest {
         VM.prank(OWNER);
         bytes32 report = registry.publishReport(task, 1);
 
-        bytes32 payment = keccak256("verified transfer");
-        VM.expectRevert(bytes("Attestor required"));
-        VM.prank(BUYER);
-        registry.grantPaidAccess(report, BUYER, payment);
-        VM.prank(ATTESTOR);
-        registry.grantPaidAccess(report, BUYER, payment);
-        VM.expectRevert(bytes("Payment already used or missing"));
-        VM.prank(ATTESTOR);
-        registry.grantPaidAccess(report, BUYER, payment);
-
         uint64 expires = uint64(block.timestamp + 10 minutes);
+        VM.expectRevert(bytes("Invalid report, holder or expiry"));
+        VM.prank(DELEGATE);
+        registry.setReadDelegation(report, BUYER, expires);
         VM.prank(BUYER);
         registry.setReadDelegation(report, DELEGATE, expires);
-        require(registry.canReadReport(report, BUYER, DELEGATE), "Delegate cannot read");
+        require(registry.hasReadDelegation(report, BUYER, DELEGATE), "Delegation missing");
+        VM.prank(BUYER);
+        registry.setReadDelegation(report, DELEGATE, 0);
+        require(!registry.hasReadDelegation(report, BUYER, DELEGATE), "Revoked delegation still active");
+        VM.prank(BUYER);
+        registry.setReadDelegation(report, DELEGATE, expires);
         VM.warp(expires);
-        require(!registry.canReadReport(report, BUYER, DELEGATE), "Expired delegation still active");
+        require(!registry.hasReadDelegation(report, BUYER, DELEGATE), "Expired delegation still active");
     }
 
     function testReviewerNeedsEvidenceAnchoredAfterDeadlineAndCannotReviseVerdict() public {

@@ -17,11 +17,10 @@ contract DeployResearchRegistry {
 
     function run() external returns (ResearchRegistry registry) {
         require(block.chainid == 56, "BNB Smart Chain mainnet required");
-        address attestor = VM.envAddress("GLYPHIN_SETTLEMENT_ATTESTOR");
         address reviewer = VM.envAddress("GLYPHIN_HYPOTHESIS_REVIEWER");
         require(AGENT_ID.code.length != 0, "Official Agent ID registry unavailable");
         VM.startBroadcast(VM.envUint("GLYPHIN_DEPLOYER_PRIVATE_KEY"));
-        registry = new ResearchRegistry(IAgentID(AGENT_ID), attestor, reviewer);
+        registry = new ResearchRegistry(IAgentID(AGENT_ID), reviewer);
         VM.stopBroadcast();
     }
 }

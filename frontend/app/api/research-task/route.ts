@@ -8,13 +8,12 @@ export async function GET() {
   const address = configuredRegistry()
   if (!address) return Response.json({ address: null })
   try {
-    const [chain, identity, attestor] = await Promise.all([
+    const [chain, identity, reviewer] = await Promise.all([
       chainReader.getChainId(),
       chainReader.readContract({ address, abi: registryActions, functionName: 'agentID' }),
-      chainReader.readContract({ address, abi: registryActions, functionName: 'settlementAttestor' }),
+      chainReader.readContract({ address, abi: registryActions, functionName: 'hypothesisReviewer' }),
     ])
     if (chain !== bsc.id || getAddress(identity) !== AGENT_ID_REGISTRY) return new Response(null, { status: 503 })
-    const reviewer = await chainReader.readContract({ address, abi: registryActions, functionName: 'hypothesisReviewer' }).catch(() => null)
-    return Response.json({ address, attestor, reviewer })
+    return Response.json({ address, reviewer })
   } catch { return new Response(null, { status: 503 }) }
 }

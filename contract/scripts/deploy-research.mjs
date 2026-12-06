@@ -47,20 +47,18 @@ async function main() {
   let deployer
   try { deployer = privateKeyToAccount(privateKey).address }
   catch { throw new Error('GLYPHIN_DEPLOYER_PRIVATE_KEY is not a valid wallet key.') }
-  const attestor = role('GLYPHIN_SETTLEMENT_ATTESTOR')
   const reviewer = role('GLYPHIN_HYPOTHESIS_REVIEWER')
-  if (attestor === reviewer) throw new Error('The settlement attestor and hypothesis reviewer must be different wallets.')
   const rpc = process.env.GLYPHIN_DEPLOY_RPC?.trim() || defaultRpc
   if (URL.parse(rpc)?.protocol !== 'https:') throw new Error('GLYPHIN_DEPLOY_RPC must be an HTTPS RPC endpoint.')
 
   console.log(`${mode === 'preview' ? 'Simulation' : 'Broadcast'} on BNB Smart Chain (56) from ${deployer}`)
-  console.log(`Settlement attestor: ${attestor}\nHypothesis reviewer: ${reviewer}`)
+  console.log(`Hypothesis reviewer: ${reviewer}`)
   const args = [forge, 'script', deployment, '--rpc-url', 'bsc', '--non-interactive']
   if (mode === 'broadcast') args.push('--broadcast')
   const result = spawnSync(process.execPath, args, {
     cwd: fileURLToPath(root), encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
     env: { ...process.env, GLYPHIN_DEPLOY_RPC: rpc, GLYPHIN_DEPLOYER_PRIVATE_KEY: privateKey,
-      GLYPHIN_SETTLEMENT_ATTESTOR: attestor, GLYPHIN_HYPOTHESIS_REVIEWER: reviewer },
+      GLYPHIN_HYPOTHESIS_REVIEWER: reviewer },
   })
   const redact = text => (text ?? '').replace(new RegExp(privateKey.slice(2), 'gi'), '[redacted]')
     .replaceAll(BigInt(privateKey).toString(), '[redacted]').replaceAll(rpc, '[deployment RPC]')

@@ -213,7 +213,7 @@ export const docPages: readonly DocPage[] = [
     description: 'See which research records are public, what stays in your browser and what gets sent when you ask the agent.',
     sections: [
       { heading: 'Where data lives', entries: [
-        { label: 'Public chain records', detail: 'Task owners, brief fingerprints, visibility flags, evidence fingerprints, report access grants and delegations.' },
+        { label: 'Public chain records', detail: 'Task owners, brief fingerprints, visibility flags, evidence fingerprints, USDC transfers and report delegations. Glyphin keeps paid reading windows in its report database.' },
         { label: 'Saved in your browser', detail: 'Your brief text, preferences and conversation are saved locally for the connected wallet.' },
         { label: 'Sent for an answer', detail: 'When you ask a question, Glyphin sends the linked story ID and recent chat messages to its research service to produce a response.' },
       ] },

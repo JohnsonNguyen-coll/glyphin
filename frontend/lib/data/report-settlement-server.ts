@@ -1,25 +1,25 @@
 import { x402ExactPermit2ProxyABI } from '@x402/evm'
 import { HTTPFacilitatorClient } from '@x402/core/server'
-import { decodePaymentSignatureHeader, encodePaymentSignatureHeader } from '@x402/core/http'
+import { decodePaymentSignatureHeader, encodePaymentResponseHeader, encodePaymentSignatureHeader } from '@x402/core/http'
 import type { PaymentPayload, PaymentRequirements } from '@x402/core/types'
-import { createWalletClient, decodeFunctionData, encodeAbiParameters, getAddress, http, keccak256, parseAbiItem, parseAbiParameters, parseEventLogs, type Address } from 'viem'
+import { decodeFunctionData, encodeAbiParameters, getAddress, keccak256, parseAbiParameters, parseEventLogs, type Address } from 'viem'
 import { bsc } from 'viem/chains'
 import {
-  builtInReportStoreConfigured, forgetRejectedPayment, pendingReportPaymentProof, readReport, recordReportPayment,
-  recordSettlementHash, reportAccessActive, reserveReportPayment, type StoredReport,
+  forgetRejectedPayment, recordReportPayment,
+  recordSettlementHash, reportAccessActive, reportPaymentStoreConfigured, reserveReportPayment,
 } from '../../../backend/research/report-store'
 import { registryActions } from '../contracts/registry'
 import { chainReader } from './catalog-server'
 import { hashSchema, nonzeroWallet } from './catalog-schema'
 import { AGENT_ID_REGISTRY } from './network'
-import { permit2Authorization, permit2Address, reportPaymentMethod, reportTokenAbi } from './report-payment'
+import { matchesReportPaymentNonce, permit2Authorization, permit2Address, permit2Matches, reportPaymentMethod, reportTokenAbi } from './report-payment'
 import type { Hex } from 'viem'
 import type { z } from 'zod'
 
 type Permit = z.infer<typeof permit2Authorization>
+export type SettlementReport = { id: Hex; creator: Address; duration: number }
 const pending = new Map<string, Promise<Response>>()
 const cache = { 'Cache-Control': 'no-store' }
-const granted = parseAbiItem('event AccessGranted(bytes32 indexed reportId, address indexed buyer, bytes32 indexed paymentId)')
 
 function trustedEndpoint(value?: string) {
   if (!value) return
@@ -30,18 +30,14 @@ function trustedEndpoint(value?: string) {
 
 export async function settlementConfig(registry: Address) {
   const facilitatorUrl = trustedEndpoint(process.env.GLYPHIN_X402_FACILITATOR)
-  const signerUrl = trustedEndpoint(process.env.GLYPHIN_SETTLEMENT_SIGNER_RPC)
   const spender = nonzeroWallet.safeParse(process.env.GLYPHIN_X402_PERMIT2_SPENDER)
-  if (!facilitatorUrl || !signerUrl || !spender.success) return
-  const signer = createWalletClient({ chain: bsc, transport: http(signerUrl, { timeout: 7000, retryCount: 0 }) })
-  const [attestor, identity, network, signerNetwork, accounts, proxyPermit2] = await Promise.all([
-    chainReader.readContract({ address: registry, abi: registryActions, functionName: 'settlementAttestor' }),
+  if (!facilitatorUrl || !spender.success || !reportPaymentStoreConfigured()) return
+  const [identity, network, proxyPermit2] = await Promise.all([
     chainReader.readContract({ address: registry, abi: registryActions, functionName: 'agentID' }),
-    chainReader.getChainId(), signer.getChainId(), signer.getAddresses(),
+    chainReader.getChainId(),
     chainReader.readContract({ address: spender.data, abi: x402ExactPermit2ProxyABI, functionName: 'PERMIT2' }),
   ])
-  if (network !== bsc.id || signerNetwork !== bsc.id || getAddress(identity) !== AGENT_ID_REGISTRY
-    || getAddress(proxyPermit2) !== permit2Address || !accounts.some(account => getAddress(account) === getAddress(attestor))) return
+  if (network !== bsc.id || getAddress(identity) !== AGENT_ID_REGISTRY || getAddress(proxyPermit2) !== permit2Address) return
   const token = process.env.GLYPHIN_X402_FACILITATOR_TOKEN
   const facilitator = new HTTPFacilitatorClient({ url: facilitatorUrl, timeoutMs: 15_000,
     createAuthHeaders: token ? async () => {
@@ -49,25 +45,22 @@ export async function settlementConfig(registry: Address) {
       return { verify: headers, settle: headers, supported: headers }
     } : undefined,
   })
-  return { attestor: getAddress(attestor), spender: getAddress(spender.data), signer, facilitator }
+  return { spender: getAddress(spender.data), facilitator }
 }
 
-export async function resumeReportEntitlement(registry: Address, id: Hex, payer: Address) {
-  if (!builtInReportStoreConfigured()) return
-  const proof = pendingReportPaymentProof(registry, id, payer)
-  if (!proof) return
+export async function resumeReportEntitlement(registry: Address, report: SettlementReport, payer: Address, proof: string) {
   const payload = decodePaymentSignatureHeader(proof)
   const permit = permit2Authorization.parse(payload.payload.permit2Authorization)
-  const report = readReport(registry, id)
   const config = await settlementConfig(registry)
   const method = reportPaymentMethod(payload.accepted.extra)
-  if (report && config && method?.kind === 'permit2' && method.spender === config.spender && getAddress(permit.from) === getAddress(payer)) {
+  if (config && method?.kind === 'permit2' && method.spender === config.spender && getAddress(permit.from) === getAddress(payer)
+    && permit2Matches(permit, getAddress(payload.accepted.asset), report.creator, config.spender, payload.accepted.amount)) {
     await settleReportPayment(config, registry, report, payload.accepted, payload, permit)
   }
 }
 
 export function settleReportPayment(config: NonNullable<Awaited<ReturnType<typeof settlementConfig>>>, registry: Address,
-  report: StoredReport, offer: PaymentRequirements, payload: PaymentPayload, permit: Permit) {
+  report: SettlementReport, offer: PaymentRequirements, payload: PaymentPayload, permit: Permit) {
   const payer = getAddress(permit.from)
   const paymentKey = keccak256(encodeAbiParameters(parseAbiParameters('address, uint256'), [payer, BigInt(permit.nonce)]))
   const id = registry + ':' + paymentKey
@@ -77,27 +70,36 @@ export function settleReportPayment(config: NonNullable<Awaited<ReturnType<typeo
   pending.set(id, run)
   return run
 
+  function settled(hash: Hex) {
+    return Response.json({ hash }, { headers: { ...cache, 'Payment-Response': encodePaymentResponseHeader({
+      success: true, network: 'eip155:56', transaction: hash, payer,
+    }) } })
+  }
+
   async function confirmPayment() {
-    if (payer === getAddress(report.creator)) return new Response(null, { status: 409 })
+    if (payer === getAddress(report.creator) || !matchesReportPaymentNonce(registry, report.id, BigInt(permit.nonce))) {
+      return new Response(null, { status: 409 })
+    }
     const now = BigInt(Math.floor(Date.now() / 1000))
     const validAfter = BigInt(permit.witness.validAfter)
     const deadline = BigInt(permit.deadline)
     if (deadline <= validAfter || validAfter > now + 30n || deadline - validAfter > BigInt(offer.maxTimeoutSeconds)
       || deadline > now + 930n) return new Response(null, { status: 400 })
-    const slot = reserveReportPayment(registry, paymentKey, report.id, payer, Number(deadline) * 1000, encodePaymentSignatureHeader(payload))
+    const slot = await reserveReportPayment(registry, paymentKey, report.id, payer, Number(deadline) * 1000,
+      encodePaymentSignatureHeader({ ...payload, accepted: offer }))
     if (!slot) return new Response(null, { status: 409 })
-    if (slot.transaction && slot.expiresAt) return Response.json({ hash: slot.transaction }, { headers: cache })
+    if (slot.transaction && slot.expiresAt) return settled(slot.transaction)
 
     let hash = slot.transaction
     if (!hash) {
       if (slot.firstAttempt) {
-        if (reportAccessActive(registry, report.id, payer) || deadline <= now) {
-          forgetRejectedPayment(registry, paymentKey)
+        if (await reportAccessActive(registry, report.id, payer) || deadline <= now) {
+          await forgetRejectedPayment(registry, paymentKey)
           return new Response(null, { status: 409 })
         }
         const verified = await config.facilitator.verify(payload, offer)
         if (!verified.isValid || verified.payer?.toLowerCase() !== payer.toLowerCase()) {
-          forgetRejectedPayment(registry, paymentKey)
+          await forgetRejectedPayment(registry, paymentKey)
           return new Response(null, { status: 402 })
         }
       }
@@ -106,12 +108,12 @@ export function settleReportPayment(config: NonNullable<Awaited<ReturnType<typeo
       if (result.network !== 'eip155:56' || !tx.success || result.payer && result.payer.toLowerCase() !== payer.toLowerCase()
         || !result.success && result.errorReason !== 'settlement_pending') return new Response(null, { status: 502 })
       hash = tx.data
-      if (!recordSettlementHash(registry, paymentKey, hash)) return new Response(null, { status: 409 })
+      if (!await recordSettlementHash(registry, paymentKey, hash)) return new Response(null, { status: 409 })
     }
 
     const receipt = await chainReader.waitForTransactionReceipt({ hash, confirmations: 2, timeout: 13_000 })
     if (receipt.status !== 'success') {
-      forgetRejectedPayment(registry, paymentKey, hash)
+      await forgetRejectedPayment(registry, paymentKey, hash)
       return new Response(null, { status: 502 })
     }
     const transaction = await chainReader.getTransaction({ hash })
@@ -130,22 +132,10 @@ export function settleReportPayment(config: NonNullable<Awaited<ReturnType<typeo
       && getAddress(log.args.to) === getAddress(report.creator) && log.args.value === BigInt(offer.amount))
     if (!transfer) return new Response(null, { status: 502 })
 
-    const applied = await chainReader.readContract({ address: registry, abi: registryActions, functionName: 'usedPayments', args: [hash] })
-    if (!applied) {
-      const grant = await config.signer.writeContract({ address: registry, abi: registryActions, functionName: 'grantPaidAccess',
-        args: [report.id, payer, hash], account: config.attestor })
-      const grantReceipt = await chainReader.waitForTransactionReceipt({ hash: grant, confirmations: 2, timeout: 13_000 })
-      if (grantReceipt.status !== 'success') return new Response(null, { status: 502 })
-    } else {
-      const tip = await chainReader.getBlockNumber()
-      const fromBlock = tip > receipt.blockNumber + 1500n ? tip - 1500n : receipt.blockNumber
-      const matches = await chainReader.getLogs({ address: registry, event: granted, args: { reportId: report.id, buyer: payer, paymentId: hash }, fromBlock, toBlock: tip })
-      if (!matches.length) return new Response(null, { status: 409 })
-    }
-    const canRead = await chainReader.readContract({ address: registry, abi: registryActions, functionName: 'canReadReport', args: [report.id, payer, payer] })
-    if (!canRead) return new Response(null, { status: 502 })
     const block = await chainReader.getBlock({ blockHash: receipt.blockHash })
-    recordReportPayment(registry, paymentKey, hash, Number(block.timestamp) * 1000 + report.duration * 86_400_000)
-    return Response.json({ hash }, { headers: cache })
+    if (!await recordReportPayment(registry, paymentKey, hash, Number(block.timestamp) * 1000 + report.duration * 86_400_000)) {
+      return new Response(null, { status: 409, headers: cache })
+    }
+    return settled(hash)
   }
 }

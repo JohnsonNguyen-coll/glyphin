@@ -1,13 +1,12 @@
 import { z } from 'zod'
 import { getAddress } from 'viem'
-import { chainReader, configuredRegistry } from '@/lib/data/catalog-server'
+import { chainReader, configuredRegistry, reports } from '@/lib/data/catalog-server'
 import { hashSchema, walletSchema } from '@/lib/data/catalog-schema'
 import { verifiedReport } from '@/lib/data/paid-report-server'
-import { registryActions } from '@/lib/contracts/registry'
 import { reportReadMessage } from '@/lib/data/report-access'
 import { requestOrigin } from '@/lib/data/request-origin'
 import { resumeReportEntitlement } from '@/lib/data/report-settlement-server'
-import { builtInReportStoreConfigured, reportAccessExpired } from '../../../../../backend/research/report-store'
+import { pendingReportPaymentProof, reportPaymentStoreConfigured } from '../../../../../backend/research/report-store'
 
 const payload = z.object({ address: walletSchema, expires: z.number().int(), signature: z.string().regex(/^0x[0-9a-f]+$/i).max(4096) })
 const headers = { 'Cache-Control': 'private, no-store' }
@@ -25,12 +24,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!registry) return new Response(null, { status: 503, headers })
     const verified = await chainReader.verifyMessage({ address, signature: signature as `0x${string}`, message: reportReadMessage(requestOrigin(request), key.data, address, expires) })
     if (!verified) return new Response(null, { status: 403, headers })
-    await resumeReportEntitlement(registry, key.data, address)
-    const allowed = await chainReader.readContract({ address: registry, abi: registryActions, functionName: 'canReadReport', args: [key.data, address, address] })
-    if (!allowed) return new Response(null, { status: 403, headers })
-    const value = await verifiedReport(key.data, address)
-    if (value) return Response.json(value, { headers })
-    if (builtInReportStoreConfigured() && reportAccessExpired(registry, key.data, address)) return new Response(null, { status: 410, headers })
-    return new Response(null, { status: 503, headers })
+    let value = await verifiedReport(key.data, address)
+    if ((value.status === 'denied' || value.status === 'expired') && reportPaymentStoreConfigured()) {
+      const proof = await pendingReportPaymentProof(registry, key.data, address)
+      if (proof) {
+        const report = (await reports()).find(item => item.id === key.data)
+        if (report?.accessDays) {
+          await resumeReportEntitlement(registry, { id: report.id, creator: report.creator, duration: report.accessDays }, address, proof)
+          value = await verifiedReport(key.data, address)
+        }
+      }
+    }
+    if (value.status === 'ready') return Response.json(value.document, { headers })
+    const status = { denied: 403, expired: 410, unavailable: 503 }[value.status]
+    return new Response(null, { status, headers })
   } catch { return new Response(null, { status: 502, headers }) }
 }

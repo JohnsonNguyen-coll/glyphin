@@ -41,9 +41,9 @@ export async function POST(request: Request) {
       const message = ['Glyphin MCP report access', origin, report, owner.toLowerCase(), assistant.toLowerCase(), String(expires)].join('\n')
       if (!await chainReader.verifyMessage({ address: getAddress(assistant), message, signature: signature as Hex })) return failure('Invalid assistant signature')
       if (getAddress(owner) === getAddress(assistant)) return failure('A separate assistant delegation is required')
-      if (!await chainReader.readContract({ address: registry, abi: registryActions, functionName: 'canReadReport', args: [report, owner, assistant] })) return failure('Read delegation unavailable')
+      if (!await chainReader.readContract({ address: registry, abi: registryActions, functionName: 'hasReadDelegation', args: [report, owner, assistant] })) return failure('Read delegation unavailable')
       const data = await verifiedReport(report, owner)
-      return data ? result(data) : failure('Verified report unavailable')
+      return data.status === 'ready' ? result(data.document) : failure('Verified report unavailable')
     } catch { return failure('Could not read report') }
   })
   await server.connect(transport)

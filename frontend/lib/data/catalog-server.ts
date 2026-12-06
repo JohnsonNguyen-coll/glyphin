@@ -4,7 +4,7 @@ import { bsc } from 'viem/chains'
 import { AGENT_ID_REGISTRY, RPC } from './network'
 import { analystSchema, nonzeroWallet, reportSchema, taskSchema, type AnalystProfile, type PublicTask } from './catalog-schema'
 import { registryActions } from '@/lib/contracts/registry'
-import { builtInReportStoreConfigured, listReports } from '../../../backend/research/report-store'
+import { builtInReportStoreConfigured, listReports, reportPaymentStoreConfigured } from '../../../backend/research/report-store'
 
 export const chainReader = createPublicClient({ chain: bsc, transport: http(process.env.GLYPHIN_IDENTITY_RPC || RPC, { timeout: 6500, retryCount: 0 }) })
 export function configuredRegistry() {
@@ -56,16 +56,18 @@ export async function publicTasks(): Promise<PublicTask[]> {
 
 export async function reports() {
   const registry = configuredRegistry()
+  const checkoutReady = !!registry && reportPaymentStoreConfigured() && !!process.env.GLYPHIN_X402_FACILITATOR
+    && !!process.env.GLYPHIN_X402_PERMIT2_SPENDER && !!process.env.GLYPHIN_USDC_TOKEN
   if (registry && builtInReportStoreConfigured()) {
-    return listReports(registry).map(value => reportSchema.parse({
+    return (await listReports(registry)).map(value => reportSchema.parse({
       id: value.id, title: value.title, teaser: value.teaser, creator: value.creator, category: value.category,
       price: value.price, updated: value.updated, anchor: { digest: value.anchorDigest, transaction: value.anchorTransaction },
       accessWindow: true, accessDays: value.duration,
-      checkout: !!process.env.GLYPHIN_X402_FACILITATOR && !!process.env.GLYPHIN_SETTLEMENT_SIGNER_RPC
-        && !!process.env.GLYPHIN_X402_PERMIT2_SPENDER && !!process.env.GLYPHIN_USDC_TOKEN,
+      checkout: checkoutReady,
     }))
   }
-  return await indexed('reports', z.array(reportSchema).max(200)) ?? []
+  const external = await indexed('reports', z.array(reportSchema).max(200)) ?? []
+  return external.map(report => ({ ...report, checkout: !!(checkoutReady && report.checkout && report.accessDays) }))
 }
 const hypothesisResults = ['active', 'confirmed', 'refuted', 'inconclusive'] as const
 
