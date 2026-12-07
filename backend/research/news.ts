@@ -151,19 +151,6 @@ export async function getNewsDiscovery(question: string): Promise<NewsDiscovery>
   return { ...discoverNews(question, stories), unavailable }
 }
 
-export const briefingTopics = ['quantum', 'technology', 'defi'] as const
-
-export async function getFeedBriefing() {
-  const { stories } = await getNewsSnapshot({})
-  const now = Date.now()
-  const recent = stories.filter(story => Date.parse(story.publishedAt) <= now)
-    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
-  return {
-    sources: new Set(recent.map(story => story.source)).size,
-    highlights: briefingTopics.map(topic => ({ topic, story: recent.find(item => item.category === topic) })),
-  }
-}
-
 export function varyNewsSources<T extends Pick<NewsItem, 'source' | 'publishedAt'>>(newestFirst: T[]): T[] {
   const newest = newestFirst[0]
   if (!newest) return newestFirst

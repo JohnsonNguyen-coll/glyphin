@@ -24,7 +24,9 @@ function perlin(x: number, y: number) {
   return mix(top, bottom, ease(dy))
 }
 
-export function WaterSurface({ variant = 'landing' }: { variant?: 'landing' | 'feed' | 'closing' }) {
+const openingPhases = { landing: 4, feed: 2, evidence: 6, closing: 9 }
+
+export function WaterSurface({ variant = 'landing' }: { variant?: keyof typeof openingPhases }) {
   const canvas = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export function WaterSurface({ variant = 'landing' }: { variant?: 'landing' | 'f
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const compact = variant !== 'landing'
-    const openingPhase = variant === 'closing' ? 9 : compact ? 2 : 4
+    const openingPhase = openingPhases[variant]
     let width = 1
     let height = 1
     let frame = 0
@@ -53,7 +55,7 @@ export function WaterSurface({ variant = 'landing' }: { variant?: 'landing' | 'f
       gradient.addColorStop(1, 'rgba(54, 207, 198, .27)')
       ctx.strokeStyle = gradient
 
-      const rows = compact ? 33 : 48
+      const rows = compact ? 33 : 56
       const samples = Math.min(92, Math.max(42, Math.ceil(width / 15)))
       for (let row = 0; row < rows; row++) {
         const depth = row / (rows - 1)

@@ -1,14 +1,10 @@
 import Link from 'next/link'
-import { Suspense } from 'react'
 import { t } from '@/locales'
 import { docs } from '@/locales/docs'
 import { landing } from '@/locales/landing'
-import { briefingTopics } from '../../backend/research/news'
 import { PublicFooter } from './public-footer'
 import { ResearchSimulation } from './research-simulation'
 import { WaterSurface } from './water-surface'
-import { LandingBriefing, LandingBriefingSkeleton } from './landing-briefing'
-import { LandingSectionRail } from './landing-section-rail'
 
 export function LandingPage() {
   return <div className="landing-page">
@@ -24,7 +20,6 @@ export function LandingPage() {
       </nav>
     </header>
     <main id="landing-main" tabIndex={-1}>
-      <LandingSectionRail />
       <section className="landing-hero" id="intro" aria-labelledby="landing-title">
         <WaterSurface />
         <div className="landing-width landing-hero-inner">
@@ -36,7 +31,6 @@ export function LandingPage() {
               <Link className="landing-button landing-button-outline" href="/app/research">{landing.ask}</Link>
             </div>
           </div>
-          <Suspense fallback={<LandingBriefingSkeleton />}><LandingBriefing /></Suspense>
         </div>
       </section>
       <section className="landing-width landing-workflow" id="workflow" aria-labelledby="workflow-title">
@@ -59,6 +53,7 @@ export function LandingPage() {
         </div>
       </section>
       <section className="landing-evidence" id="evidence" aria-labelledby="evidence-title">
+        <WaterSurface variant="evidence" />
         <div className="landing-width landing-evidence-inner">
           <div className="landing-evidence-copy">
             <h2 id="evidence-title">{landing.evidenceTitle}</h2>
@@ -84,7 +79,7 @@ export function LandingPage() {
           </div>
           <nav className="landing-close-topics" aria-label={landing.closingTopics}>
             <h3>{landing.closingTopics}</h3>
-            {briefingTopics.map(topic => <Link data-topic={topic} key={topic} href={'/app/feed?category=' + topic}>
+            {landing.topics.map(topic => <Link data-topic={topic} key={topic} href={'/app/feed?category=' + topic}>
               {t.home.categories[topic]}
             </Link>)}
           </nav>
