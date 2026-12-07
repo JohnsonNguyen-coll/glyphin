@@ -52,7 +52,7 @@ export function LandingPage() {
           <p>{landing.workspaceText}</p>
         </div>
         <div className="landing-areas">
-          {landing.areas.map(area => <Link className="landing-area" data-area={area.href.split('/').at(-1)} key={area.href} href={area.href}>
+          {landing.areas.map(area => <Link className="landing-area" key={area.href} href={area.href}>
             <h3>{area.label}</h3>
             <p>{area.description}</p>
           </Link>)}
