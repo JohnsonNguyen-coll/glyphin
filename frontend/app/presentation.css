@@ -55,9 +55,8 @@ button, input, select, textarea { font: inherit; }
   background: radial-gradient(ellipse 36rem 22rem at 23% 53%, rgb(9 14 26 / 93%) 8%, rgb(9 14 26 / 64%) 55%, transparent 100%);
 }
 .landing-hero-inner {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
-  width: min(1480px, calc(100% - 2 * clamp(1.25rem, 3.2vw, 3.5rem)));
-  align-items: center; gap: clamp(1.75rem, 3.4vw, 3.5rem); padding-block: clamp(8rem, 14vh, 11rem) clamp(2.5rem, 6vh, 4.5rem);
+  display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  align-items: center; gap: clamp(2rem, 4vw, 4.25rem); padding-block: clamp(8rem, 14vh, 11rem) clamp(2.5rem, 6vh, 4.5rem);
 }
 .landing-hero h1 { font-size: clamp(2.7rem, 4.35vw, 5rem); line-height: 1.08; font-weight: 740; letter-spacing: -.045em; }
 .landing-hero-copy p { margin: 1.2rem 0 1.55rem; max-width: 42ch; text-wrap: pretty; font-size: clamp(1rem, 1.4vw, 1.18rem); }
@@ -81,7 +80,7 @@ button, input, select, textarea { font: inherit; }
 .hero-monitor-heading > span { font-size: .76rem; color: var(--landing-muted); }
 .hero-monitor-dialog {
   display: grid; align-content: start; gap: clamp(1rem, 2vw, 1.45rem);
-  min-height: clamp(18.5rem, 24vw, 23.5rem); padding: clamp(.95rem, 2.15vw, 1.8rem);
+  min-height: clamp(18rem, 22vw, 20.5rem); padding: clamp(.95rem, 2.15vw, 1.8rem);
 }
 .hero-chat-question {
   justify-self: end; max-width: 92%; padding: .58rem .85rem;
