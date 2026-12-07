@@ -35,7 +35,7 @@ export function LandingPage() {
       </section>
       <section className="landing-width landing-workflow" id="workflow" aria-labelledby="workflow-title">
         <div className="landing-section-head">
-          <div><p className="landing-kicker">{landing.simulation}</p><h2 id="workflow-title">{landing.flowTitle}</h2></div>
+          <h2 id="workflow-title">{landing.flowTitle}</h2>
           <p>{landing.flowText}</p>
         </div>
         <ResearchSimulation />

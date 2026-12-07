@@ -81,9 +81,11 @@ button, input, select, textarea { font: inherit; }
 .landing-workflow { padding-block: clamp(3rem, 7vw, 6.25rem); scroll-margin-top: 1rem; }
 .landing-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .9rem 2rem; margin-bottom: 1.8rem; }
 .landing-section-head > p { max-width: 29ch; text-wrap: pretty; }
-.landing-page .landing-kicker { color: var(--landing-mint); font-weight: 720; font-size: .78rem; }
 .landing-section-head h2,.landing-evidence h2 { font-size: clamp(2.05rem, 4.1vw, 3.65rem); line-height: 1.1; letter-spacing: -.046em; }
 .landing-section-head h2 { margin-top: .4rem; }
+.landing-workflow .landing-section-head { display: block; }
+.landing-workflow .landing-section-head h2 { margin: 0; }
+.landing-workflow .landing-section-head > p { max-width: 72ch; margin-top: .65rem; }
 
 .landing-simulation {
   overflow: hidden; border: 1px solid #374764; border-radius: 1.15rem;
@@ -119,9 +121,7 @@ button, input, select, textarea { font: inherit; }
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .7rem 1rem;
   padding: .75rem clamp(1rem, 3.2vw, 2.5rem); border-top: 1px solid var(--landing-line); color: var(--landing-muted); font-size: .82rem;
 }
-.simulation-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.simulation-actions .landing-button { min-height: 44px; padding-inline: .95rem; font-size: .8rem; }
-.simulation-actions button { cursor: pointer; }
+.simulation-footer .landing-button { min-height: 44px; padding-inline: .95rem; font-size: .8rem; }
 @media (prefers-reduced-motion: no-preference) {
   .simulation-content { animation: simulation-content-in .18s ease-out both; }
 }

@@ -11,8 +11,6 @@ export const landing = {
   flowText: 'Start with an original source, turn it into a task with Agent ID, and check the agent’s answer against its citations.',
   walkthrough: {
     note: 'Example workflow',
-    next: 'Next step',
-    restart: 'Back to start',
     steps: [
       {
         name: 'Open a source',
