@@ -1,48 +1,43 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { useState } from 'react'
 import { landing } from '@/locales/landing'
+
+const walkthrough = landing.walkthrough
 
 export function ResearchSimulation() {
   const [step, setStep] = useState(0)
-  const [selected, setSelected] = useState(false)
-  const [active, setActive] = useState(false)
-  const [engaged, setEngaged] = useState(false)
-  const display = useRef<HTMLDivElement>(null)
+  const stage = walkthrough.steps[step]
 
-  useEffect(() => {
-    if (!display.current) return
-    const observer = new IntersectionObserver(([entry]) => setActive(entry.isIntersecting), { threshold: .25 })
-    observer.observe(display.current)
-    return () => observer.disconnect()
-  }, [])
-
-  useEffect(() => {
-    if (!active || selected || engaged || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = window.setInterval(() => {
-      if (!document.hidden) setStep(current => (current + 1) % landing.stages.length)
-    }, 5200)
-    return () => window.clearInterval(timer)
-  }, [active, selected, engaged])
-
-  const stage = landing.stages[step]
-  return <div className="landing-simulation" ref={display} data-stage={step} onMouseEnter={() => setEngaged(true)} onMouseLeave={() => setEngaged(false)}>
-    <div className="simulation-controls" role="group" aria-label={landing.simulation}>
-      {landing.stages.map((item, index) => <button key={item.label} type="button" aria-pressed={step === index}
-        onClick={() => { setStep(index); setSelected(true) }}>
-        {item.name}
+  return <div className="landing-simulation">
+    <nav className="simulation-steps" aria-label={landing.simulation}>
+      {walkthrough.steps.map((item, index) => <button type="button" key={item.name}
+        aria-current={step === index ? 'step' : undefined} aria-controls="research-walkthrough-preview"
+        onClick={() => setStep(index)}>
+        <span aria-hidden="true">0{index + 1}</span>{item.name}
       </button>)}
-    </div>
-    <div className="simulation-stage">
-      <div className="simulation-art" aria-hidden="true">
-        <div className="simulation-ring ring-outer" /><div className="simulation-ring ring-inner" />
-        <div className="simulation-track"><i /><i /><i /><span /></div>
-        <span className="simulation-core" />
+    </nav>
+    <div className="simulation-preview" id="research-walkthrough-preview" aria-live="polite" aria-atomic="true">
+      <div className="simulation-content" key={stage.name}>
+        <div className="simulation-summary">
+          <span className="simulation-feature">{stage.feature}</span>
+          <h3>{stage.title}</h3>
+          <p>{stage.description}</p>
+        </div>
+        <dl className="simulation-facts">
+          {stage.facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
       </div>
-      <div className="simulation-copy" key={stage.label} aria-live={selected ? 'polite' : 'off'}>
-        <span>{stage.context}</span>
-        <h3>{stage.artifact}</h3>
-        <p>{stage.detail}</p>
+    </div>
+    <div className="simulation-footer">
+      <span>{walkthrough.note}</span>
+      <div className="simulation-actions">
+        <Link className="landing-button landing-button-outline" href={stage.href}>{stage.link}</Link>
+        <button type="button" className="landing-button"
+          onClick={() => setStep((step + 1) % walkthrough.steps.length)}>
+          {step === walkthrough.steps.length - 1 ? walkthrough.restart : walkthrough.next}
+        </button>
       </div>
     </div>
   </div>
