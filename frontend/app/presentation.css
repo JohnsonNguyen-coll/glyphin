@@ -47,32 +47,79 @@ button, input, select, textarea { font: inherit; }
 .landing-button-outline:hover { background: #1a2941; box-shadow: none; }
 .landing-hero {
   position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: center;
-  min-height: max(590px, 92svh);
+  min-height: min(780px, 91svh);
 }
 .water-surface { width: 100%; height: 100%; position: absolute; inset: 0; z-index: -2; pointer-events: none; }
 .landing-hero::after {
   position: absolute; inset: 0; z-index: -1; content: ''; pointer-events: none;
-  background: radial-gradient(ellipse 39rem 21rem at 50% 54%, rgb(9 14 26 / 92%) 7%, rgb(9 14 26 / 66%) 52%, transparent 100%);
+  background: radial-gradient(ellipse 36rem 22rem at 23% 53%, rgb(9 14 26 / 93%) 8%, rgb(9 14 26 / 64%) 55%, transparent 100%);
 }
-.landing-hero-inner { padding-block: 8rem 4rem; text-align: center; }
-.landing-hero h1 { font-size: clamp(2.65rem, 7.15vw, 7rem); line-height: 1.08; font-weight: 740; letter-spacing: -.045em; text-wrap: balance; }
-.landing-hero p { margin: 1.35rem auto 1.75rem; max-width: 37rem; text-wrap: balance; font-size: clamp(1.02rem, 1.65vw, 1.25rem); }
-.landing-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; }
-@media (min-width: 811px) {
-  .landing-hero { min-height: max(590px, 94svh); }
-  .landing-hero-inner { padding-block-start: 10.5rem; }
-  .landing-hero::after { background-position-y: 1rem; }
+.landing-hero-inner {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  width: min(1480px, calc(100% - 2 * clamp(1.25rem, 3.2vw, 3.5rem)));
+  align-items: center; gap: clamp(1.75rem, 3.4vw, 3.5rem); padding-block: clamp(8rem, 14vh, 11rem) clamp(2.5rem, 6vh, 4.5rem);
 }
+.landing-hero h1 { font-size: clamp(2.7rem, 4.35vw, 5rem); line-height: 1.08; font-weight: 740; letter-spacing: -.045em; }
+.landing-hero-copy p { margin: 1.2rem 0 1.55rem; max-width: 42ch; text-wrap: pretty; font-size: clamp(1rem, 1.4vw, 1.18rem); }
+.landing-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
 .landing-hero h1 span { color: var(--landing-mint); }
 @supports (background-clip: text) {
   .landing-hero h1 span {
     background: linear-gradient(100deg, #dfd4ff 0%, #b4d8ff 44%, #a7f9e2 89%); background-clip: text; color: transparent;
   }
 }
+.hero-monitor { min-width: 0; }
+.hero-monitor-screen {
+  overflow: hidden; border: 1px solid #536583; border-radius: 1.15rem; background: #0e1828;
+  box-shadow: 0 24px 58px rgb(3 9 23 / 54%), 0 0 0 5px rgb(139 172 215 / 10%);
+}
+.hero-monitor-heading {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .35rem .75rem;
+  padding: .9rem clamp(.85rem, 2.15vw, 1.8rem); border-bottom: 1px solid var(--landing-line); background: #17243a;
+}
+.hero-monitor-heading h2 { font-size: clamp(.96rem, 1.4vw, 1.18rem); font-weight: 770; }
+.hero-monitor-heading > span { font-size: .76rem; color: var(--landing-muted); }
+.hero-monitor-dialog {
+  display: grid; align-content: start; gap: clamp(1rem, 2vw, 1.45rem);
+  min-height: clamp(18.5rem, 24vw, 23.5rem); padding: clamp(.95rem, 2.15vw, 1.8rem);
+}
+.hero-chat-question {
+  justify-self: end; max-width: 92%; padding: .58rem .85rem;
+  border-radius: .85rem .85rem .22rem .85rem; background: #283354;
+}
+.hero-chat-question > span, .hero-chat-response > span { display: block; margin-bottom: .3rem; color: #c9b9ff; font-size: .75rem; font-weight: 760; }
+.hero-chat-response > span { color: var(--landing-mint); }
+.hero-chat-question p, .hero-chat-response p { color: var(--landing-ink); font-size: clamp(.92rem, 1.22vw, 1.08rem); line-height: 1.55; text-wrap: pretty; }
+.hero-chat-response[data-stage=question] { visibility: hidden; }
+.hero-chat-response p.hero-chat-checking { color: var(--landing-muted); }
+.hero-chat-sources { display: flex; flex-wrap: wrap; gap: .5rem; margin: .55rem 0 0; padding: 0; list-style: none; }
+.hero-chat-sources a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: .28rem .58rem;
+  border: 1px solid var(--landing-line); border-radius: .45rem; color: #bee8e5; font-size: .75rem; font-weight: 700;
+}
+.hero-chat-sources a:hover { background: #1c2f47; color: white; }
+.hero-monitor-stand {
+  width: 24%; height: 1.2rem; margin-inline: auto; background: linear-gradient(#243655, #435572);
+  border-radius: 0 0 .25rem .25rem;
+}
+.hero-monitor-stand::after {
+  content: ''; display: block; position: relative; top: 1.13rem; left: -43%; width: 186%; height: .32rem;
+  border-radius: .35rem; background: #435572; box-shadow: 0 .3rem .8rem #040810;
+}
+@media (max-width: 900px) {
+  .landing-hero-inner { grid-template-columns: minmax(0, 1fr); max-width: 42rem; padding-block: 7rem 2.4rem; }
+  .landing-hero h1 { font-size: clamp(2.4rem, 7.55vw, 4.4rem); }
+  .landing-hero::after { background: radial-gradient(ellipse 90% 55% at 40% 23%, rgb(9 14 26 / 90%) 20%, transparent 100%); }
+}
+@media (max-width: 600px) {
+  .hero-monitor-stand { display: none; }
+  .hero-monitor-dialog { min-height: 18.25rem; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .landing-hero-copy > * { animation: hero-wave-arrive .65s cubic-bezier(.22,.74,.27,1) both; }
   .landing-hero-copy > p { animation-delay: .1s; }
   .landing-hero-copy > .landing-actions { animation-delay: .18s; }
+  .hero-chat-response[data-stage=checking], .hero-chat-answer { animation: hero-wave-arrive .25s ease-out both; }
 }
 @keyframes hero-wave-arrive {
   from { transform: translateY(16px); opacity: .5; }
@@ -604,9 +651,7 @@ button, input, select, textarea { font: inherit; }
   .landing-nav-link { padding-inline: .35rem; }
   .landing-nav-link[href="#workflow"] { display: none; }
   .landing-nav-launch { padding-inline: .8rem; }
-  .landing-hero { min-height: max(520px, 85svh); }
   .landing-hero h1 { font-size: clamp(2.4rem, 9.4vw, 3.75rem); }
-  .landing-hero::after { background: radial-gradient(ellipse 95% 58% at 50% 51%, rgb(9 14 26 / 86%) 20%, transparent 100%); }
   .landing-areas { grid-template-columns: 1fr; }
   .landing-areas .landing-area { grid-column: auto; border-inline-end: 0; padding-inline: .3rem; }
   .landing-report dl > div { grid-template-columns: 1fr; gap: .2rem; }

@@ -3,6 +3,7 @@ import { t } from '@/locales'
 import { docs } from '@/locales/docs'
 import { landing } from '@/locales/landing'
 import { PublicFooter } from './public-footer'
+import { ResearchChatPreview } from './research-chat-preview'
 import { ResearchSimulation } from './research-simulation'
 import { WaterSurface } from './water-surface'
 
@@ -31,6 +32,7 @@ export function LandingPage() {
               <Link className="landing-button landing-button-outline" href="/app/research">{landing.ask}</Link>
             </div>
           </div>
+          <ResearchChatPreview />
         </div>
       </section>
       <section className="landing-width landing-workflow" id="workflow" aria-labelledby="workflow-title">
