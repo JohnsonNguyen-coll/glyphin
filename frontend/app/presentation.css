@@ -51,6 +51,11 @@ button, input, select, textarea { font: inherit; }
 .landing-hero h1 { font-size: clamp(2.65rem, 7.15vw, 7rem); line-height: 1.08; font-weight: 740; letter-spacing: -.045em; text-wrap: balance; }
 .landing-hero p { margin: 1.35rem auto 1.75rem; max-width: 37rem; text-wrap: balance; font-size: clamp(1.02rem, 1.65vw, 1.25rem); }
 .landing-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; }
+@media (min-width: 811px) {
+  .landing-hero { min-height: max(590px, 94svh); }
+  .landing-hero-inner { padding-block-start: 10.5rem; }
+  .landing-hero::after { background-position-y: 1rem, 0; }
+}
 .landing-hero h1 span, .landing-close h2 span { color: var(--landing-mint); }
 @supports (background-clip: text) {
   .landing-hero h1 span, .landing-close h2 span {
