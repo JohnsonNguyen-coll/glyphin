@@ -62,30 +62,39 @@ button, input, select, textarea { font: inherit; }
     background: linear-gradient(100deg, #dfd4ff 0%, #b4d8ff 44%, #a7f9e2 89%); background-clip: text; color: transparent;
   }
 }
-.landing-briefing { background: rgb(12 24 43 / 81%); backdrop-filter: blur(18px); border: 1px solid var(--landing-line);
-  box-shadow: 0 25px 80px rgb(3 8 23 / 44%), inset 0 1px rgb(204 221 255 / 10%); border-radius: 1.25rem;
-  padding: clamp(1.05rem, 2.3vw, 1.75rem); min-width: 0; }
+.landing-briefing {
+  min-width: 0; padding: clamp(1rem, 2.1vw, 1.65rem);
+  border: 1px solid var(--landing-line); border-radius: 1.25rem; background: #101a2b;
+}
 .landing-briefing-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem;
-  padding-bottom: .9rem; }
-.landing-briefing-heading h2 { font-size: 1rem; line-height: 1.32; font-weight: 760; }
+  padding: .1rem .2rem .85rem; }
+.landing-briefing-heading h2 { font-size: clamp(1rem, 1.5vw, 1.23rem); line-height: 1.32; font-weight: 760; letter-spacing: -.02em; }
 .landing-briefing-heading > span, .landing-briefing-meta { color: var(--landing-muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
-.landing-briefing-row { --briefing-topic: #94c9ff; border-top: 1px solid var(--landing-line); min-width: 0;
-  padding-block: .72rem; display: grid; justify-items: start; gap: .32rem; }
-.landing-briefing-row:last-child { padding-bottom: 0; }
+.landing-briefing-row {
+  --briefing-topic: #94c9ff; display: grid; justify-items: start; gap: .32rem;
+  padding: .8rem .2rem; min-width: 0; border-top: 1px solid var(--landing-line);
+}
 .landing-briefing-row[data-topic="quantum"] { --briefing-topic: #d4beff; }
 .landing-briefing-row[data-topic="technology"] { --briefing-topic: var(--landing-mint); }
-.landing-briefing-topic { color: var(--briefing-topic); font-weight: 770; font-size: .8rem; padding-block: .16rem; }
+.landing-briefing-topic { color: var(--briefing-topic); font-weight: 770; font-size: .76rem; }
 .landing-briefing-topic:hover { text-decoration: underline; text-underline-offset: .22em; }
 .landing-briefing-story { font-size: .93rem; font-weight: 690; line-height: 1.38; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.landing-briefing-row[data-featured] .landing-briefing-story {
+  font-size: clamp(1.08rem, 1.55vw, 1.37rem); line-height: 1.26; letter-spacing: -.026em; -webkit-line-clamp: 3;
+}
 .landing-briefing-story:hover, .landing-briefing-story:focus-visible { color: var(--briefing-topic); }
 .landing-briefing-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: .24rem .7rem; }
+.landing-briefing-feed {
+  display: flex; align-items: center; min-height: 44px; padding-inline: .2rem;
+  border-top: 1px solid var(--landing-line); color: #c8f8ed; font-size: .82rem; font-weight: 750;
+}
+.landing-briefing-feed:hover { color: var(--landing-ink); }
 .landing-briefing-placeholder { height: .82rem; width: 92%; border-radius: .25rem; background: var(--landing-line); }
 @media (prefers-reduced-motion: no-preference) {
   .landing-hero-copy > * { animation: hero-wave-arrive .65s cubic-bezier(.22,.74,.27,1) both; }
   .landing-hero-copy > p { animation-delay: .1s; }
   .landing-hero-copy > .landing-actions { animation-delay: .18s; }
-  .landing-briefing { animation: hero-wave-arrive .7s .12s cubic-bezier(.22,.74,.27,1) both; }
 }
 @keyframes hero-wave-arrive {
   from { transform: translateY(16px); opacity: .5; }
@@ -279,11 +288,10 @@ button, input, select, textarea { font: inherit; }
   @keyframes landing-line-current { to { background-position-x: 100%; } }
 
   @supports (offset-path: inset(0 round 1rem)) {
-    .landing-page :is(.landing-briefing, .landing-report, .landing-close-topics) { position: relative; }
-    .landing-briefing { --signal-radius: 1.25rem; --signal-period: 9s; }
+    .landing-page :is(.landing-report, .landing-close-topics) { position: relative; }
     .landing-report { --signal-radius: 20px; --signal-period: 11s; }
     .landing-close-topics { --signal-period: 8s; --signal-color: #94efdf; }
-    .landing-page :is(.landing-briefing, .landing-report, .landing-close-topics)::after {
+    .landing-page :is(.landing-report, .landing-close-topics)::after {
       content: ''; position: absolute; inset: 0 auto auto 0; width: 64px; height: 2px;
       color: var(--signal-color, var(--area-color, #c7b3ff)); pointer-events: none;
       background: linear-gradient(90deg, transparent, currentColor 91%, #eaeeff);
