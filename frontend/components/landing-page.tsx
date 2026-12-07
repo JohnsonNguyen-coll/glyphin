@@ -8,7 +8,6 @@ import { WaterSurface } from './water-surface'
 
 export function LandingPage() {
   return <div className="landing-page">
-    <div className="landing-background" aria-hidden="true"><WaterSurface /></div>
     <a className="skip-link" href="#landing-main">{t.nav.skip}</a>
     <header className="landing-header">
       <nav className="landing-nav landing-width" aria-label={landing.nav}>
@@ -21,6 +20,7 @@ export function LandingPage() {
       </nav>
     </header>
     <main id="landing-main" tabIndex={-1}>
+      <div className="landing-background" aria-hidden="true"><WaterSurface /></div>
       <section className="landing-hero" id="intro" aria-labelledby="landing-title">
         <div className="landing-width landing-hero-inner">
           <div className="landing-hero-copy">
@@ -66,21 +66,6 @@ export function LandingPage() {
               <dd>{item.detail}</dd>
             </div>)}</dl>
           </figure>
-        </div>
-      </section>
-      <section className="landing-close" id="start" aria-labelledby="closing-title">
-        <div className="landing-width landing-close-inner">
-          <div className="landing-close-copy">
-            <h2 id="closing-title">{landing.closing} <span>{landing.closingAccent}</span></h2>
-            <p>{landing.closingDetail}</p>
-            <Link className="landing-button" href="/app/feed">{landing.launch}</Link>
-          </div>
-          <nav className="landing-close-topics" aria-label={landing.closingTopics}>
-            <h3>{landing.closingTopics}</h3>
-            {landing.topics.map(topic => <Link data-topic={topic} key={topic} href={'/app/feed?category=' + topic}>
-              {t.home.categories[topic]}
-            </Link>)}
-          </nav>
         </div>
       </section>
     </main>
