@@ -14,6 +14,7 @@ import type { NewsItem } from '../../../backend/research/news'
 import { Drawer, Tabs } from '@/components/ui/overlays'
 import { Button, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
 import { ResearchAgentLabel } from '@/components/ui/research-agent-label'
+import { ResearchReplyPreview } from '@/components/ui/research-reply-preview'
 import { useWalletDialog } from '@/components/wallet-dialog'
 import { researchWorkspace as copy } from '@/locales/research-workspace'
 import { locale, t } from '@/locales'
@@ -59,7 +60,7 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
 
   useEffect(() => {
     if (atEnd.current && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight
-  }, [chat.messages, chat.streaming, setup])
+  }, [chat.messages, chat.streaming, chat.busy, setup])
 
   useEffect(() => {
     if (!address && chat.ready) setGuestDraft({ question: chat.draft, story: focusedStory })
@@ -223,10 +224,7 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
                     <Button variant="ghost" disabled={!canAsk || chat.busy} onClick={() => chat.retry(message.id)}>{copy.retry}</Button>
                   </div>}
               </article>)}
-              {chat.streaming && <article className="chat-message" data-role="assistant">
-                <header><ResearchAgentLabel>{copy.assistant}</ResearchAgentLabel></header><p>{chat.streaming.text}</p>
-              </article>}
-              {chat.busy && <p role="status" className="chat-response-state">{copy.responding}</p>}
+              {chat.busy && <ResearchReplyPreview text={chat.streaming?.text} />}
             </div>}
             <form className="desk-composer" onSubmit={event => { event.preventDefault(); ask() }}>
               {activeContext && <div className="desk-context">

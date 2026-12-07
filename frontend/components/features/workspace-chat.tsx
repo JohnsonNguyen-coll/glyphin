@@ -14,6 +14,7 @@ import { Drawer, Tabs } from '@/components/ui/overlays'
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, buttonStyles, type Tone } from '@/components/ui/primitives'
 import { AnchorBadge, CitationChip, Timeline } from '@/components/ui/research-primitives'
 import { ResearchAgentLabel } from '@/components/ui/research-agent-label'
+import { ResearchReplyPreview } from '@/components/ui/research-reply-preview'
 import { StoryVoice } from '@/components/story-voice'
 import { locale, t } from '@/locales'
 import { evidence } from '@/locales/evidence'
@@ -60,7 +61,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [])
-  useEffect(() => { if (atBottom && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight }, [chat.messages, chat.streaming, atBottom])
+  useEffect(() => { if (atBottom && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight }, [chat.messages, chat.streaming, chat.busy, atBottom])
 
   useEffect(() => {
     if (canAsk && brief && chat.ready && !chat.busy && takeTaskResearch(chatKey)) {
@@ -124,8 +125,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
               <Button variant="secondary" onClick={() => chat.send(brief.question, undefined, { onlyIfEmpty: true })}>{copy.askTaskQuestion}</Button>
               {t.product.chatPrompts.map(item => <Button key={item} variant="secondary"
               onClick={() => { chat.setDraft(item); draft.current?.focus() }}>{item}</Button>)}</div> : undefined} />}
-        {chat.streaming && <article className="chat-message" data-role="assistant"><header><ResearchAgentLabel>{copy.assistant}</ResearchAgentLabel></header><p>{chat.streaming.text}</p></article>}
-        {chat.busy && <p className="chat-response-state" role="status">{copy.responding}</p>}
+        {chat.busy && <ResearchReplyPreview text={chat.streaming?.text} />}
       </div>
       {!atBottom && <Button variant="secondary" className="chat-jump" onClick={jump}>{t.product.latestMessage}</Button>}
       {own && brief && <Gate requires="agentId"><form className="chat-composer" onSubmit={event => { event.preventDefault(); send() }}>
