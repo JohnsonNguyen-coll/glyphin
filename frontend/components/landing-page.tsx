@@ -8,6 +8,7 @@ import { PublicFooter } from './public-footer'
 import { ResearchSimulation } from './research-simulation'
 import { WaterSurface } from './water-surface'
 import { LandingBriefing, LandingBriefingSkeleton } from './landing-briefing'
+import { LandingSectionRail } from './landing-section-rail'
 
 export function LandingPage() {
   return <div className="landing-page">
@@ -23,7 +24,8 @@ export function LandingPage() {
       </nav>
     </header>
     <main id="landing-main" tabIndex={-1}>
-      <section className="landing-hero" aria-labelledby="landing-title">
+      <LandingSectionRail />
+      <section className="landing-hero" id="intro" aria-labelledby="landing-title">
         <WaterSurface />
         <div className="landing-width landing-hero-inner">
           <div className="landing-hero-copy">
@@ -56,7 +58,7 @@ export function LandingPage() {
           </Link>)}
         </div>
       </section>
-      <section className="landing-evidence" aria-labelledby="evidence-title">
+      <section className="landing-evidence" id="evidence" aria-labelledby="evidence-title">
         <div className="landing-width landing-evidence-inner">
           <div className="landing-evidence-copy">
             <h2 id="evidence-title">{landing.evidenceTitle}</h2>
@@ -72,7 +74,7 @@ export function LandingPage() {
           </figure>
         </div>
       </section>
-      <section className="landing-close" aria-labelledby="closing-title">
+      <section className="landing-close" id="start" aria-labelledby="closing-title">
         <WaterSurface variant="closing" />
         <div className="landing-width landing-close-inner">
           <div className="landing-close-copy">

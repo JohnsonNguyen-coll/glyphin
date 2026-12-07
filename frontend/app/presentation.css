@@ -217,6 +217,88 @@ button, input, select, textarea { font: inherit; }
 .landing-footer-note { border-top: 1px solid var(--landing-line); padding-block: 1.1rem 1.6rem; font-size: .82rem; }
 .landing-footer-nav a[aria-current=page] { color: var(--landing-mint); }
 
+.landing-page :is(#intro, #workflow, #explore, #evidence, #start) { scroll-margin-block-start: .75rem; }
+.landing-section-rail {
+  position: fixed; z-index: 4; inset-block-start: 50%;
+  inset-inline-end: max(.1rem, calc((100vw - 1456px) / 2));
+  display: grid; justify-items: center; transform: translateY(-50%);
+}
+.landing-section-stops { position: relative; display: grid; }
+.landing-section-track {
+  position: absolute; inset-block: 22px; inset-inline-start: 50%; width: 1px;
+  background: #40516a; pointer-events: none;
+}
+.landing-section-track > span {
+  position: absolute; inset: 0; background: linear-gradient(#bba5ff, #9df9e4);
+  transform-origin: top; transform: scaleY(var(--section-progress, 0));
+}
+.landing-section-stop {
+  position: relative; display: grid; width: 44px; height: 44px; place-items: center;
+  border-radius: .5rem;
+}
+.landing-section-stop::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%; border: 1px solid #9db0ce;
+  background: #131e32; transition: background .25s, border-color .25s, box-shadow .25s;
+}
+.landing-section-stop[aria-current]::before {
+  border-color: #b9fff0; background: #b9fff0;
+  box-shadow: 0 0 0 4px #85f2df32, 0 0 14px #85f2df9c;
+}
+.landing-section-label {
+  position: absolute; inset-inline-end: 100%; white-space: nowrap; pointer-events: none;
+  background: #172239; color: var(--landing-ink); border: 1px solid var(--landing-line);
+  font-size: .78rem; font-weight: 720; padding: .35rem .65rem; border-radius: .5rem;
+  opacity: 0; transform: translateX(4px); transition: opacity .2s, transform .2s;
+}
+.landing-section-stop:is(:hover, :focus-visible) .landing-section-label { opacity: 1; transform: none; }
+.landing-section-tour {
+  min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: .5rem;
+  color: var(--landing-muted); background: transparent; font-size: .7rem; font-weight: 800;
+}
+.landing-section-tour:is(:hover, [aria-pressed=true]) { color: var(--landing-mint); }
+.landing-section-tour[aria-pressed=true] { background: #123331; }
+.landing-section-rail :focus-visible { outline-offset: -3px; }
+
+@media (max-width: 1456px) {
+  .landing-page :is(main, .landing-footer) .landing-width {
+    width: min(1360px, calc(100% - clamp(1rem, 3.2vw, 3.5rem) - 3.25rem));
+    margin-inline-start: max(clamp(1rem, 3.2vw, 3.5rem), calc((100% - 1360px) / 2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-section-tour { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-section-head { position: relative; }
+  .landing-section-head::before {
+    content: ''; position: absolute; inset: -.9rem 0 auto; height: 1px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, #6ebcdb35 15%, #b3a1ff70 50%, #a7f9e22a 85%, transparent);
+    background-size: 200% 100%; animation: landing-line-current 7s ease-in-out infinite alternate;
+  }
+  @keyframes landing-line-current { to { background-position-x: 100%; } }
+
+  @supports (offset-path: inset(0 round 1rem)) {
+    .landing-page :is(.landing-area, .landing-briefing, .landing-report, .landing-close-topics) { position: relative; }
+    .landing-briefing { --signal-radius: 1.25rem; --signal-period: 9s; }
+    .landing-report { --signal-radius: 20px; --signal-period: 11s; }
+    .landing-close-topics { --signal-period: 8s; --signal-color: #94efdf; }
+    .landing-area:nth-child(2n) { --signal-delay: -3.2s; --signal-period: 8s; }
+    .landing-area:nth-child(3n) { --signal-delay: -5.5s; --signal-period: 10s; }
+    .landing-page :is(.landing-area, .landing-briefing, .landing-report, .landing-close-topics)::after {
+      content: ''; position: absolute; inset: 0 auto auto 0; width: 64px; height: 2px;
+      color: var(--signal-color, var(--area-color, #c7b3ff)); pointer-events: none;
+      background: linear-gradient(90deg, transparent, currentColor 91%, #eaeeff);
+      border-radius: 100%; filter: drop-shadow(0 0 4px currentColor);
+      offset-path: inset(1px round var(--signal-radius, 1rem));
+      offset-anchor: 92% 50%;
+      animation: landing-border-current var(--signal-period, 7s) linear var(--signal-delay, -1.1s) infinite;
+    }
+    @keyframes landing-border-current { to { offset-distance: 100%; } }
+  }
+}
+
 [data-area=feed] { --area-color: #7de8e0; }
 [data-area=research] { --area-color: #c1adff; }
 [data-area=tasks] { --area-color: #a3b8ff; }

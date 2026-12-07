@@ -1,6 +1,16 @@
 export const landing = {
   launch: 'Launch App',
   nav: 'Glyphin website',
+  sectionNav: 'On this page',
+  tour: 'Tour',
+  tourLabel: 'Automatically scroll through landing sections',
+  sectionLabels: {
+    intro: 'Intro',
+    workflow: 'How it works',
+    explore: 'Workspace',
+    evidence: 'Evidence',
+    start: 'Get started',
+  },
   workflow: 'How it works',
   headline: 'Start with a story.',
   headlineSecond: 'Find the evidence.',
