@@ -10,7 +10,18 @@ button, input, select, textarea { font: inherit; }
   --ring: #b2fff0;
   color-scheme: dark;
   color: var(--landing-ink);
+  position: relative;
+  isolation: isolate;
   background: #090e1a;
+}
+.landing-background {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+}
+.landing-background .water-surface {
+  position: sticky; inset: 0 0 auto; z-index: auto; display: block; height: 100svh;
+  opacity: .85;
+  background: radial-gradient(ellipse at 86% 70%, #154351, transparent 55%),
+    radial-gradient(ellipse at 20% 22%, #332355, transparent 55%), #090e1a;
 }
 .landing-page p { color: var(--landing-muted); }
 .landing-page .skip-link { background: #162139; }
@@ -38,14 +49,11 @@ button, input, select, textarea { font: inherit; }
 .landing-hero {
   position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: center;
   min-height: max(590px, 92svh);
-  background: radial-gradient(ellipse at 86% 70%, #154351, transparent 55%),
-    radial-gradient(ellipse at 20% 22%, #332355, transparent 55%), #090e1a;
 }
 .water-surface { width: 100%; height: 100%; position: absolute; inset: 0; z-index: -2; pointer-events: none; }
 .landing-hero::after {
   position: absolute; inset: 0; z-index: -1; content: ''; pointer-events: none;
-  background: radial-gradient(ellipse 39rem 21rem at 50% 54%, rgb(9 14 26 / 92%) 7%, rgb(9 14 26 / 66%) 52%, transparent 100%),
-    linear-gradient(0deg, #090e1a 1%, transparent 24%);
+  background: radial-gradient(ellipse 39rem 21rem at 50% 54%, rgb(9 14 26 / 92%) 7%, rgb(9 14 26 / 66%) 52%, transparent 100%);
 }
 .landing-hero-inner { padding-block: 8rem 4rem; text-align: center; }
 .landing-hero h1 { font-size: clamp(2.65rem, 7.15vw, 7rem); line-height: 1.08; font-weight: 740; letter-spacing: -.045em; text-wrap: balance; }
@@ -54,7 +62,7 @@ button, input, select, textarea { font: inherit; }
 @media (min-width: 811px) {
   .landing-hero { min-height: max(590px, 94svh); }
   .landing-hero-inner { padding-block-start: 10.5rem; }
-  .landing-hero::after { background-position-y: 1rem, 0; }
+  .landing-hero::after { background-position-y: 1rem; }
 }
 .landing-hero h1 span, .landing-close h2 span { color: var(--landing-mint); }
 @supports (background-clip: text) {
@@ -129,12 +137,6 @@ button, input, select, textarea { font: inherit; }
 .landing-area:hover,.landing-area:focus-visible { background: #102034; }
 .landing-area:hover h3,.landing-area:focus-visible h3 { color: var(--landing-mint); }
 .landing-area:focus-visible { outline-offset: -3px; }
-.landing-evidence {
-  position: relative; isolation: isolate; overflow: hidden;
-  background: radial-gradient(ellipse at 82% 48%, #163746, transparent 65%),
-    radial-gradient(ellipse at 0% 90%, #151c3b, transparent 62%), #0b1424;
-}
-.landing-evidence .water-surface { opacity: .52; mask-image: linear-gradient(112deg, transparent 18%, #000 78%); }
 .landing-evidence-inner {
   display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
   align-items: center; gap: clamp(2rem, 7vw, 7rem); padding-block: clamp(3.5rem, 8vw, 7.5rem);
@@ -155,12 +157,6 @@ button, input, select, textarea { font: inherit; }
 }
 .landing-report dt { font-weight: 750; }
 .landing-report dd { margin: 0; color: var(--landing-muted); }
-.landing-close { position: relative; isolation: isolate; overflow: hidden;
-  background: radial-gradient(ellipse at 92% 40%, #144453, transparent 56%),
-    radial-gradient(ellipse at 48% 8%, #251e44, transparent 65%), #0a1121; }
-.landing-close .water-surface { opacity: .68; mask-image: linear-gradient(90deg, transparent 22%, #000 77%); }
-.landing-close::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(0deg, #080d17, transparent 30%), linear-gradient(180deg, #0b1424, transparent 20%); }
 .landing-close-inner { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(15rem, .65fr); align-items: center;
   gap: clamp(1.8rem, 6vw, 6rem); padding-block: clamp(3.3rem, 8vw, 7.5rem); }
 .landing-close h2 { font-size: clamp(2.2rem, 4.8vw, 4.9rem); line-height: 1.02; text-wrap: balance; }
@@ -181,7 +177,7 @@ button, input, select, textarea { font: inherit; }
   color: var(--topic); background: color-mix(in srgb, var(--topic) 10%, transparent); outline-offset: -2px;
 }
 .landing-footer { border-top: 1px solid var(--landing-line); background: #080d17; }
-.landing-page > .landing-footer { border-top-color: rgb(164 191 224 / 14%); }
+.landing-page > .landing-footer { border-top-color: rgb(164 191 224 / 14%); background: rgb(8 13 23 / 62%); }
 .landing-page > .landing-footer .landing-footer-main { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
 .landing-footer-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; padding-block: clamp(2.25rem, 5vw, 4rem); }
 .landing-footer-brand p { margin-top: .7rem; max-width: 32ch; font-size: .92rem; }
@@ -614,7 +610,6 @@ button, input, select, textarea { font: inherit; }
   .landing-evidence-inner { grid-template-columns: 1fr; }
   .landing-close-inner { grid-template-columns: 1fr; }
   .landing-close-topics { width: min(100%, 35rem); }
-  .landing-close .water-surface { mask-image: linear-gradient(125deg, transparent 28%, #000 95%); }
 }
 @media (max-width: 600px) {
   .landing-header { inset-block-start: .8rem; }
@@ -624,8 +619,7 @@ button, input, select, textarea { font: inherit; }
   .landing-nav-launch { padding-inline: .8rem; }
   .landing-hero { min-height: max(520px, 85svh); }
   .landing-hero h1 { font-size: clamp(2.4rem, 9.4vw, 3.75rem); }
-  .landing-hero::after { background: radial-gradient(ellipse 95% 58% at 50% 51%, rgb(9 14 26 / 86%) 20%, transparent 100%),
-    linear-gradient(0deg, #090e1a, transparent 28%); }
+  .landing-hero::after { background: radial-gradient(ellipse 95% 58% at 50% 51%, rgb(9 14 26 / 86%) 20%, transparent 100%); }
   .simulation-controls button { padding-inline: .45rem; text-align: center; font-size: .78rem; }
   .simulation-stage { grid-template-columns: 1fr; }
   .simulation-art { min-height: 195px; }

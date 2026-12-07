@@ -8,6 +8,7 @@ import { WaterSurface } from './water-surface'
 
 export function LandingPage() {
   return <div className="landing-page">
+    <div className="landing-background" aria-hidden="true"><WaterSurface /></div>
     <a className="skip-link" href="#landing-main">{t.nav.skip}</a>
     <header className="landing-header">
       <nav className="landing-nav landing-width" aria-label={landing.nav}>
@@ -21,7 +22,6 @@ export function LandingPage() {
     </header>
     <main id="landing-main" tabIndex={-1}>
       <section className="landing-hero" id="intro" aria-labelledby="landing-title">
-        <WaterSurface />
         <div className="landing-width landing-hero-inner">
           <div className="landing-hero-copy">
             <h1 id="landing-title">{landing.headline}<br /><span>{landing.headlineSecond}</span></h1>
@@ -53,7 +53,6 @@ export function LandingPage() {
         </div>
       </section>
       <section className="landing-evidence" id="evidence" aria-labelledby="evidence-title">
-        <WaterSurface variant="evidence" />
         <div className="landing-width landing-evidence-inner">
           <div className="landing-evidence-copy">
             <h2 id="evidence-title">{landing.evidenceTitle}</h2>
@@ -70,7 +69,6 @@ export function LandingPage() {
         </div>
       </section>
       <section className="landing-close" id="start" aria-labelledby="closing-title">
-        <WaterSurface variant="closing" />
         <div className="landing-width landing-close-inner">
           <div className="landing-close-copy">
             <h2 id="closing-title">{landing.closing} <span>{landing.closingAccent}</span></h2>

@@ -24,9 +24,7 @@ function perlin(x: number, y: number) {
   return mix(top, bottom, ease(dy))
 }
 
-const openingPhases = { landing: 4, feed: 2, evidence: 6, closing: 9 }
-
-export function WaterSurface({ variant = 'landing' }: { variant?: keyof typeof openingPhases }) {
+export function WaterSurface({ variant = 'landing' }: { variant?: 'landing' | 'feed' }) {
   const canvas = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -35,8 +33,8 @@ export function WaterSurface({ variant = 'landing' }: { variant?: keyof typeof o
     if (!element || !ctx) return
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const compact = variant !== 'landing'
-    const openingPhase = openingPhases[variant]
+    const compact = variant === 'feed'
+    const openingPhase = compact ? 2 : 4
     let width = 1
     let height = 1
     let frame = 0
