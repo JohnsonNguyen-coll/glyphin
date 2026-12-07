@@ -271,8 +271,8 @@ button, input, select, textarea { font: inherit; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .landing-section-head { position: relative; }
-  .landing-section-head::before {
+  .landing-workflow .landing-section-head { position: relative; }
+  .landing-workflow .landing-section-head::before {
     content: ''; position: absolute; inset: -.9rem 0 auto; height: 1px; pointer-events: none;
     background: linear-gradient(90deg, transparent, #6ebcdb35 15%, #b3a1ff70 50%, #a7f9e22a 85%, transparent);
     background-size: 200% 100%; animation: landing-line-current 7s ease-in-out infinite alternate;
@@ -280,13 +280,11 @@ button, input, select, textarea { font: inherit; }
   @keyframes landing-line-current { to { background-position-x: 100%; } }
 
   @supports (offset-path: inset(0 round 1rem)) {
-    .landing-page :is(.landing-area, .landing-briefing, .landing-report, .landing-close-topics) { position: relative; }
+    .landing-page :is(.landing-briefing, .landing-report, .landing-close-topics) { position: relative; }
     .landing-briefing { --signal-radius: 1.25rem; --signal-period: 9s; }
     .landing-report { --signal-radius: 20px; --signal-period: 11s; }
     .landing-close-topics { --signal-period: 8s; --signal-color: #94efdf; }
-    .landing-area:nth-child(2n) { --signal-delay: -3.2s; --signal-period: 8s; }
-    .landing-area:nth-child(3n) { --signal-delay: -5.5s; --signal-period: 10s; }
-    .landing-page :is(.landing-area, .landing-briefing, .landing-report, .landing-close-topics)::after {
+    .landing-page :is(.landing-briefing, .landing-report, .landing-close-topics)::after {
       content: ''; position: absolute; inset: 0 auto auto 0; width: 64px; height: 2px;
       color: var(--signal-color, var(--area-color, #c7b3ff)); pointer-events: none;
       background: linear-gradient(90deg, transparent, currentColor 91%, #eaeeff);
