@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { landing } from '@/locales/landing'
+import { ResearchAgentLabel } from './ui/research-agent-label'
 
 const chat = landing.chatPreview
 
@@ -55,7 +56,7 @@ export function ResearchChatPreview() {
           <span>{chat.you}</span><p>{chat.question}</p>
         </div>
         <div className="hero-chat-response" data-stage={stage}>
-          <span>{chat.agent}</span>
+          <ResearchAgentLabel>{chat.agent}</ResearchAgentLabel>
           {stage === 'answer' ? <>
             <p className="hero-chat-answer">{chat.answer}</p>
             <ul className="hero-chat-sources">
@@ -67,6 +68,5 @@ export function ResearchChatPreview() {
         </div>
       </div>
     </div>
-    <div className="hero-monitor-stand" aria-hidden="true" />
   </section>
 }

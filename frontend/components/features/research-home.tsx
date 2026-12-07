@@ -13,6 +13,7 @@ import { AGENT_ID_GUIDE } from '@/lib/data/network'
 import type { NewsItem } from '../../../backend/research/news'
 import { Drawer, Tabs } from '@/components/ui/overlays'
 import { Button, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
+import { ResearchAgentLabel } from '@/components/ui/research-agent-label'
 import { useWalletDialog } from '@/components/wallet-dialog'
 import { researchWorkspace as copy } from '@/locales/research-workspace'
 import { locale, t } from '@/locales'
@@ -193,7 +194,9 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
                 atEnd.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48
               }}>
               {chat.messages.map((message, index) => <article className="chat-message" data-role={message.role} key={message.id}>
-                <header><strong>{message.role === 'user' ? copy.you : copy.assistant}</strong></header>
+                <header>{message.role === 'user'
+                  ? <strong>{copy.you}</strong>
+                  : <ResearchAgentLabel>{copy.assistant}</ResearchAgentLabel>}</header>
                 <p>{message.text}</p>
                 {!!message.citations?.length && <div className="desk-citations">
                   <h3>{copy.answerSources}</h3>
@@ -221,7 +224,7 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
                   </div>}
               </article>)}
               {chat.streaming && <article className="chat-message" data-role="assistant">
-                <header><strong>{copy.assistant}</strong></header><p>{chat.streaming.text}</p>
+                <header><ResearchAgentLabel>{copy.assistant}</ResearchAgentLabel></header><p>{chat.streaming.text}</p>
               </article>}
               {chat.busy && <p role="status" className="chat-response-state">{copy.responding}</p>}
             </div>}

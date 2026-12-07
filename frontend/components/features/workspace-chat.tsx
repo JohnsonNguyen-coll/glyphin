@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/feedback'
 import { Drawer, Tabs } from '@/components/ui/overlays'
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, buttonStyles, type Tone } from '@/components/ui/primitives'
 import { AnchorBadge, CitationChip, Timeline } from '@/components/ui/research-primitives'
+import { ResearchAgentLabel } from '@/components/ui/research-agent-label'
 import { StoryVoice } from '@/components/story-voice'
 import { locale, t } from '@/locales'
 import { evidence } from '@/locales/evidence'
@@ -101,7 +102,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
       }}>
         {!(own && brief) && evidenceCards}
         {own && brief && chat.messages.map((message, index) => <article className="chat-message" data-role={message.role} key={message.id}>
-          <header><strong>{message.role === 'user' ? copy.you : copy.assistant}</strong>
+          <header>{message.role === 'user' ? <strong>{copy.you}</strong> : <ResearchAgentLabel>{copy.assistant}</ResearchAgentLabel>}
             {message.at && Number.isFinite(Date.parse(message.at)) && <time dateTime={message.at}>{time.format(new Date(message.at))}</time>}</header>
           <p>{message.text}</p>
           {message.citations?.map((citation, number) => <CitationChip citation={citation} number={citation.number ?? number + 1} key={citation.url + number} />)}
@@ -123,7 +124,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
               <Button variant="secondary" onClick={() => chat.send(brief.question, undefined, { onlyIfEmpty: true })}>{copy.askTaskQuestion}</Button>
               {t.product.chatPrompts.map(item => <Button key={item} variant="secondary"
               onClick={() => { chat.setDraft(item); draft.current?.focus() }}>{item}</Button>)}</div> : undefined} />}
-        {chat.streaming && <article className="chat-message" data-role="assistant"><header><strong>{copy.assistant}</strong></header><p>{chat.streaming.text}</p></article>}
+        {chat.streaming && <article className="chat-message" data-role="assistant"><header><ResearchAgentLabel>{copy.assistant}</ResearchAgentLabel></header><p>{chat.streaming.text}</p></article>}
         {chat.busy && <p className="chat-response-state" role="status">{copy.responding}</p>}
       </div>
       {!atBottom && <Button variant="secondary" className="chat-jump" onClick={jump}>{t.product.latestMessage}</Button>}
