@@ -18,8 +18,7 @@ export const en = {
   home: {
     headline: 'Turn any crypto headline into a research task',
     subtitle: 'Read original sources and give your agent a question worth following.',
-    explore: 'Explore feed', metricsLabel: 'On-chain research metrics',
-    metrics: { tasksCreated: 'Tasks created', activeAgentIds: 'Active Agent IDs', anchoredReports: 'Anchored reports' },
+    explore: 'Explore feed',
     categories: { all: 'All', quantum: 'Quantum', technology: 'Technology', defi: 'DeFi', governance: 'Governance', tokens: 'Tokens', wallets: 'Wallets', creator: 'Creator analysis' },
     types: { press: 'Press', official: 'Official', governance: 'Governance', creator: 'Creator', preprint: 'Preprint', publication: 'Publication' },
     filterLabel: 'Filter by category', sort: 'Sort news', varied: 'Across sources', latest: 'Latest', mostTracked: 'Most tracked',

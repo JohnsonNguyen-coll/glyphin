@@ -5,10 +5,9 @@ import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import type { NewsItem } from '../../backend/research/news'
 import type { Story } from '@/lib/data/types'
-import { useMetrics, useNewsPage } from '@/lib/data/feed-hooks'
+import { useNewsPage } from '@/lib/data/feed-hooks'
 import { locale, t } from '@/locales'
 import { Badge, Button, buttonStyles, Card, Chip, EmptyState, ErrorState, Skeleton, type Column } from '@/components/ui/primitives'
-import { MetricStat } from '@/components/ui/feedback'
 import { useStoryTrack } from '@/components/story-track'
 import { Onboarding } from '@/components/features/onboarding'
 import { Pagination } from '@/components/ui/pagination'
@@ -61,17 +60,6 @@ function NewsSkeleton() {
   return <Card className="news-skeleton"><Skeleton className="h-5 w-2/5" /><Skeleton className="h-8 w-full" /><Skeleton className="h-5 w-4/5" /><Skeleton className="h-9 w-1/2" /></Card>
 }
 
-function MetricStrip() {
-  const metrics = useMetrics()
-  const keys = Object.keys(t.home.metrics) as (keyof typeof t.home.metrics)[]
-  if (!metrics.isPending && !keys.some(key => metrics.data?.[key] != null)) return null
-  return <section className="home-metrics feed-metrics" aria-label={t.home.metricsLabel}>
-    {keys.map(key => <Card key={key}>{metrics.isPending
-      ? <div role="status"><span className="sr-only">{t.home.metrics[key]} {t.common.loading}</span><Skeleton className="h-12 w-24" /></div>
-      : <MetricStat label={t.home.metrics[key]} value={metrics.data?.[key] ?? undefined} />}</Card>)}
-  </section>
-}
-
 export function FeedView({ initialCategory }: { initialCategory: string }) {
   const [category, setCategory] = useState(initialCategory)
   const [text, setText] = useState('')
@@ -121,7 +109,6 @@ export function FeedView({ initialCategory }: { initialCategory: string }) {
       <div><h1>{t.feed.title}</h1><p>{t.feed.subtitle}</p></div>
       <Link className={buttonStyles({ className: 'feed-ask-button' })} href="/app/research">{t.home.askAgent}</Link>
     </header>
-    <MetricStrip />
     <Onboarding />
     <section className="home-feed" id="feed-results" aria-labelledby="feed-title">
       <div className="feed-section-heading"><h2 id="feed-title" ref={heading} tabIndex={-1}>{t.feed.latest}</h2>

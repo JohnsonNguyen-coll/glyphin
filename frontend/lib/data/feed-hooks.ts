@@ -3,7 +3,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { NewsPage, StoryDetail } from '../../../backend/research/news'
 import type { NewsDiscovery } from '../../../backend/research/news-discovery'
-import type { ResearchMetrics } from './research-index'
 import { request } from './hooks'
 
 export type FeedFilters = { category: string; text: string; sort: string; source: string }
@@ -26,10 +25,6 @@ export function useNewsDiscovery(question: string) {
       return response.json()
     },
   })
-}
-
-export function useMetrics() {
-  return useQuery({ queryKey: ['research-metrics'], staleTime: 60_000, queryFn: ({ signal }) => request<ResearchMetrics>('/api/metrics', signal) })
 }
 
 export function useStory(id: string) {

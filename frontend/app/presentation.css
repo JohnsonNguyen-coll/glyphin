@@ -323,10 +323,6 @@ button, input, select, textarea { font: inherit; }
 @media (max-width: 650px) {
   .feed-masthead .water-surface { opacity: .65; mask-image: linear-gradient(125deg, transparent 26%, #000 92%); }
 }
-.feed-metrics { gap: 0; overflow: hidden; margin-block: 0 1.5rem; border: 1px solid var(--area-line); border-radius: 14px; }
-.feed-metrics .card { min-height: 0; padding: .9rem 1rem; border: 0; border-radius: 0; box-shadow: none; }
-.feed-metrics .card + .card { border-inline-start: 1px solid var(--border); }
-.feed-metrics .metric strong { font-size: clamp(1.45rem, 2.7vw, 2.15rem); }
 .home-metrics .state { grid-template-columns: minmax(0, 1fr); padding: 0; }
 .home-metrics .skeleton { max-width: 100%; }
 .onboarding-card { margin-bottom: 1.4rem; box-shadow: none; }
@@ -356,8 +352,6 @@ button, input, select, textarea { font: inherit; }
 @media (max-width: 620px) {
   .home-feed .news-grid { grid-template-columns: minmax(0, 1fr); }
   .home-feed .sticky-filters { position: static; }
-  .feed-metrics .card:nth-child(odd) { border-inline-start: 0; }
-  .feed-metrics .card:nth-child(n+3) { border-top: 1px solid var(--border); }
 }
 #feed-results { scroll-margin-top: calc(var(--header-h, 66px) + 2rem); }
 #feed-results #feed-title { scroll-margin-top: inherit; }
