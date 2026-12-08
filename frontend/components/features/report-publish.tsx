@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query'
 import { encodeAbiParameters, getAddress, keccak256, parseAbiParameters, stringToHex } from 'viem'
 import { bsc } from 'viem/chains'
 import { usePublicClient, useConnection, useWalletClient } from 'wagmi'
-import { useAnalyst } from '@/lib/data/catalog-hooks'
 import { request } from '@/lib/data/hooks'
 import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
 import { useReviewedWrite } from '@/lib/data/use-reviewed-write'
@@ -13,7 +12,7 @@ import { publishMessage, reportDraftSchema } from '@/lib/data/publication'
 import { readSourceEvidence, sourceEvidenceKey } from '@/lib/data/source-evidence'
 import { registryActions } from '@/lib/contracts/registry'
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui/primitives'
-import { ProgressBar, Stepper } from '@/components/ui/research-primitives'
+import { Stepper } from '@/components/ui/research-primitives'
 import { RiskBanner } from '@/components/risk-banner'
 import { t } from '@/locales'
 import { evidence } from '@/locales/evidence'
@@ -27,9 +26,7 @@ type EvidenceSeed = { task: string; version: string }
 
 function Publisher({ seed }: { seed?: EvidenceSeed }) {
   const { address } = useConnection()
-  const config = useQuery({ queryKey: ['publication-config'], queryFn: ({ signal }) => request<{ threshold: number | null }>('/api/report-publication', signal) })
-  const requiresTrackRecord = (config.data?.threshold ?? 0) > 0
-  const profile = useAnalyst(requiresTrackRecord ? address ?? '' : '')
+  const config = useQuery({ queryKey: ['publication-config'], queryFn: ({ signal }) => request<{ available: boolean }>('/api/report-publication', signal) })
   const registry = useResearchTaskRegistry()
   const client = usePublicClient({ chainId: bsc.id })
   const wallet = useWalletClient({ chainId: bsc.id })
@@ -40,8 +37,6 @@ function Publisher({ seed }: { seed?: EvidenceSeed }) {
   const [published, setPublished] = useState('')
   const [busy, setBusy] = useState(false)
   const [seedStatus, setSeedStatus] = useState<'loaded' | 'missing'>()
-  const threshold = config.data?.threshold
-  const accuracy = profile.data?.accuracy
   const contractAddress = registry.data?.address
   useEffect(() => {
     if (!seed || !address || !contractAddress) return
@@ -60,11 +55,10 @@ function Publisher({ seed }: { seed?: EvidenceSeed }) {
     setValues({ ...fields, taskId: seed.task, version: seed.version })
     setSeedStatus('missing')
   }, [seed, address, contractAddress])
-  if (config.isPending || registry.isPending || (requiresTrackRecord && profile.isPending)) return <LoadingState />
-  if (config.isError || registry.isError || (requiresTrackRecord && profile.isError)) return <ErrorState detail={t.product.thresholdMissing}
-    onRetry={() => { void config.refetch(); void registry.refetch(); if (requiresTrackRecord) void profile.refetch() }} />
-  if (threshold === null || threshold === undefined || !registry.data?.address) return <Card><p>{t.product.thresholdMissing}</p></Card>
-  if (threshold > 0 && (accuracy === undefined || accuracy < threshold)) return <Card><h2>{t.product.threshold}</h2><ProgressBar label={t.product.nextTier} value={accuracy ?? 0} max={threshold} /><p>{threshold}%</p></Card>
+  if (config.isPending || registry.isPending) return <LoadingState />
+  if (config.isError || registry.isError) return <ErrorState detail={t.product.publicationUnavailable}
+    onRetry={() => { void config.refetch(); void registry.refetch() }} />
+  if (!config.data?.available || !registry.data?.address) return <Card><p>{t.product.publicationUnavailable}</p></Card>
   const assign = (field: keyof typeof fields, value: string) => setValues(current => ({ ...current, [field]: value }))
   const input = (field: keyof typeof fields, label: string, multiline = false) => <label>{label}{multiline
     ? <textarea className="text-input" rows={field === 'markdown' ? 12 : 3} required={field !== 'sources'} value={values[field]} onChange={e => assign(field, e.target.value)} />

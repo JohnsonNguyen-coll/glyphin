@@ -1,16 +1,6 @@
 import { parseAbi } from 'viem'
 export const registryActions = parseAbi([
   'function agentID() view returns (address)',
-  'function hypothesisReviewer() view returns (address)',
-  'function hypotheses(uint256 id) view returns (string claim, uint64 deadline, uint8 outcome, uint64 evidenceVersion)',
-  'function trackRecords(address owner) view returns (uint64 pending, uint64 confirmed, uint64 refuted, uint64 inconclusive)',
-  'function researchAnalystCount() view returns (uint256)',
-  'function researchAnalysts(uint256 index) view returns (address)',
-  'function analystHypotheses(address owner, uint256 index) view returns (uint256)',
-  'function resolvedHypothesisCount() view returns (uint256)',
-  'function evidenceTimestamp(uint256 task, uint64 version) view returns (uint256)',
-  'function registerHypothesis(uint256 id, string claim, uint64 deadline)',
-  'function resolveHypothesis(uint256 id, uint8 outcome, uint64 version)',
   'function taskCount() view returns (uint256)',
   'function isAgent(address holder) view returns (bool)',
   'function tasks(uint256 id) view returns (address owner, address publisher, bytes32 briefHash, bool isPublic, uint64 version)',

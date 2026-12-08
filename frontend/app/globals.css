@@ -223,7 +223,7 @@ tbody tr:hover { background: var(--elevated); }
 html { scroll-padding-block: calc(var(--header-h, 66px) + 1.65rem) 5rem; }
 :where(button, a, input, select, textarea, [tabindex]) { scroll-margin-block: .5rem; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .55rem; }
-.home-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin-block: 1rem 2.5rem; }
+.home-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; margin-block: 1rem 2.5rem; }
 .home-metrics .card { min-height: 102px; }
 .home-metrics .metric strong { color: var(--accent); }
 .home-feed h2 { margin-bottom: .7rem; }
@@ -290,6 +290,7 @@ html { scroll-padding-block: calc(var(--header-h, 66px) + 1.65rem) 5rem; }
 @media(max-width:1040px) { .news-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media(max-width:620px) {
   .home-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-metrics > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .story-layout,.news-grid { grid-template-columns: 1fr; }
   .sticky-filters .chips { flex-wrap: nowrap; overflow: auto; max-width: 100%; padding: 4px; margin: -4px; }
   .filter-fields { width: 100%; }
@@ -316,8 +317,8 @@ html { scroll-padding-block: calc(var(--header-h, 66px) + 1.65rem) 5rem; }
 .assign-card { max-height: calc(100dvh - var(--header-h, 66px) - 2.5rem); overflow-y: auto; overflow-wrap: anywhere; scrollbar-width: thin; }
 .assignment-gate { color: var(--foreground); font-size: .88rem; padding: .65rem; background: var(--elevated); border-radius: .55rem; }
 .assign-form { display: block; }
-.assign-fields,.assign-sources,.assign-hypothesis { min-width: 0; padding: 0; margin: 0; border: 0; }
-.assign-fields > label,.assign-options label,.assign-hypothesis label { display: block; font-size: .85rem; font-weight: 560; }
+.assign-fields,.assign-sources { min-width: 0; padding: 0; margin: 0; border: 0; }
+.assign-fields > label,.assign-options label { display: block; font-size: .85rem; font-weight: 560; }
 .assign-fields .text-input { width: 100%; border-radius: .55rem; }
 .assign-fields textarea { min-height: 4.2rem; }
 .example-prompts { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .65rem; }
@@ -330,13 +331,11 @@ html { scroll-padding-block: calc(var(--header-h, 66px) + 1.65rem) 5rem; }
 .voice-wave i:nth-child(3) { height: 19px; animation-delay: -.28s; }
 @keyframes waveform { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
 .assign-options { display: grid; grid-template-columns: 1.1fr 1fr; gap: .65rem; }
-.assign-options .text-input,.assign-hypothesis .text-input { margin-top: .3rem; }
-.assign-sources,.assign-hypothesis { margin-block: .95rem .75rem; }
-.assign-sources legend,.assign-hypothesis legend { font-weight: 620; font-size: .93rem; }
+.assign-options .text-input { margin-top: .3rem; }
+.assign-sources { margin-block: .95rem .75rem; }
+.assign-sources legend { font-weight: 620; font-size: .93rem; }
 .assign-sources label { display: flex; gap: .5rem; align-items: center; min-height: 30px; font-size: .86rem; }
 .assign-sources input { accent-color: var(--primary); width: 1rem; height: 1rem; }
-.assign-hypothesis p { font-size: .83rem; }
-.assign-hypothesis label { margin-top: .5rem; }
 .assignment-fee { display: flex; justify-content: space-between; align-items: baseline; gap: .55rem; font-size: .86rem; border-block: 1px solid var(--border); padding-block: .7rem; }
 .assignment-fee span,.assignment-risk { color: var(--muted-foreground); }
 .assignment-feedback { padding: .65rem; border: 1px solid var(--border); border-radius: .7rem; margin-top: .65rem; background: var(--elevated); }

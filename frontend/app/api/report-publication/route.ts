@@ -1,6 +1,6 @@
 import { encodeAbiParameters, getAddress, keccak256, parseAbiItem, parseAbiParameters, parseEventLogs, stringToHex, type Address, type Hex } from 'viem'
 import { z } from 'zod'
-import { analyst, chainReader, configuredRegistry, productFetch } from '@/lib/data/catalog-server'
+import { chainReader, configuredRegistry, productFetch } from '@/lib/data/catalog-server'
 import { registryActions } from '@/lib/contracts/registry'
 import { publicationSchema, publishMessage } from '@/lib/data/publication'
 import { requestOrigin } from '@/lib/data/request-origin'
@@ -21,18 +21,18 @@ async function anchorTransaction(registry: Address, taskId: bigint, version: big
   return events.find(event => event.args.digest === digest)?.transactionHash ?? undefined
 }
 
-function threshold() {
-  const raw = process.env.GLYPHIN_PUBLISHER_ACCURACY
-  const external = !!process.env.GLYPHIN_PRODUCT_API_URL && !!process.env.GLYPHIN_PRODUCT_API_TOKEN
-  if (!external && !builtInReportStoreConfigured()) return null
-  return z.number().min(0).max(100).parse(Number(raw?.trim() || '0'))
+function publicationAvailable() {
+  return builtInReportStoreConfigured() || !!(process.env.GLYPHIN_PRODUCT_API_URL && process.env.GLYPHIN_PRODUCT_API_TOKEN)
 }
-export function GET() { try { return Response.json({ threshold: threshold() }) } catch { return new Response(null, { status: 503 }) } }
+
+export function GET() {
+  return Response.json({ available: publicationAvailable() })
+}
+
 export async function POST(request: Request) {
   try {
-    const minimum = threshold()
     const registry = configuredRegistry()
-    if (minimum === null || !registry) return new Response(null, { status: 503 })
+    if (!publicationAvailable() || !registry) return new Response(null, { status: 503 })
     const raw = await request.text()
     if (raw.length > 210_000) return new Response(null, { status: 413 })
     const { id, draft, address, expires, signature } = publicationSchema.parse(JSON.parse(raw))
@@ -41,15 +41,13 @@ export async function POST(request: Request) {
     if (!await chainReader.verifyMessage({ address: owner, signature: signature as `0x${string}`, message: publishMessage(requestOrigin(request), draft, id, owner, expires) })) return new Response(null, { status: 403 })
     const reportId = keccak256(encodeAbiParameters(parseAbiParameters('uint256, uint64'), [BigInt(draft.taskId), BigInt(draft.version)]))
     if (reportId !== id) return new Response(null, { status: 409 })
-    const [seller, digest, eligible, identity, profile] = await Promise.all([
+    const [seller, digest, eligible, identity] = await Promise.all([
       chainReader.readContract({ address: registry, abi: registryActions, functionName: 'sellers', args: [reportId] }),
       chainReader.readContract({ address: registry, abi: registryActions, functionName: 'evidence', args: [BigInt(draft.taskId), BigInt(draft.version)] }),
       chainReader.readContract({ address: registry, abi: registryActions, functionName: 'isAgent', args: [owner] }),
       chainReader.readContract({ address: registry, abi: registryActions, functionName: 'agentID' }),
-      minimum > 0 ? analyst(owner) : undefined,
     ])
-    if (getAddress(seller) !== owner || !eligible || getAddress(identity) !== AGENT_ID_REGISTRY || digest !== keccak256(stringToHex(draft.markdown))
-      || minimum > 0 && (profile?.accuracy === undefined || profile.accuracy < minimum)) return new Response(null, { status: 403 })
+    if (getAddress(seller) !== owner || !eligible || getAddress(identity) !== AGENT_ID_REGISTRY || digest !== keccak256(stringToHex(draft.markdown))) return new Response(null, { status: 403 })
     if (builtInReportStoreConfigured()) {
       const transaction = await anchorTransaction(registry, BigInt(draft.taskId), BigInt(draft.version), digest, draft.anchorTransaction)
       if (!transaction) return new Response(null, { status: 409 })

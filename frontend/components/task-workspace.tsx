@@ -8,12 +8,11 @@ import { useSavedBriefs } from '@/lib/data/briefs'
 import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
 import { taskAbi, taskCommitment } from '@/lib/data/research-task'
 import { AGENT_ID_REGISTRY } from '@/lib/data/network'
-import { locale, t } from '@/locales'
+import { t } from '@/locales'
 import { AddressChip } from '@/components/ui/address-chip'
 import { Badge, Card, EmptyState, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
 import { WorkspaceChat } from '@/components/features/workspace-chat'
 import { Gate } from '@/components/features/gate'
-import { HypothesisReview } from '@/components/features/hypothesis-review'
 
 export function TaskWorkspace({ id, requestedContract }: { id: string; requestedContract?: string }) {
   const { address: viewer } = useConnection()
@@ -40,7 +39,6 @@ export function TaskWorkspace({ id, requestedContract }: { id: string; requested
   </Gate>
   return <><WorkspaceChat key={owner + ':' + address + ':' + id} id={id} contract={address!} brief={brief}
     version={version} owner={owner} isPublic={isPublic} onRecorded={() => void task.refetch()} />
-  {isPublic && <HypothesisReview key={address + ':' + id} id={id} contract={address!} owner={owner} version={version} brief={brief} />}
   <section className="task-workspace feature-card">
     <header className="page-heading"><p className="eyebrow">{t.story.taskLabel.replace('{id}', id)}</p>
       <h1>{brief?.question ?? t.story.workspace}</h1>
@@ -49,8 +47,6 @@ export function TaskWorkspace({ id, requestedContract }: { id: string; requested
       <div className="task-owner"><AddressChip address={owner} /><Badge>{isPublic ? t.story.public : t.story.private}</Badge></div>
       {brief ? <dl className="tx-details">
         <div><dt>{t.story.sources}</dt><dd>{brief.sources.map(source => t.story.sourceLabels[source]).join(', ')}</dd></div>
-        {brief.hypothesis && <div><dt>{t.story.hypothesis}</dt><dd>{brief.hypothesis}</dd></div>}
-        {brief.deadline && <div><dt>{t.story.deadline}</dt><dd><time dateTime={brief.deadline}>{new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(brief.deadline))}</time></dd></div>}
       </dl> : <p>{t.story.localOnly}</p>}
       <div className="hero-actions">{back}
         {brief && <a className={buttonStyles({ variant: 'secondary' })} href={brief.source} target="_blank" rel="noreferrer">{t.story.original}</a>}

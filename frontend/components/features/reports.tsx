@@ -38,7 +38,6 @@ function ReportListing({ item }: { item: ReportCard }) {
     <div className="report-list-copy"><h3><Link href={href}>{item.title}</Link></h3><p>{item.teaser}</p></div>
     <div className="report-card-author">
       <Link href={'/app/analyst/' + item.creator}>{author}</Link>
-      {item.accuracy !== undefined && <span>{t.product.reportAccuracy} <strong>{item.accuracy}%</strong></span>}
       {item.unlocks !== undefined && <span>{t.product.unlockedBy.replace('{count}', String(item.unlocks))}</span>}
     </div>
     <div className="report-card-footer">
@@ -80,14 +79,12 @@ export function ReportsMarket() {
   const [category, setCategory] = useState('')
   const [min, setMin] = useState('')
   const [max, setMax] = useState('')
-  const [accuracy, setAccuracy] = useState('')
   const [sort, setSort] = useState('newest')
   const categories = [...new Set(reports.data?.map(item => item.category))]
   const query = search.trim().toLocaleLowerCase(locale)
   const rows = reports.data?.filter(item => (!query || [item.title, item.teaser, item.category, item.name, item.creator].some(value => value?.toLocaleLowerCase(locale).includes(query)))
     && (!category || item.category === category)
-    && (!min || Number(item.price) >= Number(min)) && (!max || Number(item.price) <= Number(max))
-    && (!accuracy || (item.accuracy ?? -1) >= Number(accuracy)))
+    && (!min || Number(item.price) >= Number(min)) && (!max || Number(item.price) <= Number(max)))
     .sort((a,b) => sort === 'rated' ? (b.rating ?? -1) - (a.rating ?? -1) : sort === 'unlocked' ? (b.unlocks ?? -1) - (a.unlocks ?? -1) : Date.parse(b.updated) - Date.parse(a.updated))
   return <div className="reports-market">
     <header className="page-heading section-heading reports-market-heading">
@@ -110,14 +107,13 @@ export function ReportsMarket() {
         <details className="report-more-filters"><summary>{t.product.reportFilters}</summary><div className="workflow-filters">
           <label>{t.product.minPrice} (USDC)<input type="number" min="0" className="text-input" value={min} onChange={e => setMin(e.target.value)} /></label>
           <label>{t.product.maxPrice} (USDC)<input type="number" min="0" className="text-input" value={max} onChange={e => setMax(e.target.value)} /></label>
-          <label>{t.product.minAccuracy} (%)<input type="number" min="0" max="100" className="text-input" value={accuracy} onChange={e => setAccuracy(e.target.value)} /></label>
         </div></details>
       </div>}
       {reports.isPending ? <LoadingState /> : reports.isError ? <ErrorState detail={t.common.unexpected} onRetry={() => void reports.refetch()} />
-        : rows?.length ? <PaginatedList key={JSON.stringify([query, category, min, max, accuracy, sort])} label={t.product.reportLibrary} items={rows}>
+        : rows?.length ? <PaginatedList key={JSON.stringify([query, category, min, max, sort])} label={t.product.reportLibrary} items={rows}>
           {visible => <div className="report-list">{visible.map(item => <ReportListing key={item.id} item={item} />)}</div>}
         </PaginatedList> : reports.data.length ? <EmptyState title={t.product.reportEmpty} detail={t.product.tryDifferentFilters}
-          action={<Button variant="secondary" onClick={() => { setSearch(''); setCategory(''); setMin(''); setMax(''); setAccuracy('') }}>{t.product.clearFilters}</Button>} />
+          action={<Button variant="secondary" onClick={() => { setSearch(''); setCategory(''); setMin(''); setMax('') }}>{t.product.clearFilters}</Button>} />
           : <p className="report-market-empty">{t.product.noReports}</p>}
     </section>
     <SampleReports />

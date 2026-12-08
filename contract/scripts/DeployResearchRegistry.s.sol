@@ -5,7 +5,6 @@ import {IAgentID} from "../src/Core.sol";
 import {ResearchRegistry} from "../src/ResearchRegistry.sol";
 
 interface DeployVm {
-    function envAddress(string calldata name) external view returns (address);
     function envUint(string calldata name) external view returns (uint256);
     function startBroadcast(uint256 privateKey) external;
     function stopBroadcast() external;
@@ -17,10 +16,9 @@ contract DeployResearchRegistry {
 
     function run() external returns (ResearchRegistry registry) {
         require(block.chainid == 56, "BNB Smart Chain mainnet required");
-        address reviewer = VM.envAddress("GLYPHIN_HYPOTHESIS_REVIEWER");
         require(AGENT_ID.code.length != 0, "Official Agent ID registry unavailable");
         VM.startBroadcast(VM.envUint("GLYPHIN_DEPLOYER_PRIVATE_KEY"));
-        registry = new ResearchRegistry(IAgentID(AGENT_ID), reviewer);
+        registry = new ResearchRegistry(IAgentID(AGENT_ID));
         VM.stopBroadcast();
     }
 }

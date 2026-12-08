@@ -35,20 +35,14 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
   const [isPublic, setPublic] = useState(false)
   const [sources, setSources] = useState<ResearchSource[]>(technology ? ['official', 'academic'] : ['official', 'governance', 'onchain'])
   const [walletInput, setWalletInput] = useState('')
-  const [hypothesis, setHypothesis] = useState('')
-  const [deadline, setDeadline] = useState('')
   const [validation, setValidation] = useState('')
 
   const wantsWallets = sources.includes('wallets')
   const publicWallets = wantsWallets ? walletAddresses(walletInput) : []
-  const claim = hypothesis.trim()
-  const deadlineDate = deadline ? new Date(deadline + 'T23:59:59') : undefined
-  const deadlineValid = !!deadlineDate && Number.isFinite(deadlineDate.valueOf()) && deadlineDate.valueOf() > Date.now()
   const validBrief = !!question.trim() && sources.length > 0 && !!publicWallets && (!wantsWallets || publicWallets.length > 0)
-    && (!claim && !deadline || !!claim && deadlineValid)
   const brief: TaskBrief | undefined = validBrief ? {
     storyId: story.id, source: story.url, question: question.trim(), isPublic, sources,
-    publicWallets, hypothesis: claim, deadline: deadlineDate?.toISOString() ?? '',
+    publicWallets,
   } : undefined
   const eligible = identity.data?.status === 'held'
   const task = useTaskCreation(story.id, brief, eligible)
@@ -70,7 +64,6 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
     if (!question.trim()) { setValidation(t.story.questionRequired); return }
     if (!sources.length) { setValidation(t.story.sourceRequired); return }
     if (!publicWallets || (wantsWallets && !publicWallets.length)) { setValidation(t.story.addressError); return }
-    if (!brief) { setValidation(t.story.deadlineError); return }
     setValidation('')
     void task.submit()
   }
@@ -129,11 +122,6 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
             {wantsWallets && <label>{t.story.addresses}<textarea className="text-input" rows={2} maxLength={450} spellCheck={false} autoComplete="off"
               placeholder={t.story.addressPlaceholder} value={walletInput} onChange={event => setWalletInput(event.target.value)} />
               {walletInput.trim() && !publicWallets && <small className="field-error" role="status">{t.story.addressError}</small>}</label>}
-            <fieldset className="assign-hypothesis"><legend>{t.story.hypothesis}</legend>
-              <p>{t.story.hypothesisHelp}</p>
-              <label>{t.story.claim}<input className="text-input" maxLength={240} value={hypothesis} onChange={event => setHypothesis(event.target.value)} /></label>
-              <label>{t.story.deadline}<input type="date" className="text-input" value={deadline} onChange={event => setDeadline(event.target.value)} /></label>
-            </fieldset>
           </fieldset>
           <div className="assignment-fee"><span>{t.story.fee}</span><strong>{task.fee ?? (task.quoting ? t.story.estimating : t.home.unavailable)}</strong></div>
           {task.registry.isError && <p role="alert">{t.story.registryError} <Button variant="ghost" onClick={() => void task.registry.refetch()}>{t.common.retry}</Button></p>}

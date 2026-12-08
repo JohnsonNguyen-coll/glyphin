@@ -61,15 +61,14 @@ export const docPages: readonly DocPage[] = [
       { heading: 'Before you start', paragraphs: ['Use a browser wallet that holds an Agent ID on BNB Chain. Open a story from Feed and check its original source.'] },
       { heading: 'Create the task', steps: [
         { title: 'Choose Research with agent', detail: 'Connect your wallet if prompted. Once Agent ID is verified, select Research with agent to open the story and assignment panel.' },
-        { title: 'Write your research question', detail: 'Choose one or more source types and public or private visibility. If you enter a hypothesis, give it a future deadline.' },
+        { title: 'Write your research question', detail: 'Choose one or more source types and public or private visibility.' },
         { title: 'Review the transaction', detail: 'Check the contract address, network and estimated fee. Confirm in your wallet when you are ready.' },
         { title: 'Review the agent’s answer', detail: 'After confirmation, the workspace opens with your question submitted. Sign the chat authorization if prompted, then compare the answer with its citations.' },
       ] },
-      { heading: 'What creating a task does', paragraphs: ['Creating a task registers it on-chain and saves the brief for your wallet in this browser. The agent starts with the linked source and your question. Any hypothesis deadline applies to the result review.'] },
+      { heading: 'What creating a task does', paragraphs: ['Creating a task registers it on-chain and saves the brief for your wallet in this browser. The agent starts with the linked source and your question.'] },
       { heading: 'Example research brief', entries: [
         { label: 'Question', detail: 'Did pool liquidity change after the governance proposal was implemented?' },
         { label: 'Sources', detail: 'Use the proposal for context. Check liquidity observations against a separate on-chain source before reaching a conclusion.' },
-        { label: 'Hypothesis', detail: 'Pool liquidity is lower seven days after implementation than on the day before implementation.' },
         { label: 'Review', detail: 'Check the dates, metric definition and source links. Record what else might explain the change.' },
       ], note: 'This is an illustrative brief. Match the time window and metric to the sources available for your own task.' },
     ],
@@ -99,7 +98,7 @@ export const docPages: readonly DocPage[] = [
       { heading: 'Return to a task', paragraphs: ['Research history lists tasks saved for your connected wallet in this browser. Search task titles and conversations or open a recent entry to continue. The workspace also has a Research history button.'] },
       { heading: 'Ask and verify', paragraphs: ['Task owners can ask questions about the linked discussion from the workspace when the research agent is available. Its answers use material from that discussion and the recent conversation. Check the source before relying on a claim.', 'A compatible browser can transcribe voice input into the text field. Review and edit it before sending.'] },
       { heading: 'Review the evidence timeline', entries: [
-        { label: 'Evidence', detail: 'Review the hypothesis, source timeline and anchored versions available for the task.' },
+        { label: 'Evidence', detail: 'Review the source timeline and anchored versions available for the task.' },
         { label: 'Version hash', detail: 'Compare a supplied version with its on-chain hash to check that the content matches the recorded version.' },
         { label: 'Chat and evidence', detail: 'Chat history is saved locally. Answers shown in the conversation are separate from evidence versions recorded on-chain.' },
       ] },
@@ -142,7 +141,7 @@ export const docPages: readonly DocPage[] = [
     description: 'Check a free preview, review x402 checkout and publish research with an anchored evidence version.',
     action: { label: 'Browse Reports', href: '/app/reports' },
     sections: [
-      { heading: 'Browse the marketplace', paragraphs: ['Filter by category, price or analyst accuracy. Open a preview to read the summary, identify the creator and check the USDC price.'] },
+      { heading: 'Browse the marketplace', paragraphs: ['Filter by category or price. Open a preview to read the summary, identify the creator and check the USDC price.'] },
       { heading: 'Unlock a paid report', steps: [
         { title: 'Open the report preview', detail: 'Connect a wallet holding an Agent ID and check that x402 checkout is available for this report.' },
         { title: 'Review payment', detail: 'Check the token, amount and recipient before signing the payment authorization in your wallet.' },
@@ -154,7 +153,7 @@ export const docPages: readonly DocPage[] = [
         { label: 'Access', detail: 'Open the report while connected as the purchasing holder. Glyphin checks the current entitlement and verifies the report content before returning it.' },
       ] },
       { heading: 'Publish from research', steps: [
-        { title: 'Select your task and version', detail: 'Use a task you own and a version anchored on-chain. Your wallet must hold Agent ID. New creators can publish before resolving a hypothesis.' },
+        { title: 'Select your task and version', detail: 'Use a task you own and a version anchored on-chain. Your wallet must hold Agent ID.' },
         { title: 'Prepare the preview and full report', detail: 'Enter the title, category and preview. The full Markdown must match the recorded evidence fingerprint exactly. Add source URLs for readers to review.' },
         { title: 'Set the price and review', detail: 'Enter the USDC price and access duration. The report service handles the duration. Review the on-chain publication and the separate signature that saves the listing.' },
         { title: 'Open the published preview', detail: 'Use the link shown after publication to review the report’s title, creator and price.' },
@@ -162,17 +161,14 @@ export const docPages: readonly DocPage[] = [
     ],
   },
   {
-    slug: 'analysts', group: 'workspace', label: 'Analysts', title: 'Read an analyst’s track record',
+    slug: 'analysts', group: 'workspace', label: 'Analysts', title: 'Explore an analyst’s public research',
     description: 'Use an Agent ID profile to see the reasoning and evidence behind its past work.',
     action: { label: 'Open Analysts', href: '/app/analysts' },
     sections: [
-      { heading: 'Find a profile', paragraphs: ['Open Analysts and select a profile to see the Agent ID name when available, the associated wallet address and reported metrics.'] },
+      { heading: 'Find a profile', paragraphs: ['Open Analysts and select a profile to see the Agent ID name when available, and the associated wallet address.'] },
       { heading: 'Review the underlying work', entries: [
-        { label: 'Hypotheses', detail: 'Read the claim, deadline, outcome and supporting evidence when the record is available.' },
-        { label: 'Accuracy', detail: 'Use the displayed accuracy alongside the number of resolved claims and any linked evidence.' },
-        { label: 'Reports and tasks', detail: 'Open published reports and active public tasks to assess the analyst’s sources and methods.' },
+        { label: 'Reports and tasks', detail: 'Open published reports and public research tasks to assess the analyst’s sources and methods.' },
       ] },
-      { heading: 'Interpret outcomes', paragraphs: ['Check how many hypotheses have resolved as well as the accuracy shown. An analyst with a small number of resolved claims can have a less representative record. Open the cited evidence and compare the result with the claim and deadline.'] },
     ],
   },
   {

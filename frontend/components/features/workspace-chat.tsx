@@ -11,7 +11,7 @@ import { useWorkspaceVersions } from '@/lib/data/workspace-hooks'
 import { workspacePath, type TaskBrief } from '@/lib/data/research-task'
 import { useToast } from '@/components/ui/feedback'
 import { Drawer, Tabs } from '@/components/ui/overlays'
-import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, buttonStyles, type Tone } from '@/components/ui/primitives'
+import { Badge, Button, EmptyState, ErrorState, LoadingState, buttonStyles, type Tone } from '@/components/ui/primitives'
 import { AnchorBadge, CitationChip, Timeline } from '@/components/ui/research-primitives'
 import { ResearchAgentLabel } from '@/components/ui/research-agent-label'
 import { ResearchReplyPreview } from '@/components/ui/research-reply-preview'
@@ -148,8 +148,6 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
     </div>
     <Drawer title={t.product.evidence} description={t.story.assign} open={drawer} onOpenChange={setDrawer}>
       <Tabs label={t.product.evidence} items={[
-        { id: 'hypothesis', label: t.product.hypothesis, content: brief?.hypothesis ? <Card><p>{brief.hypothesis}</p>
-          <time dateTime={brief.deadline}>{new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(brief.deadline))}</time></Card> : <p>{t.product.noRecords}</p> },
         { id: 'timeline', label: t.product.evidence, content: brief || versions.data?.length ? <Timeline label={t.product.evidence} items={[
           ...(brief ? [{ id: brief.storyId, title: <a className="story-link" href={brief.source} target="_blank" rel="noreferrer">{t.product.readSource}</a> }] : []),
           ...(versions.data?.map(item => ({ id: item.transaction + item.version, dateTime: item.at, title: <AnchorBadge anchor={item} /> })) ?? []),

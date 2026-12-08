@@ -23,13 +23,12 @@ contract ResearchRegistryTest {
     ResearchTestVm private constant VM = ResearchTestVm(address(uint160(uint256(keccak256("hevm cheat code")))));
     address private constant OWNER = address(0x10);
     address private constant BUYER = address(0x20);
-    address private constant REVIEWER = address(0x30);
     address private constant DELEGATE = address(0x50);
     bytes32 private constant EVIDENCE = keccak256("source evidence");
     ResearchRegistry private registry;
 
     function setUp() public {
-        registry = new ResearchRegistry(new TestAgentIdentity(OWNER, BUYER), REVIEWER);
+        registry = new ResearchRegistry(new TestAgentIdentity(OWNER, BUYER));
     }
 
     function testTaskRequiresAgentIdAndOnlyPublicTasksCanBeFollowed() public {
@@ -50,8 +49,15 @@ contract ResearchRegistryTest {
 
     function testPublishedReportAllowsExpiringReadDelegationForAgentIdHolder() public {
         uint256 task = createTask(true);
+        VM.expectRevert(bytes("Anchored version required"));
+        VM.prank(OWNER);
+        registry.publishReport(task, 1);
+
         VM.prank(OWNER);
         registry.anchorEvidence(task, 0, EVIDENCE);
+        VM.expectRevert(bytes("Anchored version required"));
+        VM.prank(BUYER);
+        registry.publishReport(task, 1);
         VM.expectRevert(bytes("Invalid version or digest"));
         VM.prank(OWNER);
         registry.anchorEvidence(task, 0, EVIDENCE);
@@ -72,38 +78,6 @@ contract ResearchRegistryTest {
         registry.setReadDelegation(report, DELEGATE, expires);
         VM.warp(expires);
         require(!registry.hasReadDelegation(report, BUYER, DELEGATE), "Expired delegation still active");
-    }
-
-    function testReviewerNeedsEvidenceAnchoredAfterDeadlineAndCannotReviseVerdict() public {
-        uint256 task = createTask(true);
-        uint64 deadline = uint64(block.timestamp + 1 days);
-        VM.prank(OWNER);
-        registry.registerHypothesis(task, "The proposal will execute.", deadline);
-        VM.prank(OWNER);
-        registry.anchorEvidence(task, 0, EVIDENCE);
-        VM.expectRevert(bytes("Reviewer required"));
-        VM.prank(OWNER);
-        registry.resolveHypothesis(task, ResearchRegistry.Outcome.Confirmed, 1);
-        VM.expectRevert(bytes("Review deadline not reached"));
-        VM.prank(REVIEWER);
-        registry.resolveHypothesis(task, ResearchRegistry.Outcome.Confirmed, 1);
-
-        VM.warp(deadline);
-        VM.expectRevert(bytes("Post-deadline evidence required"));
-        VM.prank(REVIEWER);
-        registry.resolveHypothesis(task, ResearchRegistry.Outcome.Confirmed, 1);
-        VM.prank(OWNER);
-        registry.anchorEvidence(task, 1, EVIDENCE);
-        VM.prank(REVIEWER);
-        registry.resolveHypothesis(task, ResearchRegistry.Outcome.Confirmed, 2);
-
-        (uint64 pending, uint64 confirmed,,) = registry.trackRecords(OWNER);
-        require(pending == 0 && confirmed == 1, "Track record not updated");
-        require(registry.analystHypotheses(OWNER, 0) == task, "Hypothesis missing from analyst profile");
-        require(registry.resolvedHypothesisCount() == 1, "Resolution count not updated");
-        VM.expectRevert(bytes("Invalid review outcome"));
-        VM.prank(REVIEWER);
-        registry.resolveHypothesis(task, ResearchRegistry.Outcome.Refuted, 2);
     }
 
     function createTask(bool isPublic) private returns (uint256) {

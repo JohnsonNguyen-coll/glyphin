@@ -13,7 +13,7 @@ import type { PublicTask } from '@/lib/data/catalog-schema'
 import { workspacePath } from '@/lib/data/research-task'
 import { t, locale } from '@/locales'
 import { Badge, Button, Card, DataTable, EmptyState, ErrorState, FilterPill, LoadingState, buttonStyles, type Column } from '@/components/ui/primitives'
-import { Drawer, Tooltip } from '@/components/ui/overlays'
+import { Drawer } from '@/components/ui/overlays'
 import { MetricStat, useToast } from '@/components/ui/feedback'
 import { AgentLabel, Gate } from './gate'
 import { useWalletDialog } from '@/components/wallet-dialog'
@@ -21,7 +21,6 @@ import { useWalletDialog } from '@/components/wallet-dialog'
 const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
 const date = (value?: string) => value ? fmt.format(new Date(value)) : '—'
 const qty = (value?: number) => value === undefined ? '—' : new Intl.NumberFormat(locale).format(value)
-const percentage = (value?: number) => value === undefined ? '—' : qty(value) + '%'
 function forkPath(row: PublicTask) {
   if (!row.source || !row.prompt) return undefined
   const url = new URL(row.source)
@@ -82,24 +81,19 @@ export function TaskExplorer() {
     const follows = following.data?.[index] === true
     return (!status || task.status === status) && (!category || task.category === category)
       && (tab === 'all' || (tab === 'mine' && task.owner.toLowerCase() === address?.toLowerCase()) || (tab === 'following' && follows))
-      && (title(task) + ' ' + (task.hypothesis ?? '')).toLowerCase().includes(search.toLowerCase())
+      && title(task).toLowerCase().includes(search.toLowerCase())
   }).sort((a, b) => sort === 'popular' ? (b.followers ?? -1) - (a.followers ?? -1) : (b.updated ?? '').localeCompare(a.updated ?? ''))
   const columns: Column<PublicTask>[] = [
     { key: 'task', label: t.product.task, render: row => <><Button variant="ghost" onClick={() => setPreview(row)}>{title(row)}</Button>{row.source && <a className="table-source" href={row.source} rel="noreferrer" target="_blank">{row.sourceLabel ?? t.product.readSource}</a>}</>, compare: (a,b) => title(a).localeCompare(title(b)) },
     { key: 'owner', label: t.product.owner, render: row => <Link href={'/app/analyst/' + row.owner}><AgentLabel name={row.name} /></Link> },
-    { key: 'claim', label: t.product.hypothesis, render: row => row.hypothesis ? <Tooltip label={row.hypothesis}><span tabIndex={0} className="task-claim">{row.hypothesis}</span></Tooltip> : '—' },
-    { key: 'deadline', label: t.product.deadline, render: row => date(row.deadline), compare: (a,b) => (a.deadline ?? '').localeCompare(b.deadline ?? '') },
     { key: 'status', label: t.product.status, render: row => row.status ? <Badge tone={statusTone[row.status]}>{t.product.taskStatus[row.status]}</Badge> : '—' },
     { key: 'followers', label: t.product.followers, render: row => qty(row.followers), compare: (a,b) => (a.followers ?? -1) - (b.followers ?? -1) },
     { key: 'updated', label: t.product.lastUpdate, render: row => date(row.updated) },
-    { key: 'accuracy', label: t.product.accuracy, render: row => percentage(row.accuracy) },
     { key: 'follow', label: t.product.follow, render: row => <FollowControl task={row} /> },
   ]
-  const ratings = all.flatMap(task => task.accuracy === undefined ? [] : [task.accuracy])
   const totals = [
     all.some(task => task.status) ? all.filter(task => task.status === 'active').length : undefined,
     all.some(task => task.followers !== undefined) ? all.reduce((total, task) => total + (task.followers ?? 0), 0) : undefined,
-    ratings.length ? ratings.reduce((sum, rate) => sum + rate, 0) / ratings.length : undefined,
     all.some(task => task.updated) ? all.filter(task => task.updated && Date.parse(task.updated) >= Date.now() - 604800000).length : undefined,
   ]
   const start = <Link className={buttonStyles()} href="/app/research">{t.product.startResearch}</Link>
@@ -136,7 +130,7 @@ export function TaskExplorer() {
       : rows.length ? <DataTable label={t.product.tasks} rows={rows} columns={columns} rowKey={row => row.id} pageSize={8} />
         : empty}</section>
     <Drawer title={t.product.preview} description={preview ? title(preview) : t.product.task} open={!!preview} onOpenChange={open => { if (!open) setPreview(undefined) }}>
-      {preview && <div className="feature-toolbar"><p>{preview.latestUpdate ?? t.product.noEvidence}</p><p>{t.product.hypothesis} · {preview.hypothesis ?? '—'}</p><p>{t.product.evidenceCount} · {qty(preview.versions)}</p>
+      {preview && <div className="feature-toolbar"><p>{preview.latestUpdate ?? t.product.noEvidence}</p><p>{t.product.evidenceCount} · {qty(preview.versions)}</p>
         <Link className={buttonStyles()} href={workspacePath(preview.id, preview.contract)}>{t.story.workspace}</Link>
         {forkPath(preview) && <Link className={buttonStyles({ variant: 'secondary' })} href={forkPath(preview)!}>{t.product.fork}</Link>}
       </div>}

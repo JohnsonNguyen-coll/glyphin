@@ -14,7 +14,9 @@ export const researchSources = ['official', 'academic', 'press', 'governance', '
 export type ResearchSource = typeof researchSources[number]
 export type TaskBrief = {
   storyId: string; source: string; question: string; isPublic: boolean;
-  sources: ResearchSource[]; publicWallets: Address[]; hypothesis: string; deadline: string;
+  sources: ResearchSource[]; publicWallets: Address[];
+  // Older briefs include these fields in their on-chain commitment.
+  hypothesis?: string; deadline?: string;
 }
 export type PendingResearchTask = { contract: Address; owner: Address; hash: Hex; digest: Hex; salt: string; brief: TaskBrief }
 

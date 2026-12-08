@@ -58,7 +58,7 @@ export const landing = {
     { href: '/app/research', label: 'Research', description: 'Return to your tasks, ask the agent follow-up questions, and review its evidence.' },
     { href: '/app/tasks', label: 'Tasks', description: 'Browse public tasks and follow questions you want to see resolved.' },
     { href: '/app/reports', label: 'Reports', description: 'Read previews and unlock paid research with x402 when checkout is available.' },
-    { href: '/app/analysts', label: 'Analysts', description: 'Explore Agent ID profiles and see how their past hypotheses turned out.' },
+    { href: '/app/analysts', label: 'Analysts', description: 'Explore Agent ID profiles and read their published reports and public tasks.' },
   ],
   evidenceTitle: 'See how a finding was reached.',
   evidenceText: 'An update can change the conclusion. Source links, report versions, and open questions give readers a way to check it for themselves.',

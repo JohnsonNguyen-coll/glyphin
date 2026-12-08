@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { getAddress, isAddress, zeroAddress } from 'viem'
+import { getAddress } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 
 const root = new URL('../../', import.meta.url)
@@ -9,12 +9,6 @@ const forge = fileURLToPath(new URL('node_modules/@foundry-rs/forge/bin.mjs', ro
 const deployment = 'contract/scripts/DeployResearchRegistry.s.sol'
 const broadcast = new URL('broadcast/DeployResearchRegistry.s.sol/56/run-latest.json', root)
 const defaultRpc = 'https://bsc-dataseed.bnbchain.org'
-
-function role(name) {
-  const value = process.env[name]?.trim()
-  if (!value || !isAddress(value) || getAddress(value) === zeroAddress) throw new Error(`Set ${name} to a nonzero public wallet address in .env.`)
-  return getAddress(value)
-}
 
 async function receipt() {
   const data = await readFile(broadcast, 'utf8').catch(error => {
@@ -47,18 +41,15 @@ async function main() {
   let deployer
   try { deployer = privateKeyToAccount(privateKey).address }
   catch { throw new Error('GLYPHIN_DEPLOYER_PRIVATE_KEY is not a valid wallet key.') }
-  const reviewer = role('GLYPHIN_HYPOTHESIS_REVIEWER')
   const rpc = process.env.GLYPHIN_DEPLOY_RPC?.trim() || defaultRpc
   if (URL.parse(rpc)?.protocol !== 'https:') throw new Error('GLYPHIN_DEPLOY_RPC must be an HTTPS RPC endpoint.')
 
   console.log(`${mode === 'preview' ? 'Simulation' : 'Broadcast'} on BNB Smart Chain (56) from ${deployer}`)
-  console.log(`Hypothesis reviewer: ${reviewer}`)
   const args = [forge, 'script', deployment, '--rpc-url', 'bsc', '--non-interactive']
   if (mode === 'broadcast') args.push('--broadcast')
   const result = spawnSync(process.execPath, args, {
     cwd: fileURLToPath(root), encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
-    env: { ...process.env, GLYPHIN_DEPLOY_RPC: rpc, GLYPHIN_DEPLOYER_PRIVATE_KEY: privateKey,
-      GLYPHIN_HYPOTHESIS_REVIEWER: reviewer },
+    env: { ...process.env, GLYPHIN_DEPLOY_RPC: rpc, GLYPHIN_DEPLOYER_PRIVATE_KEY: privateKey },
   })
   const redact = text => (text ?? '').replace(new RegExp(privateKey.slice(2), 'gi'), '[redacted]')
     .replaceAll(BigInt(privateKey).toString(), '[redacted]').replaceAll(rpc, '[deployment RPC]')
