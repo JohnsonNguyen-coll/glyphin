@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { decodeEventLog, getAddress, type Address } from 'viem'
+import { decodeEventLog, encodeFunctionData, getAddress, type Address } from 'viem'
 import { bsc } from 'viem/chains'
 import { useConfig, useConnection, usePublicClient } from 'wagmi'
 import { getConnection, writeContract } from 'wagmi/actions'
@@ -11,6 +11,7 @@ import { useSaveBrief } from './briefs'
 import { request } from './hooks'
 import { forgetPendingTask, quoteTask, readPendingTask, rememberPendingTask, taskAbi, taskCommitment, type PendingResearchTask, type TaskBrief } from './research-task'
 import { t } from '@/locales'
+import { agenticConnectorId } from './agentic-access'
 
 export function useResearchTaskRegistry() {
   return useQuery({ queryKey: ['research-task-registry'], staleTime: 60_000,
@@ -18,7 +19,7 @@ export function useResearchTaskRegistry() {
 }
 
 export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, eligible: boolean) {
-  const { address, chainId } = useConnection()
+  const { address, chainId, connector } = useConnection()
   const owner = address ? getAddress(address) : undefined
   const registry = useResearchTaskRegistry()
   const client = usePublicClient({ chainId: bsc.id })
@@ -112,12 +113,18 @@ export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, e
     const intent = { owner, contract, brief, salt: salt.current, digest: taskCommitment(brief, salt.current) }
     try {
       const estimate = await quoteTask(client, contract, owner, intent.digest, brief.isPublic)
-      openConfirm({ action: t.story.create, amount: '0', token: 'BNB', contract, network: bsc.name, gasEstimate: estimate.fee, closeOnSuccess: true }, async track => {
+      const agenticRequest = connector?.id === agenticConnectorId
+        ? JSON.stringify({ binanceChainId: bsc.id, from: owner, to: contract, value: '0',
+          inputData: encodeFunctionData({ abi: taskAbi, functionName: 'createTask', args: estimate.args }) }, null, 2)
+        : undefined
+      openConfirm({ action: t.story.create, amount: '0', token: 'BNB', contract, network: bsc.name,
+        gasEstimate: estimate.fee, closeOnSuccess: true, agenticRequest }, async (track, externalHash) => {
         setSending(true)
         try {
           const connected = getConnection(config)
-          if (!connected.address || getAddress(connected.address) !== owner || connected.chainId !== bsc.id) throw new Error('Wallet changed')
-          const hash = await writeContract(config, {
+          if (!connected.address || getAddress(connected.address) !== owner || connected.chainId !== bsc.id
+            || connected.connector?.id !== connector?.id) throw new Error('Wallet changed')
+          const hash = externalHash ?? await writeContract(config, {
             address: contract, abi: taskAbi, functionName: 'createTask', args: estimate.args, chainId: bsc.id, account: owner,
           })
           const task = { ...intent, hash }

@@ -13,6 +13,7 @@ import { discoverNews } from '../../backend/research/news-discovery.js'
 import type { NewsItem } from '../../backend/research/news.js'
 import { completeWithOpenRouter, streamWithOpenRouter } from '../../backend/research/openrouter.js'
 import { chatAccessCurrent, chatAccessDuration, chatAccessMessage } from '../lib/data/research-chat-access.js'
+import { agenticAccessData, agenticAccessSchema, agenticSigningRequest } from '../lib/data/agentic-access.js'
 import { matchesReportPaymentNonce, permit2Matches, permit2ReportMessage, reportPaymentMethod, reportPaymentNonce } from '../lib/data/report-payment.js'
 import { aaveProposalId, matchAaveProposals } from '../../backend/research/aave-governance.js'
 import { abstractText, scholarlyQuery } from '../../backend/research/scholarly.js'
@@ -21,6 +22,24 @@ test('quantum research recognizes Vietnamese topics and reconstructs paper abstr
   assert.equal(scholarlyQuery('Tìm bài nghiên cứu về sửa lỗi lượng tử'), 'quantum error correction')
   assert.equal(scholarlyQuery('What do recent papers say about quantum error correction?'), 'quantum error correction?')
   assert.equal(abstractText({ 'correction.': [2], quantum: [0], error: [1], ignored: [400] }), 'quantum error correction.')
+})
+
+test('Agentic Wallet signs the same research grant shown to the assistant', async () => {
+  const wallet = privateKeyToAccount(generatePrivateKey())
+  const origin = 'https://glyphin.xyz'
+  const challenge = { address: wallet.address, nonce: keccak256(stringToHex('test challenge')),
+    expires: Math.floor((Date.now() + chatAccessDuration) / 1000) * 1000 }
+  const unsigned = JSON.parse(agenticSigningRequest(origin, challenge))
+  assert.equal(unsigned.method, 'eth_signTypedData_v4')
+  assert.equal(unsigned.params[0], wallet.address)
+  const { types, ...data } = JSON.parse(unsigned.params[1])
+  delete types.EIP712Domain
+  const signature = await wallet.signTypedData({ ...data, types })
+  const grant = agenticAccessSchema.parse({ ...challenge, signature })
+  assert(await verifyTypedData({ ...agenticAccessData(origin, grant), ...grant }))
+  assert(!await verifyTypedData({ ...agenticAccessData('https://other.example', grant), ...grant }))
+  assert(!await verifyTypedData({ ...agenticAccessData(origin, { ...grant, nonce: keccak256(stringToHex('another challenge')) }), ...grant }))
+  assert(!agenticAccessSchema.safeParse({ ...grant, expires: grant.expires + 1 }).success)
 })
 
 test('Aave lookups retain ambiguous proposals and accept explicit IDs', () => {

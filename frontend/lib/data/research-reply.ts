@@ -3,6 +3,8 @@
 import { getAddress } from 'viem'
 import { useConfig } from 'wagmi'
 import { getConnection, signMessage } from 'wagmi/actions'
+import { agenticConnectorId } from './agentic-access'
+import { getAgenticAccess } from './agentic-connector'
 import { chatAccessDuration, chatAccessMessage, type ChatAccess, type ResearchChatContext } from './research-chat-access'
 import type { ChatMessage } from './research-chat-store'
 import type { Citation } from './types'
@@ -17,10 +19,15 @@ export function useResearchReply() {
   const config = useConfig()
 
   return async (context: ResearchChatContext, messages: ChatMessage[], signal: AbortSignal) => {
-    const { address: wallet } = getConnection(config)
+    const { address: wallet, connector } = getConnection(config)
     if (!wallet) throw new ResearchReplyError('access')
     const address = getAddress(wallet)
-    if (!access || access.address !== address || access.expires <= Date.now() + 10_000) {
+    const usesAgenticWallet = connector?.id === agenticConnectorId
+    const agentic = usesAgenticWallet ? getAgenticAccess() : undefined
+    if (usesAgenticWallet && (!agentic || agentic.address !== address || agentic.expires <= Date.now())) {
+      throw new ResearchReplyError('authorization')
+    }
+    if (!usesAgenticWallet && (!access || access.address !== address || access.expires <= Date.now() + 10_000)) {
       const expires = Date.now() + chatAccessDuration
       try {
         signal.throwIfAborted()
@@ -30,7 +37,7 @@ export function useResearchReply() {
         access = { address, expires, signature }
       } catch { throw new ResearchReplyError('authorization') }
     }
-    const proof = access
+    const proof = usesAgenticWallet ? { ...agentic, method: 'agentic' } : access
     const response = await fetch('/api/research-answer', {
       method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ context, access: proof, messages: messages.slice(-8).map(({ role, text }) => ({ role, text })) }),

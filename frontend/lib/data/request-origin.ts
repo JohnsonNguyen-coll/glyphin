@@ -9,7 +9,7 @@ export function requestOrigin(request: Request) {
     return url.origin
   }
   const host = request.headers.get('host')
-  if (process.env.NODE_ENV === 'development' && incoming.protocol === 'http:' && loopbackHost.test(incoming.host)
+  if (incoming.protocol === 'http:' && loopbackHost.test(incoming.host)
     && host && loopbackHost.test(host)) return new URL('http://' + host).origin
   return incoming.origin
 }

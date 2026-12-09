@@ -8,13 +8,14 @@ import { bsc } from 'wagmi/chains'
 import { injected } from 'wagmi/connectors/injected'
 import { RPC } from '@/lib/data/network'
 import { getBinanceWalletProvider } from '@/lib/data/binance-wallet'
+import { agenticConnector } from '@/lib/data/agentic-connector'
 import { ToastProvider } from '@/components/ui/feedback'
 import { TransactionProvider } from '@/components/transactions'
 import { WalletDialogProvider } from '@/components/wallet-dialog'
 
 const config = createConfig({
   chains: [bsc],
-  connectors: [injected({ target: { id: 'binanceWallet', name: 'Binance Wallet', provider: getBinanceWalletProvider } })],
+  connectors: [injected({ target: { id: 'binanceWallet', name: 'Binance Wallet', provider: getBinanceWalletProvider } }), agenticConnector],
   multiInjectedProviderDiscovery: false,
   transports: { [bsc.id]: http(RPC) },
   ssr: true,

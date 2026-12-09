@@ -11,6 +11,7 @@ import { chainReader } from '@/lib/data/catalog-server'
 import { nonzeroWallet } from '@/lib/data/catalog-schema'
 import { AGENT_ID_REGISTRY } from '@/lib/data/network'
 import { chatAccessCurrent, chatAccessMessage } from '@/lib/data/research-chat-access'
+import { agenticAccessData, agenticAccessSchema } from '@/lib/data/agentic-access'
 import { requestOrigin } from '@/lib/data/request-origin'
 import { docPages } from '@/locales/docs'
 
@@ -19,6 +20,8 @@ const accessSchema = z.object({
   address: nonzeroWallet, expires: z.number().int(),
   signature: z.string().regex(/^0x(?:[0-9a-f]{2})+$/i).max(4096).transform(value => value as `0x${string}`),
 })
+const agenticProofSchema = agenticAccessSchema.extend({ method: z.literal('agentic') })
+const researchAccessSchema = z.union([agenticProofSchema, accessSchema.extend({ method: z.undefined() })])
 const researchWalletsSchema = z.array(nonzeroWallet).max(10).optional()
 const contextSchema = z.union([z.object({ source: z.string().min(1).max(40), wallets: researchWalletsSchema, papers: z.boolean().optional() }),
   z.object({ topic: z.string().trim().min(1).max(1200), wallets: researchWalletsSchema })])
@@ -79,7 +82,7 @@ export async function POST(request: Request) {
   catch { return new Response(null, { status: 400 }) }
   const parsed = input.safeParse(value)
   if (!parsed.success) return new Response(null, { status: 400 })
-  const access = accessSchema.safeParse(parsed.data.access)
+  const access = researchAccessSchema.safeParse(parsed.data.access)
   if (!access.success || !chatAccessCurrent(access.data.expires)) return new Response(null, { status: 403 })
   const { address: wallet, expires, signature } = access.data
   const address = getAddress(wallet)
@@ -87,7 +90,10 @@ export async function POST(request: Request) {
   if (!model) return new Response(null, { status: 503 })
   try {
     if (await chainReader.getChainId() !== bsc.id) return new Response(null, { status: 503 })
-    const authorized = await chainReader.verifyMessage({ address, signature, message: chatAccessMessage(requestOrigin(request), address, expires) })
+    const origin = requestOrigin(request)
+    const authorized = access.data.method === 'agentic'
+      ? await chainReader.verifyTypedData({ ...agenticAccessData(origin, access.data), address, signature })
+      : await chainReader.verifyMessage({ address, signature, message: chatAccessMessage(origin, address, expires) })
     if (!authorized) return new Response(null, { status: 403 })
     const balance = await chainReader.readContract({ address: AGENT_ID_REGISTRY, abi: balanceAbi, functionName: 'balanceOf', args: [address] })
     if (balance === 0n) return new Response(null, { status: 403 })
