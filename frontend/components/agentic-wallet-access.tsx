@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { getAddress, isAddress, type Address } from 'viem'
-import { agenticAccessSchema, agenticSigningRequest, type AgenticAccess, type AgenticChallenge } from '@/lib/data/agentic-access'
+import { agenticAccessSchema, agenticSigningRequest, parseAgenticSignature, type AgenticAccess, type AgenticChallenge } from '@/lib/data/agentic-access'
 import { agenticWallet as copy } from '@/locales/agentic-wallet'
 import { Button } from '@/components/ui/primitives'
 import { t } from '@/locales'
@@ -25,6 +25,7 @@ export function AgenticWalletAccess({ initialAddress, onVerified }: {
   const [prepared, setPrepared] = useState<{ challenge: AgenticChallenge; origin: string }>()
   const [busy, setBusy] = useState(false)
   const [signature, setSignature] = useState('')
+  const [recovery, setRecovery] = useState('')
   const [error, setError] = useState('')
   const pending = useRef<AbortController | undefined>(undefined)
 
@@ -35,8 +36,10 @@ export function AgenticWalletAccess({ initialAddress, onVerified }: {
     if (pending.current) return
     setError('')
     if (!isAddress(address.trim())) { setError(t.story.addressError); return }
-    const verifiedInput = prepared ? agenticAccessSchema.safeParse({ ...prepared.challenge, signature: signature.trim() }) : undefined
-    if (verifiedInput && !verifiedInput.success) { setError(copy.rejected); return }
+    const verifiedInput = prepared ? agenticAccessSchema.safeParse({
+      ...prepared.challenge, signature: parseAgenticSignature(signature, recovery),
+    }) : undefined
+    if (verifiedInput && !verifiedInput.success) { setError(copy.invalidSignature); return }
     const controller = new AbortController()
     pending.current = controller
     setBusy(true)
@@ -62,8 +65,15 @@ export function AgenticWalletAccess({ initialAddress, onVerified }: {
     {prepared ? <>
       <p>{copy.sign}</p>
       <CopyableRequest label={copy.request} value={copy.signPrompt + agenticSigningRequest(prepared.origin, prepared.challenge)} />
-      <label>{copy.signature}<input className="text-input" required value={signature} onChange={event => setSignature(event.target.value)}
-        spellCheck={false} autoComplete="off" maxLength={4096} disabled={busy} /></label>
+      <label>{copy.signature}<textarea className="text-input" required rows={3} value={signature} onChange={event => {
+        setSignature(event.target.value)
+        setError('')
+      }} spellCheck={false} autoComplete="off" maxLength={6000} disabled={busy} /></label>
+      {/^(?:0x)?[a-f0-9]{128}$/i.test(signature.trim()) &&
+        <label>{copy.recovery}<input className="text-input" required value={recovery} onChange={event => {
+          setRecovery(event.target.value)
+          setError('')
+        }} spellCheck={false} autoComplete="off" maxLength={4} placeholder="00 / 01" disabled={busy} /></label>}
     </> : <>
       <p>{copy.help} <a href="https://web3.binance.com/en/dev-docs/products/agentic-wallet/install" className="story-link"
         target="_blank" rel="noreferrer">{copy.guide}</a></p>
@@ -73,7 +83,7 @@ export function AgenticWalletAccess({ initialAddress, onVerified }: {
     {error && <p role="alert">{error}</p>}
     <div className="show-controls">
       {prepared && <Button variant="secondary" disabled={busy} onClick={() => {
-        setPrepared(undefined); setSignature(''); setError('')
+        setPrepared(undefined); setSignature(''); setRecovery(''); setError('')
       }}>{initialAddress ? copy.newRequest : copy.changeAddress}</Button>}
       <Button type="submit" disabled={busy}>{prepared ? busy ? copy.verifying : copy.verify : busy ? copy.preparing : copy.prepare}</Button>
     </div>

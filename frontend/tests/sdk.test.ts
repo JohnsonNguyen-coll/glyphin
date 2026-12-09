@@ -13,7 +13,7 @@ import { discoverNews } from '../../backend/research/news-discovery.js'
 import type { NewsItem } from '../../backend/research/news.js'
 import { completeWithOpenRouter, streamWithOpenRouter } from '../../backend/research/openrouter.js'
 import { chatAccessCurrent, chatAccessDuration, chatAccessMessage } from '../lib/data/research-chat-access.js'
-import { agenticAccessData, agenticAccessSchema, agenticSigningRequest } from '../lib/data/agentic-access.js'
+import { agenticAccessData, agenticAccessSchema, agenticSigningRequest, parseAgenticSignature } from '../lib/data/agentic-access.js'
 import { matchesReportPaymentNonce, permit2Matches, permit2ReportMessage, reportPaymentMethod, reportPaymentNonce } from '../lib/data/report-payment.js'
 import { aaveProposalId, matchAaveProposals } from '../../backend/research/aave-governance.js'
 import { abstractText, scholarlyQuery } from '../../backend/research/scholarly.js'
@@ -35,6 +35,16 @@ test('Agentic Wallet signs the same research grant shown to the assistant', asyn
   const { types, ...data } = JSON.parse(unsigned.params[1])
   delete types.EIP712Domain
   const signature = await wallet.signTypedData({ ...data, types })
+  const raw = signature.slice(2, -2)
+  const recovery = signature.endsWith('1b') ? '00' : '01'
+  assert.equal(parseAgenticSignature(signature.slice(2)), signature)
+  assert.equal(parseAgenticSignature(raw, recovery), signature)
+  assert.equal(parseAgenticSignature(JSON.stringify({ success: true, data: {
+    status: 'COMPLETED', signature: raw, signatureRecovery: recovery,
+  } })), signature)
+  assert.equal(parseAgenticSignature(raw), undefined)
+  assert.equal(parseAgenticSignature(JSON.stringify({ status: 'PENDING_CONFIRMATION', signature: raw,
+    signatureRecovery: recovery })), undefined)
   const grant = agenticAccessSchema.parse({ ...challenge, signature })
   assert(await verifyTypedData({ ...agenticAccessData(origin, grant), ...grant }))
   assert(!await verifyTypedData({ ...agenticAccessData('https://other.example', grant), ...grant }))
