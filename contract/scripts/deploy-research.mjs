@@ -17,7 +17,7 @@ async function receipt() {
   const run = data ? JSON.parse(data) : undefined
   const deployed = name => {
     const transaction = run?.transactions?.find(item => item.contractName === name && item.transactionType === 'CREATE')
-    return run?.receipts?.find(item => item.transactionHash === transaction?.hash && item.status === '0x1' && item.contractAddress && item.blockNumber)
+    return run?.receipts?.find(item => item.contractAddress?.toLowerCase() === transaction?.contractAddress?.toLowerCase() && item.contractAddress && item.status === '0x1' && item.blockNumber)
   }
   const identity = deployed('ArcResearchIdentity')
   const registry = deployed('ResearchRegistry')

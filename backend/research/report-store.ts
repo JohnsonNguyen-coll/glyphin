@@ -25,7 +25,7 @@ function supabaseConfig() {
 }
 
 export function reportPaymentStoreConfigured() { return !!supabaseConfig() }
-export function builtInReportStoreConfigured() { return !process.env.GLYPHIN_PRODUCT_API_URL && reportPaymentStoreConfigured() }
+export function builtInReportStoreConfigured() { return !process.env.GLYPHIN_ARC_PRODUCT_API_URL && reportPaymentStoreConfigured() }
 
 async function dataRequest(path: string, query: Record<string, string> = {}, init?: RequestInit) {
   const config = supabaseConfig()

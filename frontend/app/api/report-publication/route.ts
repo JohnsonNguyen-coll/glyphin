@@ -21,7 +21,7 @@ async function anchorTransaction(registry: Address, taskId: bigint, version: big
 }
 
 function publicationAvailable() {
-  return builtInReportStoreConfigured() || !!(process.env.GLYPHIN_PRODUCT_API_URL && process.env.GLYPHIN_PRODUCT_API_TOKEN)
+  return builtInReportStoreConfigured() || !!(process.env.GLYPHIN_ARC_PRODUCT_API_URL && process.env.GLYPHIN_PRODUCT_API_TOKEN)
 }
 
 export function GET() {
