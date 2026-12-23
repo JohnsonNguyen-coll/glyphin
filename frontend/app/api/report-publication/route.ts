@@ -1,10 +1,9 @@
 import { encodeAbiParameters, getAddress, keccak256, parseAbiItem, parseAbiParameters, parseEventLogs, stringToHex, type Address, type Hex } from 'viem'
 import { z } from 'zod'
-import { chainReader, configuredRegistry, productFetch } from '@/lib/data/catalog-server'
+import { chainReader, configuredIdentity, configuredRegistry, productFetch } from '@/lib/data/catalog-server'
 import { registryActions } from '@/lib/contracts/registry'
 import { publicationSchema, publishMessage } from '@/lib/data/publication'
 import { requestOrigin } from '@/lib/data/request-origin'
-import { AGENT_ID_REGISTRY } from '@/lib/data/network'
 import { builtInReportStoreConfigured, saveReport } from '../../../../backend/research/report-store'
 
 async function anchorTransaction(registry: Address, taskId: bigint, version: bigint, digest: Hex, hash?: Hex) {
@@ -47,7 +46,7 @@ export async function POST(request: Request) {
       chainReader.readContract({ address: registry, abi: registryActions, functionName: 'isAgent', args: [owner] }),
       chainReader.readContract({ address: registry, abi: registryActions, functionName: 'agentID' }),
     ])
-    if (getAddress(seller) !== owner || !eligible || getAddress(identity) !== AGENT_ID_REGISTRY || digest !== keccak256(stringToHex(draft.markdown))) return new Response(null, { status: 403 })
+    if (getAddress(seller) !== owner || !eligible || getAddress(identity) !== configuredIdentity() || digest !== keccak256(stringToHex(draft.markdown))) return new Response(null, { status: 403 })
     if (builtInReportStoreConfigured()) {
       const transaction = await anchorTransaction(registry, BigInt(draft.taskId), BigInt(draft.version), digest, draft.anchorTransaction)
       if (!transaction) return new Response(null, { status: 409 })

@@ -1,6 +1,5 @@
 import { getAddress, keccak256, parseAbiItem, parseEventLogs, stringToHex, zeroAddress } from 'viem'
-import { AGENT_ID_REGISTRY } from '@/lib/data/network'
-import { chainReader, configuredRegistry, productFetch } from '@/lib/data/catalog-server'
+import { chainReader, configuredIdentity, configuredRegistry, productFetch } from '@/lib/data/catalog-server'
 import { taskIdSchema } from '@/lib/data/catalog-schema'
 import { registryActions } from '@/lib/contracts/registry'
 import { manifestSchema, versionContent, workspaceVersion } from '@/lib/data/workspace-schema'
@@ -22,7 +21,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       chainReader.readContract({ address, abi: registryActions, functionName: 'tasks', args: [taskId] }),
       chainReader.getBlockNumber(),
     ])
-    if (getAddress(identity) !== AGENT_ID_REGISTRY || owner === zeroAddress || !latest || tip < 2n) return Response.json([])
+    if (getAddress(identity) !== configuredIdentity() || owner === zeroAddress || !latest || tip < 2n) return Response.json([])
     const end = tip - 2n
     const saved = isPublic ? await readPublicEvidence(address, id.data).catch(() => []) : []
     const shared = await Promise.all(saved.map(async item => {
@@ -81,7 +80,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       chainReader.verifyMessage({ address: owner, signature: intent.signature as `0x${string}`,
         message: shareEvidenceMessage(requestOrigin(request), address, id.data, intent) }),
     ])
-    if (getAddress(official) !== AGENT_ID_REGISTRY || getAddress(task[0]) !== owner || !task[3] || !verified || recorded !== digest) {
+    if (getAddress(official) !== configuredIdentity() || getAddress(task[0]) !== owner || !task[3] || !verified || recorded !== digest) {
       return new Response(null, { status: 403 })
     }
     const [receipt, tip] = await Promise.all([chainReader.getTransactionReceipt({ hash: intent.transaction }), chainReader.getBlockNumber()])

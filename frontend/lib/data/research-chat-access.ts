@@ -10,6 +10,7 @@ export function chatAccessMessage(origin: string, address: Address, expires: num
     'Glyphin — Research chat',
     'Authorize research chat only. This signature does not send a transaction or authorize payment.',
     'Site: ' + origin,
+    'Network: Arc Testnet (5042002)',
     'Wallet: ' + getAddress(address),
     'Expires: ' + new Date(expires).toISOString(),
   ].join('\n')

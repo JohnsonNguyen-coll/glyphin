@@ -3,7 +3,7 @@ import { Dropdown } from '@/components/ui/dropdown'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useConnection, useReadContract, useReadContracts } from 'wagmi'
-import { bsc } from 'viem/chains'
+import { arcTestnet } from 'viem/chains'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCatalog } from '@/lib/data/catalog-hooks'
 import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
@@ -39,7 +39,7 @@ function FollowControl({ task }: { task: PublicTask }) {
   const toast = useToast()
   const cache = useQueryClient()
   const follow = useReadContract({ address: task.contract, abi: registryActions, functionName: 'follows',
-    args: address ? [BigInt(task.id), address] : undefined, chainId: bsc.id, query: { enabled: !!address } })
+    args: address ? [BigInt(task.id), address] : undefined, chainId: arcTestnet.id, query: { enabled: !!address } })
   const active = optimistic ?? follow.data === true
   if (address?.toLowerCase() === task.owner.toLowerCase()) return null
   return <><Button variant="secondary" onClick={() => setOpen(true)}>{active ? t.product.following : t.product.follow}</Button>
@@ -74,7 +74,7 @@ export function TaskExplorer() {
   const [preview, setPreview] = useState<PublicTask>()
   const all = query.data ?? []
   const following = useReadContracts({ allowFailure: false, contracts: address ? all.map(task => ({ abi: registryActions,
-    address: task.contract, functionName: 'follows' as const, args: [BigInt(task.id), address] as const, chainId: bsc.id })) : [],
+    address: task.contract, functionName: 'follows' as const, args: [BigInt(task.id), address] as const, chainId: arcTestnet.id })) : [],
     query: { enabled: !!address && all.length > 0 && tab === 'following' } })
   const categories = [...new Set(all.flatMap(task => task.category ? [task.category] : []))]
   const rows = all.filter((task, index) => {

@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useConnection } from 'wagmi'
-import { bsc } from 'viem/chains'
+import { arcTestnet } from 'viem/chains'
 import { useResearchChat } from '@/lib/data/chat'
 import { chatStorageKey, takeTaskResearch } from '@/lib/data/research-chat-store'
 import { useAgentIdentity } from '@/lib/data/hooks'
@@ -44,7 +44,7 @@ export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, o
   const viewport = useRef<HTMLDivElement>(null)
   const toast = useToast()
   const own = address?.toLowerCase() === owner.toLowerCase()
-  const canAsk = own && !!brief && chainId === bsc.id && identity.data?.status === 'held'
+  const canAsk = own && !!brief && chainId === arcTestnet.id && identity.data?.status === 'held'
   const chatKey = chatStorageKey(owner, contract, id)
   const chat = useResearchChat(chatKey, own && !!brief, brief ? {
     source: brief.storyId, wallets: brief.publicWallets, papers: brief.sources.includes('academic'),

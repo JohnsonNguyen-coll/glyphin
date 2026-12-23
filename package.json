@@ -12,7 +12,7 @@
     "test": "tsx --test frontend/tests/sdk.test.ts",
     "test:contracts": "node node_modules/@foundry-rs/forge/bin.mjs test",
     "deploy:preview": "node --env-file-if-exists=.env contract/scripts/deploy-research.mjs preview",
-    "deploy:mainnet": "node --env-file-if-exists=.env contract/scripts/deploy-research.mjs broadcast",
+    "deploy:arc": "node --env-file-if-exists=.env contract/scripts/deploy-research.mjs broadcast",
     "premcp": "node contract/scripts/compile.mjs --quiet",
     "mcp": "tsx backend/mcp/server.ts",
     "preindexer": "npm run compile",

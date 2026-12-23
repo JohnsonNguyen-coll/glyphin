@@ -1,4 +1,5 @@
 import { PERMIT2_ADDRESS, permit2WitnessTypes, x402ExactPermit2ProxyAddress } from '@x402/evm'
+import { arcTestnet } from 'viem/chains'
 import { encodeAbiParameters, getAddress, keccak256, parseAbi, parseAbiParameters, type Address, type Hex } from 'viem'
 import { z } from 'zod'
 import { nonzeroWallet } from './catalog-schema'
@@ -39,7 +40,7 @@ export function reportPaymentMethod(extra?: Record<string, unknown>) {
 
 export function permit2ReportMessage(value: z.infer<typeof permit2Authorization>) {
   return {
-    domain: { name: 'Permit2', chainId: 56, verifyingContract: permit2Address },
+    domain: { name: 'Permit2', chainId: arcTestnet.id, verifyingContract: permit2Address },
     primaryType: 'PermitWitnessTransferFrom' as const, types: permit2WitnessTypes,
     message: {
       permitted: { token: getAddress(value.permitted.token), amount: BigInt(value.permitted.amount) },

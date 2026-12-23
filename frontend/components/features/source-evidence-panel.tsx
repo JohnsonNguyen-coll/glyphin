@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { parseEventLogs, type Address } from 'viem'
-import { bsc } from 'viem/chains'
+import { arcTestnet } from 'viem/chains'
 import { usePublicClient, useWalletClient } from 'wagmi'
 import { AnchorBadge } from '@/components/ui/research-primitives'
 import { Button, Card, buttonStyles } from '@/components/ui/primitives'
@@ -30,8 +30,8 @@ export function SourceEvidencePanel({ id, owner, contract, version, source, isPu
   const cache = useQueryClient()
   const saved = useQuery({ queryKey: key, queryFn: () => readSourceEvidence(key), staleTime: Infinity })
   const write = useReviewedWrite()
-  const client = usePublicClient({ chainId: bsc.id })
-  const wallet = useWalletClient({ chainId: bsc.id })
+  const client = usePublicClient({ chainId: arcTestnet.id })
+  const wallet = useWalletClient({ chainId: arcTestnet.id })
   const [snapshot, setSnapshot] = useState<SourceSnapshot>()
   const [notes, setNotes] = useState('')
   const [questions, setQuestions] = useState('')
@@ -159,7 +159,7 @@ export function SourceEvidencePanel({ id, owner, contract, version, source, isPu
     </div>}
     {pending && <div role="status"><p>{evidence.pending}</p>
       <div className="show-controls">
-        <a className="story-link" href={`https://bscscan.com/tx/${pending.transaction}`} target="_blank" rel="noreferrer">{t.common.explorer}</a>
+        <a className="story-link" href={`https://explorer.testnet.arc.io/tx/${pending.transaction}`} target="_blank" rel="noreferrer">{t.common.explorer}</a>
         {receipt.isError && <Button variant="secondary" onClick={() => void receipt.refetch()}>{t.story.checkReceipt}</Button>}
       </div>
     </div>}

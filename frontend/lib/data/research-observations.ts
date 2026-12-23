@@ -29,12 +29,12 @@ export function observationMarkdown(item: ResearchObservation) {
     '- High / low: ' + item.highPrice + ' / ' + item.lowPrice,
     '- Quote volume: ' + item.quoteVolume,
   ].join('\n') : [
-    '## BNB Chain wallet observation',
+    '## Arc Testnet wallet observation',
     '- Address: ' + item.address,
     '- Source: ' + item.source,
     check,
     '- Observed block: ' + item.block,
-    '- Native balance: ' + item.balance + ' BNB',
+    '- Native balance: ' + item.balance + ' USDC',
     '- Account nonce: ' + item.nonce,
   ].join('\n')
 }

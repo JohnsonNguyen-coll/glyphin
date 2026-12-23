@@ -47,7 +47,7 @@ export async function GET(request: Request) {
         chainReader.getTransactionCount({ address, blockNumber: block }),
       ])
       return Response.json(researchObservation.parse({
-        kind, address, source: `https://bscscan.com/address/${address}`, checkedAt: new Date().toISOString(),
+        kind, address, source: `https://explorer.testnet.arc.io/address/${address}`, checkedAt: new Date().toISOString(),
         block: String(block), balance: formatEther(balance), nonce,
       }))
     }

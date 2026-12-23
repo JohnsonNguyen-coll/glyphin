@@ -49,7 +49,7 @@ export function matchAaveProposals(question: string, proposals: z.infer<typeof p
 function client(chainId: number, signal: AbortSignal) {
   const chain = networks.get(chainId)
   if (!chain) throw new Error('Unsupported Aave payload chain')
-  const rpc = process.env['GLYPHIN_RESEARCH_RPC_' + chainId] || (chainId === 56 ? process.env.GLYPHIN_IDENTITY_RPC : undefined)
+  const rpc = process.env['GLYPHIN_RESEARCH_RPC_' + chainId]
   return createPublicClient({ chain, transport: http(rpc, { timeout: 5000, retryCount: 0, fetchOptions: { signal } }) })
 }
 

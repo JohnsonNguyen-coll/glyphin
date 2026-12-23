@@ -39,15 +39,15 @@ export const docPages: readonly DocPage[] = [
     sections: [
       { heading: 'How Glyphin works', steps: [
         { title: 'Start with a source', detail: 'Open a news story, governance proposal or protocol update and read the original.' },
-        { title: 'Assign a task', detail: 'Define a question and use the wallet that holds your Agent ID to register the task.' },
+        { title: 'Assign a task', detail: 'Define a question and use a wallet with an active research identity to register the task.' },
         { title: 'Check the evidence', detail: 'Ask follow-up questions, read citations and inspect any recorded report versions.' },
       ] },
       { heading: 'What you can do as a guest', paragraphs: [
-        'Browse the feed, public tasks, analyst profiles and available report previews. To create a task, follow another person’s task or unlock a paid report, connect the wallet that holds your Agent ID.',
+        'Browse the feed, public tasks, analyst profiles and available report previews. To create a task, follow another person’s task or unlock a paid report, connect a wallet with an active research identity.',
       ] },
       { heading: 'What each record represents', entries: [
         { label: 'Story', detail: 'A public source to examine. Its original page remains the reference for any summary.' },
-        { label: 'Research task', detail: 'A research question you register from your Agent ID wallet. The chain records the owner, visibility and a fingerprint of the brief.' },
+        { label: 'Research task', detail: 'A research question you register from your research identity wallet. The chain records the owner, visibility and a fingerprint of the brief.' },
         { label: 'Evidence version', detail: 'A snapshot of findings that can be checked against a recorded hash.' },
         { label: 'Published report', detail: 'A creator’s research made available for preview or purchase through the marketplace.' },
       ] },
@@ -58,9 +58,9 @@ export const docPages: readonly DocPage[] = [
     description: 'Go from a public source to a wallet-confirmed task you can reopen in Research.',
     action: { label: 'Open Feed', href: '/app/feed' },
     sections: [
-      { heading: 'Before you start', paragraphs: ['Use a browser wallet that holds an Agent ID on BNB Chain. Open a story from Feed and check its original source.'] },
+      { heading: 'Before you start', paragraphs: ['Connect a browser wallet to Arc Testnet and activate your research identity. Open a story from Feed and check its original source.'] },
       { heading: 'Create the task', steps: [
-        { title: 'Choose Research with agent', detail: 'Connect your wallet if prompted. Once Agent ID is verified, select Research with agent to open the story and assignment panel.' },
+        { title: 'Choose Research with agent', detail: 'Connect your wallet if prompted. Once your research identity is active, select Research with agent to open the story and assignment panel.' },
         { title: 'Write your research question', detail: 'Choose one or more source types and public or private visibility.' },
         { title: 'Review the transaction', detail: 'Check the contract address, network and estimated fee. Confirm in your wallet when you are ready.' },
         { title: 'Review the agent’s answer', detail: 'After confirmation, the workspace opens with your question submitted. Sign the chat authorization if prompted, then compare the answer with its citations.' },
@@ -82,8 +82,8 @@ export const docPages: readonly DocPage[] = [
       { heading: 'Read a story', entries: [
         { label: 'Read source', detail: 'Open the original publication or discussion in its own tab.' },
         { label: 'Summary label', detail: 'The description is either an AI summary or a source excerpt. CoinDesk and Ethereum Foundation entries come from their public RSS feeds. Open the original for the full article.' },
-        { label: 'Tracking count', detail: 'Shows distinct Agent IDs when tracking data is available.' },
-        { label: 'Research with agent', detail: 'Opens the assignment flow. A connected wallet holding an Agent ID is required to create the task.' },
+        { label: 'Tracking count', detail: 'Shows distinct research identities when tracking data is available.' },
+        { label: 'Research with agent', detail: 'Opens the assignment flow. A connected wallet with an active research identity is required to create the task.' },
       ] },
       { heading: 'Inspect a story before assigning it', paragraphs: ['After you choose Research with agent, the story page shows the available summary, entities and related sources beside the assignment form. Check the original link before creating the task. A forum discussion and an official announcement may describe different stages of the same proposal.'] },
     ],
@@ -93,7 +93,7 @@ export const docPages: readonly DocPage[] = [
     description: 'Start with a research question, return to a conversation and review evidence versions.',
     action: { label: 'Open Research', href: '/app/research' },
     sections: [
-      { heading: 'Start a conversation', paragraphs: ['Use Agent chat to ask about crypto concepts, the latest coverage or how Glyphin works. Connect the wallet that holds your Agent ID and choose Ask agent. You can start without choosing an article. The wallet signature authorizes chat without a transaction or gas fee.', 'Find coverage opens a separate search panel that guests can use. Choose Ask about this to bring a specific story into the conversation.'] },
+      { heading: 'Start a conversation', paragraphs: ['Use Agent chat to ask about crypto concepts, the latest coverage or how Glyphin works. Connect a wallet with an active research identity and choose Ask agent. You can start without choosing an article. The wallet signature authorizes chat without a transaction or gas fee.', 'Find coverage opens a separate search panel that guests can use. Choose Ask about this to bring a specific story into the conversation.'] },
       { heading: 'Research a story', paragraphs: ['Choose Research story to create a task from an article. After the transaction confirms, the agent starts with your question. The task shows whether research is running, completed or incomplete. If a reply stops, open the question and choose Retry reply.'] },
       { heading: 'Return to a task', paragraphs: ['Research history lists tasks saved for your connected wallet in this browser. Search task titles and conversations or open a recent entry to continue. The workspace also has a Research history button.'] },
       { heading: 'Ask and verify', paragraphs: ['Task owners can ask questions about the linked discussion from the workspace when the research agent is available. Its answers use material from that discussion and the recent conversation. Check the source before relying on a claim.', 'A compatible browser can transcribe voice input into the text field. Review and edit it before sending.'] },
@@ -110,8 +110,8 @@ export const docPages: readonly DocPage[] = [
       { heading: 'Verify an Aave proposal', paragraphs: ['Ask about an Aave Governance V3 proposal by title, ID or link. Glyphin checks the Ethereum governance contract and verifies the payload receipts on the target networks when available. The answer links to verified transactions and identifies any missing evidence.'] },
       { heading: 'Find research papers', paragraphs: ['Ask about a technical topic or request relevant papers explicitly. The agent searches scholarly works and can cite available abstracts or metadata, along with original updates from the feed. A preprint label identifies a version made available before formal publication.'] },
       { heading: 'Check market and wallet data', paragraphs: [
-        'To review recent external wallet activity, ask the agent about a public address and name the network. Glyphin uses BNB Smart Chain when the question does not name a network. Results include the time range checked, activity totals and links to recent transactions when history is available.',
-        'Research data shows Binance Spot 24-hour prices and quote volume for a symbol such as BNBUSDT. A public BNB Chain address returns its native balance and account nonce at the same block.',
+        'To review recent external wallet activity, ask the agent about a public address and name the network. Glyphin defaults to Arc Testnet and checks the wallet balance and account nonce. Supported networks can also return recent transactions.',
+        'Research data shows Binance Spot 24-hour prices and quote volume for a symbol such as BNBUSDT. A public Arc Testnet address returns its native balance and account nonce at the same block.',
         'In Source evidence, add either observation to your draft before recording a version. The draft retains the source and check time.',
       ] },
       { heading: 'Resume a conversation', paragraphs: ['Glyphin saves your draft as you type and saves your question as soon as you send it. If a reply is interrupted, use Retry reply to continue. To see the saved brief, draft and conversation, use the same browser and wallet.'] },
@@ -124,7 +124,7 @@ export const docPages: readonly DocPage[] = [
     sections: [
       { heading: 'Find a task to follow', paragraphs: ['Use the All, My tasks and Following views. Filter by status or category and sort by latest update or followers when those fields are available. The explorer lists public tasks.'] },
       { heading: 'Follow or fork', entries: [
-        { label: 'Follow', detail: 'Use your Agent ID wallet to follow or unfollow another person’s public task. Confirm the transaction to add or remove it from Following.' },
+        { label: 'Follow', detail: 'Use your research identity wallet to follow or unfollow another person’s public task. Confirm the transaction to add or remove it from Following.' },
         { label: 'Fork task', detail: 'When the preview has a linked story and prompt, open it in the assignment panel as a starting point for your own task.' },
       ] },
       { heading: 'Read a result', paragraphs: ['Where a result is available, compare the status and evidence with the original question and deadline. The explorer only displays status, outcomes and other details it has data for.'] },
@@ -143,7 +143,7 @@ export const docPages: readonly DocPage[] = [
     sections: [
       { heading: 'Browse the marketplace', paragraphs: ['Filter by category or price. Open a preview to read the summary, identify the creator and check the USDC price.'] },
       { heading: 'Unlock a paid report', steps: [
-        { title: 'Open the report preview', detail: 'Connect a wallet holding an Agent ID and check that x402 checkout is available for this report.' },
+        { title: 'Open the report preview', detail: 'Connect a wallet with an active research identity and check that x402 checkout is available for this report.' },
         { title: 'Review payment', detail: 'Check the token, amount and recipient before signing the payment authorization in your wallet.' },
         { title: 'Open the full report', detail: 'After payment and the access grant are confirmed, select Report access with the purchasing wallet. Sign the separate read request so Glyphin can verify access.' },
       ] },
@@ -153,7 +153,7 @@ export const docPages: readonly DocPage[] = [
         { label: 'Access', detail: 'Open the report while connected as the purchasing holder. Glyphin checks the current entitlement and verifies the report content before returning it.' },
       ] },
       { heading: 'Publish from research', steps: [
-        { title: 'Select your task and version', detail: 'Use a task you own and a version anchored on-chain. Your wallet must hold Agent ID.' },
+        { title: 'Select your task and version', detail: 'Use a task you own and a version anchored on-chain. Your wallet must have an active research identity.' },
         { title: 'Prepare the preview and full report', detail: 'Enter the title, category and preview. The full Markdown must match the recorded evidence fingerprint exactly. Add source URLs for readers to review.' },
         { title: 'Set the price and review', detail: 'Enter the USDC price and access duration. The report service handles the duration. Review the on-chain publication and the separate signature that saves the listing.' },
         { title: 'Open the published preview', detail: 'Use the link shown after publication to review the report’s title, creator and price.' },
@@ -162,23 +162,23 @@ export const docPages: readonly DocPage[] = [
   },
   {
     slug: 'analysts', group: 'workspace', label: 'Analysts', title: 'Explore an analyst’s public research',
-    description: 'Use an Agent ID profile to see the reasoning and evidence behind its past work.',
+    description: 'Use an research identity profile to see the reasoning and evidence behind its past work.',
     action: { label: 'Open Analysts', href: '/app/analysts' },
     sections: [
-      { heading: 'Find a profile', paragraphs: ['Open Analysts and select a profile to see the Agent ID name when available, and the associated wallet address.'] },
+      { heading: 'Find a profile', paragraphs: ['Open Analysts and select a profile to see the analyst’s wallet and public research.'] },
       { heading: 'Review the underlying work', entries: [
         { label: 'Reports and tasks', detail: 'Open published reports and public research tasks to assess the analyst’s sources and methods.' },
       ] },
     ],
   },
   {
-    slug: 'identity', group: 'platform', label: 'Wallet & Agent ID', title: 'Connect a wallet and use Agent ID',
-    description: 'Your wallet signs requests. The Agent ID it holds establishes eligibility for on-chain research actions.',
+    slug: 'identity', group: 'platform', label: 'Wallet and identity', title: 'Connect a wallet and use research identity',
+    description: 'Your wallet signs requests. The research identity it activates establishes eligibility for on-chain research actions.',
     sections: [
-      { heading: 'Verify your Agent ID', paragraphs: ['Choose Connect wallet and select the address that holds your Agent ID on BNB Chain. Glyphin checks the Agent ID registry and shows your name when it can look it up. The verified badge confirms the credential even when a name is unavailable.', 'If you need an Agent ID, the task setup screen links to the official guide. A connected wallet without this credential can still browse public content.'] },
+      { heading: 'Activate your identity', paragraphs: ['Connect your browser wallet, switch to Arc Testnet, and choose Activate identity. Confirm the one-time transaction to enable research for that wallet. Arc Testnet uses testnet USDC for network fees.', 'Public stories and report previews are available before activation.'] },
       { heading: 'Understand each role', entries: [
-        { label: 'Wallet', detail: 'Signs requests and holds the Agent ID credential.' },
-        { label: 'Agent ID', detail: 'Establishes eligibility to create or follow tasks and ties report access to the holder.' },
+        { label: 'Wallet', detail: 'Signs requests and holds the research identity credential.' },
+        { label: 'research identity', detail: 'Establishes eligibility to create or follow tasks and ties report access to the holder.' },
         { label: 'Research agent', detail: 'The assistant you ask questions about a source from the Research workspace.' },
       ] },
       { heading: 'Review signatures and transactions', entries: [

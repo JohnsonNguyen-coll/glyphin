@@ -187,23 +187,24 @@ test('OpenRouter chat decodes split SSE chunks and rejects failed or interrupted
   }
 })
 
-test('USDC Permit2 checkout binds the exact token, seller, spender and amount', async () => {
+test('Arc USDC Permit2 checkout binds the chain, token, seller, spender and amount', async () => {
   const buyer = privateKeyToAccount(generatePrivateKey())
   const seller = privateKeyToAccount(generatePrivateKey()).address
   const spender = privateKeyToAccount(generatePrivateKey()).address
-  const asset = '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d'
+  const asset = '0x3600000000000000000000000000000000000000'
   const selected = reportPaymentMethod({ assetTransferMethod: 'permit2-exact', spenderAddress: spender })
   assert.deepEqual(selected, { kind: 'permit2', spender })
   assert.equal(reportPaymentMethod({ assetTransferMethod: 'permit2-exact' }), undefined)
   const authorization = {
     from: buyer.address, spender, nonce: '123', deadline: '1800000300',
-    permitted: { token: asset, amount: '1000000000000000000' },
+    permitted: { token: asset, amount: '1000000' },
     witness: { to: seller, validAfter: '1800000000' },
   } as const
   assert.equal(permit2Matches(authorization, asset, seller, spender, authorization.permitted.amount), true)
-  assert.equal(permit2Matches(authorization, asset, seller, spender, '2000000000000000000'), false)
+  assert.equal(permit2Matches(authorization, asset, seller, spender, '2000000'), false)
   assert.equal(permit2Matches(authorization, asset, buyer.address, spender, authorization.permitted.amount), false)
   const message = permit2ReportMessage(authorization)
+  assert.equal(message.domain.chainId, 5042002)
   const signature = await buyer.signTypedData(message)
   assert.equal(await verifyTypedData({ ...message, address: buyer.address, signature }), true)
   assert.equal(await verifyTypedData({ ...permit2ReportMessage({ ...authorization, spender: seller }), address: buyer.address, signature }), false)

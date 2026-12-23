@@ -41,7 +41,7 @@ export function ResearchDataTools({ onAttach }: { onAttach?: (result: ResearchOb
     [observations.metrics.high, result.highPrice], [observations.metrics.low, result.lowPrice],
     [observations.metrics.volume, result.quoteVolume], [observations.metrics.window, clock.format(new Date(result.closeTime)) + ' UTC'],
   ] : result ? [
-    [observations.metrics.balance, result.balance + ' BNB'], [observations.metrics.nonce, result.nonce], [observations.metrics.block, result.block],
+    [observations.metrics.balance, result.balance + ' USDC'], [observations.metrics.nonce, result.nonce], [observations.metrics.block, result.block],
   ] : []
   return <Card className="feature-card research-data-tools">
     <div><h2>{observations.title}</h2><p>{observations.description}</p></div>

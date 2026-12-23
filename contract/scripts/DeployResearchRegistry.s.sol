@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {IAgentID} from "../src/Core.sol";
+import {ArcResearchIdentity} from "../src/ArcResearchIdentity.sol";
 import {ResearchRegistry} from "../src/ResearchRegistry.sol";
 
 interface DeployVm {
@@ -12,13 +13,12 @@ interface DeployVm {
 
 contract DeployResearchRegistry {
     DeployVm private constant VM = DeployVm(address(uint160(uint256(keccak256("hevm cheat code")))));
-    address private constant AGENT_ID = 0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F;
 
-    function run() external returns (ResearchRegistry registry) {
-        require(block.chainid == 56, "BNB Smart Chain mainnet required");
-        require(AGENT_ID.code.length != 0, "Official Agent ID registry unavailable");
-        VM.startBroadcast(VM.envUint("GLYPHIN_DEPLOYER_PRIVATE_KEY"));
-        registry = new ResearchRegistry(IAgentID(AGENT_ID));
+    function run() external returns (ArcResearchIdentity identity, ResearchRegistry registry) {
+        require(block.chainid == 5042002, "Arc Testnet required");
+        VM.startBroadcast(VM.envUint("GLYPHIN_ARC_DEPLOYER_PRIVATE_KEY"));
+        identity = new ArcResearchIdentity();
+        registry = new ResearchRegistry(IAgentID(address(identity)));
         VM.stopBroadcast();
     }
 }

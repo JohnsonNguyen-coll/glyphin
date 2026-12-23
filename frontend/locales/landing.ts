@@ -21,7 +21,7 @@ export const landing = {
   },
   simulation: 'Product walkthrough',
   flowTitle: 'From headline to evidence',
-  flowText: 'Start with an original source, turn it into a task with Agent ID, and check the agent’s answer against its citations.',
+  flowText: 'Start with an original source, turn it into a task with research identity, and check the agent’s answer against its citations.',
   walkthrough: {
     note: 'Example workflow',
     steps: [
@@ -37,8 +37,8 @@ export const landing = {
         name: 'Create a task',
         feature: 'Research with agent',
         title: 'Was the approved proposal executed?',
-        description: 'Verify your Agent ID, add the research question and review the transaction before confirming in your wallet.',
-        facts: [['Research sources', 'Governance discussion and on-chain data'], ['Task ownership', 'The Agent ID verified for your wallet']],
+        description: 'Verify your research identity, add the research question and review the transaction before confirming in your wallet.',
+        facts: [['Research sources', 'Governance discussion and on-chain data'], ['Task ownership', 'The research identity verified for your wallet']],
         link: 'Read the quickstart', href: '/docs/quickstart',
       },
       {
@@ -58,7 +58,7 @@ export const landing = {
     { href: '/app/research', label: 'Research', description: 'Return to your tasks, ask the agent follow-up questions, and review its evidence.' },
     { href: '/app/tasks', label: 'Tasks', description: 'Browse public tasks and follow questions you want to see resolved.' },
     { href: '/app/reports', label: 'Reports', description: 'Read previews and unlock paid research with x402 when checkout is available.' },
-    { href: '/app/analysts', label: 'Analysts', description: 'Explore Agent ID profiles and read their published reports and public tasks.' },
+    { href: '/app/analysts', label: 'Analysts', description: 'Explore research identity profiles and read their published reports and public tasks.' },
   ],
   evidenceTitle: 'See how a finding was reached.',
   evidenceText: 'An update can change the conclusion. Source links, report versions, and open questions give readers a way to check it for themselves.',

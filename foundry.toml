@@ -10,4 +10,4 @@ optimizer = true
 optimizer_runs = 200
 
 [rpc_endpoints]
-bsc = "${GLYPHIN_DEPLOY_RPC}"
+arc = "${GLYPHIN_ARC_DEPLOY_RPC}"

@@ -2,8 +2,8 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { decodeEventLog, encodeFunctionData, getAddress, type Address } from 'viem'
-import { bsc } from 'viem/chains'
+import { decodeEventLog, getAddress, type Address } from 'viem'
+import { arcTestnet } from 'viem/chains'
 import { useConfig, useConnection, usePublicClient } from 'wagmi'
 import { getConnection, writeContract } from 'wagmi/actions'
 import { useTransactionConfirmation } from '@/components/transactions'
@@ -11,7 +11,6 @@ import { useSaveBrief } from './briefs'
 import { request } from './hooks'
 import { forgetPendingTask, quoteTask, readPendingTask, rememberPendingTask, taskAbi, taskCommitment, type PendingResearchTask, type TaskBrief } from './research-task'
 import { t } from '@/locales'
-import { agenticConnectorId } from './agentic-access'
 
 export function useResearchTaskRegistry() {
   return useQuery({ queryKey: ['research-task-registry'], staleTime: 60_000,
@@ -22,7 +21,7 @@ export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, e
   const { address, chainId, connector } = useConnection()
   const owner = address ? getAddress(address) : undefined
   const registry = useResearchTaskRegistry()
-  const client = usePublicClient({ chainId: bsc.id })
+  const client = usePublicClient({ chainId: arcTestnet.id })
   const config = useConfig()
   const cache = useQueryClient()
   const openConfirm = useTransactionConfirmation()
@@ -39,7 +38,7 @@ export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, e
   const contract = registry.data?.address
   const pendingForWallet = pending?.owner === owner ? pending : undefined
   const successForWallet = success?.owner === owner ? success : undefined
-  const canQuote = !!(eligible && contract && client && owner && chainId === bsc.id)
+  const canQuote = !!(eligible && contract && client && owner && chainId === arcTestnet.id)
   const briefKey = brief ? JSON.stringify(brief) : ''
 
   useEffect(() => {
@@ -105,7 +104,7 @@ export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, e
   }, [cache, pendingForWallet, receipt.data, save])
 
   async function submit() {
-    if (!brief || !eligible || !owner || !client || !contract || chainId !== bsc.id || pendingForWallet || successForWallet || preparingRef.current || sending) return
+    if (!brief || !eligible || !owner || !client || !contract || chainId !== arcTestnet.id || pendingForWallet || successForWallet || preparingRef.current || sending) return
     preparingRef.current = true
     setPreparing(true)
     setFailure('')
@@ -113,19 +112,15 @@ export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, e
     const intent = { owner, contract, brief, salt: salt.current, digest: taskCommitment(brief, salt.current) }
     try {
       const estimate = await quoteTask(client, contract, owner, intent.digest, brief.isPublic)
-      const agenticRequest = connector?.id === agenticConnectorId
-        ? JSON.stringify({ binanceChainId: bsc.id, from: owner, to: contract, value: '0',
-          inputData: encodeFunctionData({ abi: taskAbi, functionName: 'createTask', args: estimate.args }) }, null, 2)
-        : undefined
-      openConfirm({ action: t.story.create, amount: '0', token: 'BNB', contract, network: bsc.name,
-        gasEstimate: estimate.fee, closeOnSuccess: true, agenticRequest }, async (track, externalHash) => {
+      openConfirm({ action: t.story.create, amount: '0', token: 'USDC', contract, network: arcTestnet.name,
+        gasEstimate: estimate.fee, closeOnSuccess: true }, async track => {
         setSending(true)
         try {
           const connected = getConnection(config)
-          if (!connected.address || getAddress(connected.address) !== owner || connected.chainId !== bsc.id
+          if (!connected.address || getAddress(connected.address) !== owner || connected.chainId !== arcTestnet.id
             || connected.connector?.id !== connector?.id) throw new Error('Wallet changed')
-          const hash = externalHash ?? await writeContract(config, {
-            address: contract, abi: taskAbi, functionName: 'createTask', args: estimate.args, chainId: bsc.id, account: owner,
+          const hash = await writeContract(config, {
+            address: contract, abi: taskAbi, functionName: 'createTask', args: estimate.args, chainId: arcTestnet.id, account: owner,
           })
           const task = { ...intent, hash }
           rememberPendingTask(task)
@@ -150,7 +145,7 @@ export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, e
 
   const feeCurrent = quoted && JSON.stringify(quoted.brief) === briefKey
   return {
-    contract, registry, submit, failure, pending: pendingForWallet, success: successForWallet, wrongChain: !!owner && chainId !== bsc.id,
+    contract, registry, submit, failure, pending: pendingForWallet, success: successForWallet, wrongChain: !!owner && chainId !== arcTestnet.id,
     checkReceipt: () => void receipt.refetch(), receiptError: receipt.isError,
     busy: preparing || sending, fee: feeCurrent ? quote.data?.fee : undefined,
     feeError: feeCurrent && quote.isError, quoting: canQuote && !!brief && (!feeCurrent || quote.isFetching),

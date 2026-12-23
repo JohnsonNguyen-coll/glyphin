@@ -1,8 +1,9 @@
 'use client'
+import { ARC_PAYMENT_NETWORK, ARC_USDC } from './network'
 import { useState } from 'react'
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from '@x402/core/http'
 import { formatEther, getAddress, parseUnits, toHex, type Hex } from 'viem'
-import { bsc } from 'viem/chains'
+import { arcTestnet } from 'viem/chains'
 import { useConfig, useConnection, usePublicClient, useWalletClient } from 'wagmi'
 import { getConnection, writeContract } from 'wagmi/actions'
 import { useTransactionConfirmation } from '@/components/transactions'
@@ -19,18 +20,18 @@ const submitted = new Map<string, Hex>()
 const signed = new Map<string, { proof: string; expires: number }>()
 
 function rememberAuthorization(key: string, until: number) {
-  try { localStorage.setItem('glyphin.x402.' + key, String(until)) } catch { /* In-memory protection is still active. */ }
+  try { localStorage.setItem('glyphin.x402.5042002.' + key, String(until)) } catch { /* In-memory protection is still active. */ }
 }
 
 function authorizationPending(key: string) {
-  try { return Number(localStorage.getItem('glyphin.x402.' + key)) > Date.now() } catch { return false }
+  try { return Number(localStorage.getItem('glyphin.x402.5042002.' + key)) > Date.now() } catch { return false }
 }
 
 export function useReportAccess(report: ReportCard) {
   const { address } = useConnection()
-  const wallet = useWalletClient({ chainId: bsc.id })
+  const wallet = useWalletClient({ chainId: arcTestnet.id })
   const config = useConfig()
-  const publicClient = usePublicClient({ chainId: bsc.id })
+  const publicClient = usePublicClient({ chainId: arcTestnet.id })
   const registry = useResearchTaskRegistry()
   const confirm = useTransactionConfirmation()
   const [unlocked, setUnlocked] = useState<{ owner: string; content: Content }>()
@@ -81,30 +82,30 @@ export function useReportAccess(report: ReportCard) {
       const request = decodePaymentRequiredHeader(header)
       const offer = request.accepts[0]
       const method = reportPaymentMethod(offer?.extra)
-      if (request.x402Version !== 2 || request.accepts.length !== 1 || offer.network !== 'eip155:56' || offer.scheme !== 'exact'
-        || method?.kind !== 'permit2' || getAddress(offer.payTo) !== getAddress(report.creator) || price !== report.price
+      if (request.x402Version !== 2 || request.accepts.length !== 1 || offer.network !== ARC_PAYMENT_NETWORK || offer.scheme !== 'exact'
+        || decimals !== 6 || getAddress(offer.asset) !== ARC_USDC || method?.kind !== 'permit2' || getAddress(offer.payTo) !== getAddress(report.creator) || price !== report.price
         || offer.amount !== parseUnits(price, decimals).toString()) throw new Error('Offer changed')
       const asset = getAddress(offer.asset)
       if (!signed.has(key)) {
         const allowance = await publicClient.readContract({ address: asset, abi: reportTokenAbi, functionName: 'allowance', args: [address, permit2Address] })
         if (allowance < BigInt(offer.amount)) {
           const approval = { address: asset, abi: reportTokenAbi, functionName: 'approve', args: [permit2Address, BigInt(offer.amount)],
-            account: address, chainId: bsc.id } as const
+            account: address, chainId: arcTestnet.id } as const
           const gas = await publicClient.estimateContractGas(approval)
           const gasPrice = await publicClient.getGasPrice()
           confirm({ action: reportCheckout.approve, amount: price, token: 'USDC', contract: asset, recipient: permit2Address,
-            network: bsc.name, gasEstimate: formatEther(gas * gasPrice) + ' BNB' }, async track => {
+            network: arcTestnet.name, gasEstimate: formatEther(gas * gasPrice) + ' USDC' }, async track => {
             const connected = getConnection(config)
-            if (connected.address !== address || connected.chainId !== bsc.id) throw new Error('Wallet changed')
+            if (connected.address !== address || connected.chainId !== arcTestnet.id) throw new Error('Wallet changed')
             const hash = await writeContract(config, approval)
             track(hash, async () => (await publicClient.waitForTransactionReceipt({ hash, confirmations: 2, timeout: 35_000 })).status === 'success')
           })
           return
         }
       }
-      confirm({ action: t.product.unlock, amount: price, token: 'USDC', contract: getAddress(offer.asset), recipient: getAddress(offer.payTo), network: bsc.name, gasEstimate: '0 BNB' }, async track => {
+      confirm({ action: t.product.unlock, amount: price, token: 'USDC', contract: getAddress(offer.asset), recipient: getAddress(offer.payTo), network: arcTestnet.name, gasEstimate: '0 USDC' }, async track => {
         const connected = getConnection(config)
-        if (connected.address !== address || connected.chainId !== bsc.id) throw new Error('Wallet changed')
+        if (connected.address !== address || connected.chainId !== arcTestnet.id) throw new Error('Wallet changed')
         const cached = signed.get(key)
         let signature = cached && cached.expires > Date.now() ? cached.proof : undefined
         if (!signature) {

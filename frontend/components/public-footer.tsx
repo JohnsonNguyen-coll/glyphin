@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { t } from '@/locales'
 import { docs } from '@/locales/docs'
 import { landing } from '@/locales/landing'
-import { AGENT_ID_GUIDE } from '@/lib/data/network'
+import { RESEARCH_IDENTITY_PATH } from '@/lib/data/network'
 
 export function PublicFooter({ onDocs = false }: { onDocs?: boolean }) {
   return <footer className="landing-footer">
@@ -11,6 +11,7 @@ export function PublicFooter({ onDocs = false }: { onDocs?: boolean }) {
         <div className="landing-footer-brand">
           <Link className="wordmark" href="/"><span className="wordmark-glyph" aria-hidden="true" />{t.brand}</Link>
           <p>{landing.footerAbout}</p>
+          <a href="https://www.arc.io/" target="_blank" rel="noreferrer">Built on Arc</a>
         </div>
         <nav className="landing-footer-nav" aria-label={landing.footerNav}>
           <div>
@@ -22,7 +23,7 @@ export function PublicFooter({ onDocs = false }: { onDocs?: boolean }) {
             <ul>
               <li><a href={onDocs ? '/#workflow' : '#workflow'}>{landing.workflow}</a></li>
               <li><Link href="/docs" aria-current={onDocs ? 'page' : undefined}>{docs.label}</Link></li>
-              <li><a href={AGENT_ID_GUIDE} target="_blank" rel="noreferrer">{t.wallet.getId}</a></li>
+              <li><a href={RESEARCH_IDENTITY_PATH}>{t.wallet.getId}</a></li>
             </ul>
           </div>
         </nav>

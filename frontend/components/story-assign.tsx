@@ -4,13 +4,13 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useConnection, useSwitchChain } from 'wagmi'
-import { bsc } from 'viem/chains'
+import { arcTestnet } from 'viem/chains'
 import type { StoryDetail } from '../../backend/research/news'
 import { useAgentIdentity } from '@/lib/data/hooks'
 import { useTaskCreation } from '@/lib/data/task-hooks'
 import { researchSources, walletAddresses, workspacePath, type ResearchSource, type TaskBrief } from '@/lib/data/research-task'
 import { chatStorageKey, queueTaskResearch } from '@/lib/data/research-chat-store'
-import { AGENT_ID_GUIDE } from '@/lib/data/network'
+import { RESEARCH_IDENTITY_PATH } from '@/lib/data/network'
 import { t } from '@/locales'
 import { researchWorkspace } from '@/locales/research-workspace'
 import { useWalletDialog } from '@/components/wallet-dialog'
@@ -71,7 +71,7 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
   const action = task.success
     ? <Link className={buttonStyles()} href={workspacePath(task.success.id, task.success.contract)}>{t.story.workspace}</Link>
     : task.pending
-      ? <a className={buttonStyles({ variant: 'secondary' })} href={`https://bscscan.com/tx/${task.pending.hash}`} target="_blank" rel="noreferrer">{t.common.explorer}</a>
+      ? <a className={buttonStyles({ variant: 'secondary' })} href={`https://explorer.testnet.arc.io/tx/${task.pending.hash}`} target="_blank" rel="noreferrer">{t.common.explorer}</a>
       : !address
         ? <Button onClick={showWallet}>{t.wallet.connect}</Button>
         : identity.isPending
@@ -79,9 +79,9 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
           : identity.isError
             ? <Button variant="secondary" onClick={() => void identity.refetch()}>{t.common.retry}</Button>
             : !eligible
-              ? <a className={buttonStyles()} href={AGENT_ID_GUIDE} target="_blank" rel="noreferrer">{t.wallet.getId}</a>
+              ? <a className={buttonStyles()} href={RESEARCH_IDENTITY_PATH}>{t.wallet.getId}</a>
               : task.wrongChain
-                ? <Button disabled={switchChain.isPending} onClick={() => switchChain.mutate({ chainId: bsc.id })}>{t.story.switchNetwork}</Button>
+                ? <Button disabled={switchChain.isPending} onClick={() => switchChain.mutate({ chainId: arcTestnet.id })}>{t.story.switchNetwork}</Button>
                 : <Button form={formId} type="submit" disabled={task.busy || !task.contract}>{task.busy ? t.story.preparing : task.failure ? t.story.retryCreate : t.story.create}</Button>
 
   return <div className={layout === 'story' ? 'story-assignment' : 'research-inline-assignment'}>

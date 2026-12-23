@@ -2,14 +2,15 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
-import { useConnection } from 'wagmi'
+import { arcTestnet } from 'viem/chains'
+import { useConnection, useSwitchChain } from 'wagmi'
 import { ResearchHistory } from './research-history'
 import { ResearchDataTools } from './research-data-tools'
 import { StoryAssign } from '@/components/story-assign'
 import { useNewsDiscovery } from '@/lib/data/feed-hooks'
 import { useAgentIdentity } from '@/lib/data/hooks'
 import { useResearchChat } from '@/lib/data/chat'
-import { AGENT_ID_GUIDE } from '@/lib/data/network'
+import { RESEARCH_IDENTITY_PATH } from '@/lib/data/network'
 import type { NewsItem } from '../../../backend/research/news'
 import { Drawer, Tabs } from '@/components/ui/overlays'
 import { Button, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
@@ -43,7 +44,10 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
   const drawerReturn = useRef<'composer' | 'tracking' | undefined>(undefined)
   const connect = useWalletDialog()
   const identity = useAgentIdentity()
-  const canAsk = !!address && identity.data?.status === 'held' && !identity.isError
+  const { chainId } = useConnection()
+  const network = useSwitchChain()
+  const wrongNetwork = !!address && chainId !== arcTestnet.id
+  const canAsk = !!address && !wrongNetwork && identity.data?.status === 'held' && !identity.isError
   const chat = useResearchChat('glyphin.chat.desk:' + (address?.toLowerCase() ?? 'guest'), true)
   const question = guestDraft?.question || chat.draft
   const [submitted, setSubmitted] = useState('')
@@ -249,13 +253,14 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
                   {chat.busy ? <Button variant="secondary" onClick={chat.stop}>{copy.stop}</Button>
                     : canAsk ? <Button type="submit" disabled={!chat.ready || !question.trim()}>{copy.askAgent}</Button>
                     : !address ? <Button onClick={connectForChat}>{copy.connectToChat}</Button>
+                    : wrongNetwork ? <Button disabled={network.isPending} onClick={() => network.mutate({ chainId: arcTestnet.id })}>{t.story.switchNetwork}</Button>
                     : identity.isError ? <Button variant="secondary" onClick={() => void identity.refetch()}>{t.common.retry}</Button>
                     : identity.isPending ? <Button disabled>{t.wallet.checking}</Button>
-                    : <a className={buttonStyles({ variant: 'secondary' })} href={AGENT_ID_GUIDE} target="_blank" rel="noreferrer">{t.wallet.getId}</a>}
+                    : <a className={buttonStyles({ variant: 'secondary' })} href={RESEARCH_IDENTITY_PATH}>{t.wallet.getId}</a>}
                 </div>
               </div>
               <div className="research-start-note">
-                <p id={formId + '-chat-note'}>{canAsk ? copy.chatAuthorization : identity.isError ? t.wallet.unknown : copy.deskGuest}</p>
+                <p id={formId + '-chat-note'}>{canAsk ? copy.chatAuthorization : network.isError && wrongNetwork ? t.story.networkFailed : wrongNetwork ? t.wallet.wrongChain : identity.isError ? t.wallet.unknown : copy.deskGuest}</p>
                 {canAsk && <small>{copy.keyboard}</small>}
               </div>
               {chat.storageError && <p role="alert">{copy.storage}</p>}

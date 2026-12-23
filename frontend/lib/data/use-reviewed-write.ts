@@ -1,13 +1,12 @@
 'use client'
 import { useRef, useState } from 'react'
-import { encodeFunctionData, formatEther, getAddress, type Address, type Hex } from 'viem'
-import { bsc } from 'viem/chains'
+import { encodeFunctionData, formatEther, type Address, type Hex } from 'viem'
+import { arcTestnet } from 'viem/chains'
 import { useConfig, useConnection, usePublicClient } from 'wagmi'
 import { getConnection, sendTransaction } from 'wagmi/actions'
 import { useTransactionConfirmation } from '@/components/transactions'
 import { registryActions } from '@/lib/contracts/registry'
 import { useResearchTaskRegistry } from './task-hooks'
-import { AGENT_ID_REGISTRY } from './network'
 import { t } from '@/locales'
 
 type Action =
@@ -19,7 +18,7 @@ type Action =
 export function useReviewedWrite() {
   const registry = useResearchTaskRegistry()
   const { address, chainId } = useConnection()
-  const client = usePublicClient({ chainId: bsc.id })
+  const client = usePublicClient({ chainId: arcTestnet.id })
   const config = useConfig()
   const review = useTransactionConfirmation()
   const preparing = useRef(false)
@@ -28,18 +27,16 @@ export function useReviewedWrite() {
   const contract = registry.data?.address
 
   async function submit(label: string, action: Action, confirmed: () => void, broadcast?: (hash: Hex) => void) {
-    if (!contract || !client || !address || chainId !== bsc.id || preparing.current) return
+    if (!contract || !client || !address || chainId !== arcTestnet.id || preparing.current) return
     preparing.current = true
     setBusy(true); setError(false)
     try {
-      const identity = await client.readContract({ address: contract, abi: registryActions, functionName: 'agentID' })
-      if (getAddress(identity) !== AGENT_ID_REGISTRY) throw new Error('Unexpected registry')
       const data = encodeFunctionData({ abi: registryActions, functionName: action.method, args: action.args })
       const [gas, price] = await Promise.all([client.estimateGas({ account: address, to: contract, data }), client.getGasPrice()])
-      review({ action: label, amount: '0', token: 'BNB', contract, network: bsc.name, gasEstimate: formatEther(gas * price) + ' BNB' }, async (track) => {
+      review({ action: label, amount: '0', token: 'USDC', contract, network: arcTestnet.name, gasEstimate: formatEther(gas * price) + ' USDC' }, async (track) => {
         const current = getConnection(config)
-        if (current.address !== address || current.chainId !== bsc.id) throw new Error('Connected wallet changed')
-        const hash = await sendTransaction(config, { account: address, chainId: bsc.id, to: contract, data, value: 0n })
+        if (current.address !== address || current.chainId !== arcTestnet.id) throw new Error('Connected wallet changed')
+        const hash = await sendTransaction(config, { account: address, chainId: arcTestnet.id, to: contract, data, value: 0n })
         track(hash, async () => {
           const result = await client.waitForTransactionReceipt({ hash, confirmations: 2, timeout: 35_000 })
           const transaction = await client.getTransaction({ hash: result.transactionHash })

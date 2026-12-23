@@ -1,17 +1,17 @@
 import { x402ExactPermit2ProxyABI } from '@x402/evm'
+import { ARC_PAYMENT_NETWORK, ARC_USDC } from './network'
 import { HTTPFacilitatorClient } from '@x402/core/server'
 import { decodePaymentSignatureHeader, encodePaymentResponseHeader, encodePaymentSignatureHeader } from '@x402/core/http'
 import type { PaymentPayload, PaymentRequirements } from '@x402/core/types'
 import { decodeFunctionData, encodeAbiParameters, getAddress, keccak256, parseAbiParameters, parseEventLogs, type Address } from 'viem'
-import { bsc } from 'viem/chains'
+import { arcTestnet } from 'viem/chains'
 import {
   forgetRejectedPayment, recordReportPayment,
   recordSettlementHash, reportAccessActive, reportPaymentStoreConfigured, reserveReportPayment,
 } from '../../../backend/research/report-store'
 import { registryActions } from '../contracts/registry'
-import { chainReader } from './catalog-server'
+import { chainReader, configuredIdentity } from './catalog-server'
 import { hashSchema, nonzeroWallet } from './catalog-schema'
-import { AGENT_ID_REGISTRY } from './network'
 import { matchesReportPaymentNonce, permit2Authorization, permit2Address, permit2Matches, reportPaymentMethod, reportTokenAbi } from './report-payment'
 import type { Hex } from 'viem'
 import type { z } from 'zod'
@@ -29,22 +29,24 @@ function trustedEndpoint(value?: string) {
 }
 
 export async function settlementConfig(registry: Address) {
-  const facilitatorUrl = trustedEndpoint(process.env.GLYPHIN_X402_FACILITATOR)
-  const spender = nonzeroWallet.safeParse(process.env.GLYPHIN_X402_PERMIT2_SPENDER)
+  const facilitatorUrl = trustedEndpoint(process.env.GLYPHIN_ARC_X402_FACILITATOR)
+  const spender = nonzeroWallet.safeParse(process.env.GLYPHIN_ARC_X402_PERMIT2_SPENDER)
   if (!facilitatorUrl || !spender.success || !reportPaymentStoreConfigured()) return
   const [identity, network, proxyPermit2] = await Promise.all([
     chainReader.readContract({ address: registry, abi: registryActions, functionName: 'agentID' }),
     chainReader.getChainId(),
     chainReader.readContract({ address: spender.data, abi: x402ExactPermit2ProxyABI, functionName: 'PERMIT2' }),
   ])
-  if (network !== bsc.id || getAddress(identity) !== AGENT_ID_REGISTRY || getAddress(proxyPermit2) !== permit2Address) return
-  const token = process.env.GLYPHIN_X402_FACILITATOR_TOKEN
+  if (network !== arcTestnet.id || getAddress(identity) !== configuredIdentity() || getAddress(proxyPermit2) !== permit2Address) return
+  const token = process.env.GLYPHIN_ARC_X402_FACILITATOR_TOKEN
   const facilitator = new HTTPFacilitatorClient({ url: facilitatorUrl, timeoutMs: 15_000,
     createAuthHeaders: token ? async () => {
       const headers = { Authorization: 'Bearer ' + token }
       return { verify: headers, settle: headers, supported: headers }
     } : undefined,
   })
+  const supported = await facilitator.getSupported()
+  if (!supported.kinds.some(kind => kind.x402Version === 2 && kind.scheme === 'exact' && kind.network === ARC_PAYMENT_NETWORK)) return
   return { spender: getAddress(spender.data), facilitator }
 }
 
@@ -53,7 +55,7 @@ export async function resumeReportEntitlement(registry: Address, report: Settlem
   const permit = permit2Authorization.parse(payload.payload.permit2Authorization)
   const config = await settlementConfig(registry)
   const method = reportPaymentMethod(payload.accepted.extra)
-  if (config && method?.kind === 'permit2' && method.spender === config.spender && getAddress(permit.from) === getAddress(payer)
+  if (config && payload.accepted.network === ARC_PAYMENT_NETWORK && getAddress(payload.accepted.asset) === ARC_USDC && method?.kind === 'permit2' && method.spender === config.spender && getAddress(permit.from) === getAddress(payer)
     && permit2Matches(permit, getAddress(payload.accepted.asset), report.creator, config.spender, payload.accepted.amount)) {
     await settleReportPayment(config, registry, report, payload.accepted, payload, permit)
   }
@@ -72,7 +74,7 @@ export function settleReportPayment(config: NonNullable<Awaited<ReturnType<typeo
 
   function settled(hash: Hex) {
     return Response.json({ hash }, { headers: { ...cache, 'Payment-Response': encodePaymentResponseHeader({
-      success: true, network: 'eip155:56', transaction: hash, payer,
+      success: true, network: ARC_PAYMENT_NETWORK, transaction: hash, payer,
     }) } })
   }
 
@@ -105,13 +107,13 @@ export function settleReportPayment(config: NonNullable<Awaited<ReturnType<typeo
       }
       const result = await config.facilitator.settle(payload, offer)
       const tx = hashSchema.safeParse(result.transaction)
-      if (result.network !== 'eip155:56' || !tx.success || result.payer && result.payer.toLowerCase() !== payer.toLowerCase()
+      if (result.network !== ARC_PAYMENT_NETWORK || !tx.success || result.payer && result.payer.toLowerCase() !== payer.toLowerCase()
         || !result.success && result.errorReason !== 'settlement_pending') return new Response(null, { status: 502 })
       hash = tx.data
       if (!await recordSettlementHash(registry, paymentKey, hash)) return new Response(null, { status: 409 })
     }
 
-    const receipt = await chainReader.waitForTransactionReceipt({ hash, confirmations: 2, timeout: 13_000 })
+    const receipt = await chainReader.waitForTransactionReceipt({ hash, confirmations: 1, timeout: 13_000 })
     if (receipt.status !== 'success') {
       await forgetRejectedPayment(registry, paymentKey, hash)
       return new Response(null, { status: 502 })

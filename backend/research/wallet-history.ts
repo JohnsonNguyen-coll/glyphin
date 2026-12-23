@@ -1,9 +1,10 @@
-import { formatEther, getAddress, isAddress, type Address } from 'viem'
-import { arbitrum, avalanche, base, bsc, mainnet, optimism, polygon } from 'viem/chains'
+import { createPublicClient, formatEther, http, getAddress, isAddress, type Address } from 'viem'
+import { arcTestnet, arbitrum, avalanche, base, bsc, mainnet, optimism, polygon } from 'viem/chains'
 import { z } from 'zod'
 import type { AgentEvidence, AgentSource } from './agent-source'
 
 const chains = [
+  [arcTestnet, /\barc(?: testnet)?\b/i],
   [bsc, /\b(?:bnb(?: smart)? chain|bsc|bnb)\b/i],
   [mainnet, /\b(?:ethereum|eth mainnet)\b/i],
   [arbitrum, /\barbitrum(?: one)?\b/i],
@@ -33,11 +34,27 @@ export function requestedWallets(question: string, configured: readonly Address[
 export async function researchWallets(question: string, wallets: Address[], signal: AbortSignal): Promise<AgentEvidence> {
   const matches = chains.filter(([, pattern]) => pattern.test(question))
   if (matches.length > 1) return { sources: [], findings: ['Multiple wallet networks were requested. Ask which single network to inspect first.'] }
-  const chain = matches[0]?.[0] ?? bsc
+  const chain = matches[0]?.[0] ?? arcTestnet
   const key = process.env.GLYPHIN_ETHERSCAN_API_KEY?.trim()
   const results = await Promise.all(wallets.slice(0, 2).map(async (wallet): Promise<AgentEvidence> => {
     const profile: AgentSource = { title: wallet, source: chain.name,
       url: chain.blockExplorers.default.url + '/address/' + wallet, text: 'Public address on ' + chain.name + '.' }
+    if (chain.id === arcTestnet.id) {
+      try {
+        signal.throwIfAborted()
+        const client = createPublicClient({ chain: arcTestnet, transport: http(process.env.GLYPHIN_ARC_RPC, { timeout: 5000, retryCount: 0 }) })
+        if (await client.getChainId() !== arcTestnet.id) throw new Error('Wrong network')
+        const blockNumber = await client.getBlockNumber()
+        const [balance, nonce] = await Promise.all([
+          client.getBalance({ address: wallet, blockNumber }),
+          client.getTransactionCount({ address: wallet, blockNumber }),
+        ])
+        profile.text += ` Block ${blockNumber}: ${formatEther(balance)} USDC native balance, account nonce ${nonce}.`
+        return { sources: [profile], findings: ['The Arc RPC snapshot includes balance and nonce. No transaction history was checked.'] }
+      } catch {
+        return { sources: [profile], findings: ['Arc Testnet wallet data is currently unavailable.'] }
+      }
+    }
     if (!key) return { sources: [profile], findings: ['Wallet history lookup is not configured for this deployment. No transaction history was checked.'] }
     try {
       const url = new URL('https://api.etherscan.io/v2/api')

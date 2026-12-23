@@ -1,4 +1,5 @@
 import { decodePaymentSignatureHeader, encodePaymentRequiredHeader } from '@x402/core/http'
+import { ARC_PAYMENT_NETWORK, ARC_USDC } from '@/lib/data/network'
 import type { PaymentRequired } from '@x402/core/types'
 import { getAddress, parseUnits, type Hex } from 'viem'
 import { reportAccessActive, reportPaymentStoreConfigured } from '../../../../../backend/research/report-store'
@@ -27,18 +28,18 @@ async function checkout(request: Request, id: string) {
     return Response.json({ owned: true }, { headers: cache })
   }
 
-  const asset = nonzeroWallet.safeParse(process.env.GLYPHIN_USDC_TOKEN)
-  if (!report.checkout || !asset.success || !report.accessDays) return new Response(null, { status: 503, headers: cache })
+  const asset = ARC_USDC
+  if (!report.checkout || !report.accessDays) return new Response(null, { status: 503, headers: cache })
   const configuration = await settlementConfig(registry)
   if (!configuration) return new Response(null, { status: 503, headers: cache })
-  const decimals = await chainReader.readContract({ address: asset.data, abi: reportTokenAbi, functionName: 'decimals' })
-  if (decimals !== 6 && decimals !== 18) return new Response(null, { status: 409, headers: cache })
+  const decimals = await chainReader.readContract({ address: asset, abi: reportTokenAbi, functionName: 'decimals' })
+  if (decimals !== 6) return new Response(null, { status: 409, headers: cache })
   const amount = parseUnits(report.price, decimals)
   if (amount <= 0n) return new Response(null, { status: 409, headers: cache })
   const required: PaymentRequired = {
     x402Version: 2,
     resource: { url: requestOrigin(request) + '/api/report-payment/' + parsed.data, mimeType: 'application/json' },
-    accepts: [{ scheme: 'exact', network: 'eip155:56', amount: amount.toString(), asset: getAddress(asset.data),
+    accepts: [{ scheme: 'exact', network: ARC_PAYMENT_NETWORK, amount: amount.toString(), asset: getAddress(asset),
       payTo: seller, maxTimeoutSeconds: 600, extra: { assetTransferMethod: 'permit2', spenderAddress: configuration.spender } }],
   }
   if (request.method === 'GET') return Response.json({ price: report.price, decimals }, { status: 402,
@@ -55,7 +56,7 @@ async function checkout(request: Request, id: string) {
   if (payload.x402Version !== 2 || payload.resource?.url !== required.resource?.url || chosen.scheme !== offer.scheme || chosen.network !== offer.network
     || chosen.asset.toLowerCase() !== offer.asset.toLowerCase() || chosen.payTo.toLowerCase() !== seller.toLowerCase() || chosen.amount !== offer.amount
     || method?.kind !== 'permit2' || method.spender !== configuration.spender || !permit.success
-    || !permit2Matches(permit.data, asset.data, seller, configuration.spender, offer.amount)
+    || !permit2Matches(permit.data, asset, seller, configuration.spender, offer.amount)
     || !matchesReportPaymentNonce(registry, parsed.data, BigInt(permit.data.nonce))
     || typeof signature !== 'string' || !/^0x[0-9a-f]{130}$/i.test(signature)) return new Response(null, { status: 400, headers: cache })
 

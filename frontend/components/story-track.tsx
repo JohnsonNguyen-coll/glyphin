@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useConnection } from 'wagmi'
 import { useAgentIdentity } from '@/lib/data/hooks'
-import { AGENT_ID_GUIDE } from '@/lib/data/network'
+import { RESEARCH_IDENTITY_PATH } from '@/lib/data/network'
 import { t } from '@/locales'
 import { useWalletDialog } from '@/components/wallet-dialog'
 import { Drawer } from '@/components/ui/overlays'
@@ -43,6 +43,6 @@ export function useStoryTrack() {
   const gate = <Drawer title={t.tracking.gateTitle} description={t.tracking.gateDetail} open={gated} onOpenChange={next => {
     setGated(next)
     if (!next) requestAnimationFrame(() => opener.current?.focus())
-  }}><a className={buttonStyles()} href={AGENT_ID_GUIDE} rel="noreferrer" target="_blank">{t.wallet.getId}</a></Drawer>
+  }}><a className={buttonStyles()} href={RESEARCH_IDENTITY_PATH}>{t.wallet.getId}</a></Drawer>
   return { track, gate, checking, error }
 }

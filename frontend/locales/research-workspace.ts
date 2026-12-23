@@ -22,7 +22,7 @@ export const researchWorkspace = {
   coveragePlaceholder: 'Try quantum, AI, or DeFi this week…',
   coverageSearch: 'Search',
   searchingNews: 'Searching…',
-  deskGuest: 'Chat needs a wallet with Agent ID.',
+  deskGuest: 'Chat needs a wallet with research identity.',
   connectToChat: 'Connect to chat',
   askAgent: 'Ask agent',
   askAboutArticle: 'Ask about this',

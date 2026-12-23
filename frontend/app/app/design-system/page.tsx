@@ -12,7 +12,7 @@ import { useTransactionConfirmation } from '@/components/transactions'
 import { storyColumns } from '@/components/feed-view'
 import { useFeed } from '@/lib/data/hooks'
 import { swatches, transactionPreview } from '@/lib/data/design-preview'
-import { AGENT_ID_REGISTRY } from '@/lib/data/network'
+import { ARC_USDC } from '@/lib/data/network'
 import { t } from '@/locales'
 
 const steps = Object.entries(t.system.steps).map(([id, label]) => ({ id, label }))
@@ -57,7 +57,7 @@ export default function DesignSystem() {
         <Button onClick={() => confirm(transactionPreview, async () => toast({ title: t.tx.preview }))}>{t.system.confirm}</Button>
       </div></Card>
       <Card className="system-wide"><h2>{t.system.identity}</h2><p>{t.system.address}</p>
-        <div className="show-controls mt-3"><AddressChip address={AGENT_ID_REGISTRY} /><AgentIdPill /><AgentIdPill identity={{ status: 'held' }} /></div></Card>
+        <div className="show-controls mt-3"><AddressChip address={ARC_USDC} /><AgentIdPill /><AgentIdPill identity={{ status: 'held' }} /></div></Card>
       <Card><h2>{t.system.workflow}</h2><Stepper label={t.system.workflow} steps={steps} activeIndex={step} />
         <ProgressBar label={t.system.progress} value={step} max={steps.length} />
         <Button className="mt-4" variant="secondary" onClick={() => setStep(step >= steps.length ? 0 : step + 1)}>

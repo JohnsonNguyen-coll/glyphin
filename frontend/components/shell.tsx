@@ -6,7 +6,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { useConnection } from 'wagmi'
 import { useAgentIdentity } from '@/lib/data/hooks'
 import type { AgentIdentity } from '@/lib/data/types'
-import { AGENT_ID_GUIDE } from '@/lib/data/network'
+import { RESEARCH_IDENTITY_PATH } from '@/lib/data/network'
 import { t } from '@/locales'
 import { docs } from '@/locales/docs'
 import { Badge, Button, StatusDot } from '@/components/ui/primitives'
@@ -24,7 +24,7 @@ export function AgentIdPill({ identity, loading, error }: { identity?: AgentIden
   if (error) return <Badge tone="caution">{t.wallet.unknown}</Badge>
   if (loading) return <Badge>{t.wallet.checking}</Badge>
   if (identity?.status === 'held') return <span className="badge agent-pill"><StatusDot label={identity.name || t.wallet.verified} tone="positive" /></span>
-  return <a className="badge agent-pill" href={AGENT_ID_GUIDE} target="_blank" rel="noreferrer">{t.wallet.getId}</a>
+  return <a className="badge agent-pill" href={RESEARCH_IDENTITY_PATH}>{t.wallet.getId}</a>
 }
 
 function WalletControl() {

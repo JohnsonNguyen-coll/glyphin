@@ -1,22 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import {IAgentID} from "../src/Core.sol";
+import {ArcResearchIdentity} from "../src/ArcResearchIdentity.sol";
 import {ResearchRegistry} from "../src/ResearchRegistry.sol";
 
 interface ResearchTestVm {
     function prank(address sender) external;
     function warp(uint256 timestamp) external;
     function expectRevert(bytes calldata reason) external;
-}
-
-contract TestAgentIdentity is IAgentID {
-    mapping(address => uint256) public override balanceOf;
-
-    constructor(address owner, address buyer) {
-        balanceOf[owner] = 1;
-        balanceOf[buyer] = 1;
-    }
 }
 
 contract ResearchRegistryTest {
@@ -28,7 +19,24 @@ contract ResearchRegistryTest {
     ResearchRegistry private registry;
 
     function setUp() public {
-        registry = new ResearchRegistry(new TestAgentIdentity(OWNER, BUYER));
+        ArcResearchIdentity identity = new ArcResearchIdentity();
+        registry = new ResearchRegistry(identity);
+        VM.prank(OWNER);
+        identity.activate();
+        VM.prank(BUYER);
+        identity.activate();
+    }
+
+    function testArcIdentityActivationIsScopedToTheCaller() public {
+        ArcResearchIdentity identity = ArcResearchIdentity(address(registry.agentID()));
+        require(!registry.isAgent(DELEGATE), "Unactivated wallet authorized");
+        VM.prank(DELEGATE);
+        identity.activate();
+        require(registry.isAgent(DELEGATE), "Activated wallet denied");
+        require(identity.balanceOf(DELEGATE) == 1, "Unexpected identity balance");
+        VM.expectRevert(abi.encodeWithSelector(ArcResearchIdentity.AlreadyActive.selector));
+        VM.prank(DELEGATE);
+        identity.activate();
     }
 
     function testTaskRequiresAgentIdAndOnlyPublicTasksCanBeFollowed() public {

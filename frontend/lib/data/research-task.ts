@@ -1,7 +1,6 @@
 import { formatEther, getAddress, isAddress, keccak256, parseAbi, stringToHex, zeroAddress, type Address, type Hex } from 'viem'
 import type { PublicClient } from 'viem'
-import { bsc } from 'viem/chains'
-import { AGENT_ID_REGISTRY } from './network'
+import { arcTestnet } from 'viem/chains'
 
 export const taskAbi = parseAbi([
   'function agentID() view returns (address)',
@@ -30,14 +29,13 @@ export const taskCommitment = (brief: TaskBrief, salt: string) => keccak256(stri
 export const workspacePath = (id: string, contract: Address) => `/app/research/${id}?contract=${contract}`
 
 export async function quoteTask(client: PublicClient, contract: Address, owner: Address, digest: Hex, isPublic: boolean) {
-  const identity = await client.readContract({ address: contract, abi: taskAbi, functionName: 'agentID' })
-  if (getAddress(identity) !== AGENT_ID_REGISTRY || client.chain?.id !== bsc.id) throw new Error('Unexpected research registry')
+  if (client.chain?.id !== arcTestnet.id) throw new Error('Unexpected research registry')
   const args = [digest, isPublic, zeroAddress] as const
   const [gas, price] = await Promise.all([
     client.estimateContractGas({ address: contract, abi: taskAbi, functionName: 'createTask', args, account: owner }),
     client.getGasPrice(),
   ])
-  return { args, gas, fee: formatEther(gas * price) + ' BNB' }
+  return { args, gas, fee: formatEther(gas * price) + ' USDC' }
 }
 
 export function readPendingTask(owner: Address, storyId: string): PendingResearchTask | undefined {
@@ -51,7 +49,7 @@ export function readPendingTask(owner: Address, storyId: string): PendingResearc
   } catch { return undefined }
 }
 
-function pendingKey(owner: Address, storyId: string) { return `glyphin.research.pending.${owner.toLowerCase()}.${storyId}` }
+function pendingKey(owner: Address, storyId: string) { return `glyphin.research.pending.5042002.${owner.toLowerCase()}.${storyId}` }
 
 export function rememberPendingTask(task: PendingResearchTask) {
   try { localStorage.setItem(pendingKey(task.owner, task.brief.storyId), JSON.stringify(task)) }

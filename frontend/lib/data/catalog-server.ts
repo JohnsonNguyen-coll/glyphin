@@ -1,19 +1,24 @@
 import { z } from 'zod'
 import { createPublicClient, getAddress, http, zeroAddress, type Address } from 'viem'
-import { bsc } from 'viem/chains'
-import { AGENT_ID_REGISTRY, RPC } from './network'
+import { arcTestnet } from 'viem/chains'
+import { arcIdentityAbi, RPC } from './network'
 import { analystSchema, nonzeroWallet, reportSchema, taskSchema, type AnalystProfile, type PublicTask } from './catalog-schema'
 import { registryActions } from '@/lib/contracts/registry'
 import { builtInReportStoreConfigured, listReports, reportPaymentStoreConfigured } from '../../../backend/research/report-store'
 
-export const chainReader = createPublicClient({ chain: bsc, transport: http(process.env.GLYPHIN_IDENTITY_RPC || RPC, { timeout: 6500, retryCount: 0 }) })
+export const chainReader = createPublicClient({ chain: arcTestnet, transport: http(process.env.GLYPHIN_ARC_RPC || RPC, { timeout: 6500, retryCount: 0 }) })
 export function configuredRegistry() {
-  const result = nonzeroWallet.safeParse(process.env.GLYPHIN_RESEARCH_REGISTRY)
+  const result = nonzeroWallet.safeParse(process.env.GLYPHIN_ARC_RESEARCH_REGISTRY)
+  return result.success ? getAddress(result.data) : undefined
+}
+
+export function configuredIdentity() {
+  const result = nonzeroWallet.safeParse(process.env.GLYPHIN_ARC_IDENTITY)
   return result.success ? getAddress(result.data) : undefined
 }
 
 export async function productFetch(path: string, init?: RequestInit, protectedResource = false) {
-  const base = process.env.GLYPHIN_PRODUCT_API_URL
+  const base = process.env.GLYPHIN_ARC_PRODUCT_API_URL
   if (!base) return
   const root = new URL(base)
   if (root.username || root.password || root.search || root.hash || (root.protocol !== 'https:' && !(root.protocol === 'http:' && ['127.0.0.1','localhost','[::1]'].includes(root.hostname)))) return
@@ -38,7 +43,7 @@ export async function publicTasks(): Promise<PublicTask[]> {
   const registry = configuredRegistry()
   if (!registry) return []
   const identity = await chainReader.readContract({ address: registry, abi: registryActions, functionName: 'agentID' })
-  if (getAddress(identity) !== AGENT_ID_REGISTRY) throw new Error('Invalid registry')
+  if (getAddress(identity) !== configuredIdentity()) throw new Error('Invalid registry')
   const fromIndex = await indexed('tasks', z.array(taskSchema).max(200))
   if (fromIndex) {
     const selected = fromIndex.filter(task => getAddress(task.contract) === registry)
@@ -56,8 +61,8 @@ export async function publicTasks(): Promise<PublicTask[]> {
 
 export async function reports() {
   const registry = configuredRegistry()
-  const checkoutReady = !!registry && reportPaymentStoreConfigured() && !!process.env.GLYPHIN_X402_FACILITATOR
-    && !!process.env.GLYPHIN_X402_PERMIT2_SPENDER && !!process.env.GLYPHIN_USDC_TOKEN
+  const checkoutReady = !!registry && reportPaymentStoreConfigured() && !!process.env.GLYPHIN_ARC_X402_FACILITATOR
+    && !!process.env.GLYPHIN_ARC_X402_PERMIT2_SPENDER
   if (registry && builtInReportStoreConfigured()) {
     return (await listReports(registry)).map(value => reportSchema.parse({
       id: value.id, title: value.title, teaser: value.teaser, creator: value.creator, category: value.category,
@@ -84,8 +89,7 @@ export async function analyst(address: Address) {
   const registry = configuredRegistry()
   if (!registry) return null
   const official = await chainReader.readContract({ address: registry, abi, functionName: 'agentID' })
-  if (getAddress(official) !== AGENT_ID_REGISTRY) return null
-  const { parseAbi } = await import('viem')
-  const balance = await chainReader.readContract({ address: AGENT_ID_REGISTRY, abi: parseAbi(['function balanceOf(address) view returns (uint256)']), functionName: 'balanceOf', args: [address] })
+  if (getAddress(official) !== configuredIdentity()) return null
+  const balance = await chainReader.readContract({ address: getAddress(official), abi: arcIdentityAbi, functionName: 'balanceOf', args: [address] })
   return balance > 0n ? { address } : null
 }

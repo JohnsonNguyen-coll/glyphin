@@ -7,7 +7,7 @@ import { useSavedBriefs } from '@/lib/data/briefs'
 import { useWalletDialog } from '@/components/wallet-dialog'
 import { ProgressBar } from '@/components/ui/research-primitives'
 import { Badge, Button, Card, buttonStyles } from '@/components/ui/primitives'
-import { AGENT_ID_GUIDE } from '@/lib/data/network'
+import { RESEARCH_IDENTITY_PATH } from '@/lib/data/network'
 import { t } from '@/locales'
 
 export function Onboarding() {
@@ -38,7 +38,7 @@ export function Onboarding() {
       : identity.isPending ? <p role="status">{t.wallet.checking}</p>
       : identity.data?.status === 'held' ? <p role="status">{t.wallet.verified}</p>
       : <div className="show-controls"><p role="status">{t.product.onboard.missing}</p>
-        <a className={buttonStyles({ variant: 'ghost' })} href={AGENT_ID_GUIDE} target="_blank" rel="noreferrer">{t.wallet.getId}</a></div>}
+        <a className={buttonStyles({ variant: 'ghost' })} href={RESEARCH_IDENTITY_PATH}>{t.wallet.getId}</a></div>}
     <ol className="show-controls">
       {!address && <li><Button variant="secondary" onClick={connect}>{t.wallet.connect}</Button></li>}
       <li><a className={buttonStyles({ variant: 'secondary' })} href="#feed-results">{t.product.onboard.create}</a></li>

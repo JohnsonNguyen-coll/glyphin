@@ -99,7 +99,7 @@ function SettingsForm() {
     </Card>
     <Card className="feature-card"><h2>{t.product.delegationHistory}</h2>
       {history.isPending ? <LoadingState /> : changes.length ? <ul className="collection-list">{changes.map(entry =>
-        <li key={entry.transaction + ':' + entry.logIndex}>{entry.expiresAt === '0' ? t.product.revoked : t.product.delegationRecorded} · <time dateTime={entry.at}>{fmt.format(new Date(entry.at))}</time> · <a className="story-link" href={'https://bscscan.com/tx/' + entry.transaction} target="_blank" rel="noreferrer">{t.common.explorer}</a></li>)}</ul> : <p>{t.product.noRecords}</p>}
+        <li key={entry.transaction + ':' + entry.logIndex}>{entry.expiresAt === '0' ? t.product.revoked : t.product.delegationRecorded} · <time dateTime={entry.at}>{fmt.format(new Date(entry.at))}</time> · <a className="story-link" href={'https://explorer.testnet.arc.io/tx/' + entry.transaction} target="_blank" rel="noreferrer">{t.common.explorer}</a></li>)}</ul> : <p>{t.product.noRecords}</p>}
     </Card>
   </>
 }

@@ -2,9 +2,9 @@
 import Link from 'next/link'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useConnection, useSwitchChain } from 'wagmi'
-import { bsc } from 'viem/chains'
+import { arcTestnet } from 'viem/chains'
 import { useAgentIdentity } from '@/lib/data/hooks'
-import { AGENT_ID_GUIDE } from '@/lib/data/network'
+import { RESEARCH_IDENTITY_PATH } from '@/lib/data/network'
 import { useWalletDialog } from '@/components/wallet-dialog'
 import { Badge, Button, Card, ErrorState, LoadingState, buttonStyles } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/feedback'
@@ -24,15 +24,15 @@ export function Gate({ requires, children }: { requires: 'wallet' | 'network' | 
   if (status === 'reconnecting' || status === 'connecting') return <LoadingState />
   if (!address) return <Card className="feature-gate"><h2>{t.wallet.connect}</h2><p>{t.product.gateWallet}</p>
     <div className="show-controls"><Button onClick={connect}>{t.wallet.connect}</Button><Link href="/app/feed" className={buttonStyles({ variant: 'secondary' })}>{t.product.guest}</Link></div></Card>
-  if (requires !== 'wallet' && chainId !== bsc.id) return <Card className="feature-gate"><h2>{t.story.switchNetwork}</h2><p>{t.wallet.wrongChain}</p>
-    <Button disabled={network.isPending} onClick={() => network.mutate({ chainId: bsc.id })}>{t.story.switchNetwork}</Button>
+  if (requires !== 'wallet' && chainId !== arcTestnet.id) return <Card className="feature-gate"><h2>{t.story.switchNetwork}</h2><p>{t.wallet.wrongChain}</p>
+    <Button disabled={network.isPending} onClick={() => network.mutate({ chainId: arcTestnet.id })}>{t.story.switchNetwork}</Button>
     {network.isError && <p role="alert">{t.story.networkFailed}</p>}</Card>
   if (requires === 'agentId') {
     if (identity.isPending) return <LoadingState />
     if (identity.isError) return <ErrorState detail={t.wallet.unknown} onRetry={() => void identity.refetch()} />
     if (!held) return <Card className="feature-gate"><h2>{t.tracking.gateTitle}</h2><p>{t.product.gateAgent}</p>
       <p>{t.product.claimPath}</p><div className="show-controls">
-        <a className={buttonStyles({ variant: 'secondary' })} href={AGENT_ID_GUIDE} target="_blank" rel="noreferrer">{t.wallet.getId}</a>
+        <a className={buttonStyles({ variant: 'secondary' })} href={RESEARCH_IDENTITY_PATH}>{t.wallet.getId}</a>
         <Button disabled={identity.isFetching} onClick={() => { waiting.current = true; void identity.refetch() }}>{t.product.claimCheck}</Button>
       </div></Card>
   }

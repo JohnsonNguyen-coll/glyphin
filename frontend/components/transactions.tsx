@@ -5,16 +5,13 @@ import { t } from '@/locales'
 import { Modal } from '@/components/ui/overlays'
 import { AddressChip } from '@/components/ui/address-chip'
 import { Button } from '@/components/ui/primitives'
-import { CopyableRequest } from '@/components/agentic-wallet-access'
-import { hashSchema } from '@/lib/data/catalog-schema'
-import { agenticWallet as copy } from '@/locales/agentic-wallet'
 
 export interface TransactionReview {
   action: string; amount: string; contract: Address; network: string; gasEstimate?: string; token?: string; recipient?: Address;
-  closeOnSuccess?: boolean; agenticRequest?: string;
+  closeOnSuccess?: boolean;
 }
 type Track = (hash: Hex, verify: () => Promise<boolean>) => void
-type Operation = { review: TransactionReview; submit: (track: Track, externalHash?: Hex) => Promise<void> }
+type Operation = { review: TransactionReview; submit: (track: Track) => Promise<void> }
 type Receipt = { hash: Hex; verify: () => Promise<boolean>; status: 'pending' | 'success' | 'failed' | 'unavailable' }
 
 const TxContext = createContext<(review: TransactionReview, submit: Operation['submit']) => void>(() => {})
@@ -49,8 +46,8 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     } catch { setReceipt(current => current?.hash === item.hash ? { ...item, status: 'unavailable' } : current) }
   }
 
-  async function confirm(externalHash?: Hex) {
-    if (!operation?.review.gasEstimate || active.current || receipt || !!operation.review.agenticRequest !== !!externalHash) return
+  async function confirm() {
+    if (!operation?.review.gasEstimate || active.current || receipt) return
     active.current = true
     setWalletBusy(true); setWalletError(false)
     let tracked = false
@@ -58,7 +55,7 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
       await operation.submit((hash, check) => {
         tracked = true
         void verify({ hash, verify: check, status: 'pending' })
-      }, externalHash)
+      })
       if (!tracked) { setOperation(undefined); requestAnimationFrame(() => target.current?.focus()) }
     } catch { setWalletError(true) }
     finally { setWalletBusy(false); active.current = false }
@@ -70,17 +67,15 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     target.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setWalletError(false); setReceipt(undefined); setOperation({ review, submit })
   }}>{children}
-    <TxConfirmModal key={operation?.review.agenticRequest} review={operation?.review} walletBusy={walletBusy} walletError={walletError} receipt={receipt}
-      onClose={close} onVerify={item => void verify(item)} onConfirm={hash => void confirm(hash)} />
+    <TxConfirmModal review={operation?.review} walletBusy={walletBusy} walletError={walletError} receipt={receipt}
+      onClose={close} onVerify={item => void verify(item)} onConfirm={() => void confirm()} />
   </TxContext.Provider>
 }
 
 function TxConfirmModal({ review, walletBusy, walletError, receipt, onClose, onVerify, onConfirm }: {
   review?: TransactionReview; walletBusy: boolean; walletError: boolean; receipt?: Receipt;
-  onClose: () => void; onVerify: (item: Receipt) => void; onConfirm: (hash?: Hex) => void;
+  onClose: () => void; onVerify: (item: Receipt) => void; onConfirm: () => void;
 }) {
-  const [hash, setHash] = useState('')
-  const [invalidHash, setInvalidHash] = useState(false)
   return <Modal open={!!review} dismissible={!walletBusy} onOpenChange={open => { if (!open) onClose() }}
     title={review?.action ?? t.tx.title} description={t.tx.description}>
     {review && <><dl className="tx-details">
@@ -92,29 +87,15 @@ function TxConfirmModal({ review, walletBusy, walletError, receipt, onClose, onV
       <div><dt>{t.tx.gas}</dt><dd>{review.gasEstimate || t.tx.feeMissing}</dd></div>
     </dl>
     <p>{t.product.txWarning}</p>
-    {review.agenticRequest && !receipt && <>
-      <p>{copy.txHelp}</p>
-      <CopyableRequest label={copy.txRequest} value={copy.txPrompt + review.agenticRequest} />
-      <label>{copy.txHash}<input className="text-input" value={hash} onChange={event => {
-        setHash(event.target.value)
-        setInvalidHash(false)
-      }} maxLength={66} spellCheck={false} autoComplete="off" disabled={walletBusy} /></label>
-      {invalidHash && <p role="alert">{copy.invalidHash}</p>}
-    </>}
     {walletError && <p role="alert">{t.tx.failure}</p>}
     {receipt && <section className="assignment-feedback" role="status">
       <strong>{t.product.receipt[receipt.status]}</strong>
-      <p><a className="story-link" href={`https://bscscan.com/tx/${receipt.hash}`} target="_blank" rel="noreferrer">{t.common.explorer}</a></p>
+      <p><a className="story-link" href={`https://explorer.testnet.arc.io/tx/${receipt.hash}`} target="_blank" rel="noreferrer">{t.common.explorer}</a></p>
     </section>}
     <div className="dialog-actions">
       <Button variant="secondary" disabled={walletBusy} onClick={onClose}>{receipt ? t.common.close : t.common.cancel}</Button>
       {receipt?.status === 'unavailable' && <Button onClick={() => onVerify({ ...receipt, status: 'pending' })}>{t.story.checkReceipt}</Button>}
-      {!receipt && <Button disabled={walletBusy || !review.gasEstimate} onClick={() => {
-        if (!review.agenticRequest) { onConfirm(); return }
-        const parsed = hashSchema.safeParse(hash.trim())
-        if (!parsed.success) { setInvalidHash(true); return }
-        onConfirm(parsed.data)
-      }}>{walletBusy ? t.tx.wait : review.agenticRequest ? copy.verifyTx : t.common.confirm}</Button>}
+      {!receipt && <Button disabled={walletBusy || !review.gasEstimate} onClick={onConfirm}>{walletBusy ? t.tx.wait : t.common.confirm}</Button>}
     </div></>}
   </Modal>
 }

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { encodeAbiParameters, getAddress, keccak256, parseAbiParameters, stringToHex } from 'viem'
-import { bsc } from 'viem/chains'
+import { arcTestnet } from 'viem/chains'
 import { usePublicClient, useConnection, useWalletClient } from 'wagmi'
 import { request } from '@/lib/data/hooks'
 import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
@@ -28,8 +28,8 @@ function Publisher({ seed }: { seed?: EvidenceSeed }) {
   const { address } = useConnection()
   const config = useQuery({ queryKey: ['publication-config'], queryFn: ({ signal }) => request<{ available: boolean }>('/api/report-publication', signal) })
   const registry = useResearchTaskRegistry()
-  const client = usePublicClient({ chainId: bsc.id })
-  const wallet = useWalletClient({ chainId: bsc.id })
+  const client = usePublicClient({ chainId: arcTestnet.id })
+  const wallet = useWalletClient({ chainId: arcTestnet.id })
   const write = useReviewedWrite()
   const [step, setStep] = useState(0)
   const [values, setValues] = useState(fields)

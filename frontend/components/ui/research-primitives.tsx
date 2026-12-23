@@ -29,7 +29,7 @@ export function AnchorBadge({ anchor }: { anchor?: Anchor }) {
   if (!anchor || !/^0x[a-f\d]{64}$/i.test(anchor.digest) || !/^0x[a-f\d]{64}$/i.test(anchor.transaction)) return <Badge>{t.ui.anchorMissing}</Badge>
   const shortDigest = anchor.digest.slice(0, 8) + '…' + anchor.digest.slice(-4)
   return <Tooltip label={t.ui.anchorHelp}>
-    <a className="badge anchor-badge" href={`https://bscscan.com/tx/${anchor.transaction}`} target="_blank" rel="noreferrer"
+    <a className="badge anchor-badge" href={`https://explorer.testnet.arc.io/tx/${anchor.transaction}`} target="_blank" rel="noreferrer"
       aria-label={t.ui.anchor + ' · ' + t.common.explorer}>
       {t.ui.anchor}<code title={anchor.digest}>{shortDigest}</code>
     </a>
