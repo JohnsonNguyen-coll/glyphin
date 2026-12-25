@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from '@x402/core/http'
 import { formatEther, getAddress, parseUnits, toHex, type Hex } from 'viem'
 import { arcTestnet } from 'viem/chains'
-import { useConfig, useConnection, usePublicClient, useWalletClient } from 'wagmi'
-import { getConnection, writeContract } from 'wagmi/actions'
+import { useConfig, useAccount, usePublicClient, useWalletClient } from 'wagmi'
+import { getAccount, writeContract } from 'wagmi/actions'
 import { useTransactionConfirmation } from '@/components/transactions'
 import { useResearchTaskRegistry } from './task-hooks'
 import { reportReadMessage } from './report-access'
@@ -28,7 +28,7 @@ function authorizationPending(key: string) {
 }
 
 export function useReportAccess(report: ReportCard) {
-  const { address } = useConnection()
+  const { address } = useAccount()
   const wallet = useWalletClient({ chainId: arcTestnet.id })
   const config = useConfig()
   const publicClient = usePublicClient({ chainId: arcTestnet.id })
@@ -95,7 +95,7 @@ export function useReportAccess(report: ReportCard) {
           const gasPrice = await publicClient.getGasPrice()
           confirm({ action: reportCheckout.approve, amount: price, token: 'USDC', contract: asset, recipient: permit2Address,
             network: arcTestnet.name, gasEstimate: formatEther(gas * gasPrice) + ' USDC' }, async track => {
-            const connected = getConnection(config)
+            const connected = getAccount(config)
             if (connected.address !== address || connected.chainId !== arcTestnet.id) throw new Error('Wallet changed')
             const hash = await writeContract(config, approval)
             track(hash, async () => (await publicClient.waitForTransactionReceipt({ hash, confirmations: 2, timeout: 35_000 })).status === 'success')
@@ -104,7 +104,7 @@ export function useReportAccess(report: ReportCard) {
         }
       }
       confirm({ action: t.product.unlock, amount: price, token: 'USDC', contract: getAddress(offer.asset), recipient: getAddress(offer.payTo), network: arcTestnet.name, gasEstimate: '0 USDC' }, async track => {
-        const connected = getConnection(config)
+        const connected = getAccount(config)
         if (connected.address !== address || connected.chainId !== arcTestnet.id) throw new Error('Wallet changed')
         const cached = signed.get(key)
         let signature = cached && cached.expires > Date.now() ? cached.proof : undefined

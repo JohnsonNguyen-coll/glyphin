@@ -4,8 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { decodeEventLog, getAddress, isAddress, zeroAddress, type Address } from 'viem'
 import { arcTestnet } from 'viem/chains'
-import { useConfig, useConnection, usePublicClient } from 'wagmi'
-import { getConnection, writeContract } from 'wagmi/actions'
+import { useConfig, useAccount, usePublicClient } from 'wagmi'
+import { getAccount, writeContract } from 'wagmi/actions'
 import { useTransactionConfirmation } from '@/components/transactions'
 import { useSaveBrief } from './briefs'
 import { request } from './hooks'
@@ -24,7 +24,7 @@ export function useResearchTaskRegistry() {
 }
 
 export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, eligible: boolean) {
-  const { address, chainId, connector } = useConnection()
+  const { address, chainId, connector } = useAccount()
   const owner = address ? getAddress(address) : undefined
   const registry = useResearchTaskRegistry()
   const client = usePublicClient({ chainId: arcTestnet.id })
@@ -122,7 +122,7 @@ export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, e
         gasEstimate: estimate.fee, closeOnSuccess: true }, async track => {
         setSending(true)
         try {
-          const connected = getConnection(config)
+          const connected = getAccount(config)
           if (!connected.address || getAddress(connected.address) !== owner || connected.chainId !== arcTestnet.id
             || connected.connector?.id !== connector?.id) throw new Error('Wallet changed')
           const hash = await writeContract(config, {

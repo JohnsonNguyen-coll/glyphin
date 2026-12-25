@@ -2,7 +2,7 @@
 import { Dropdown } from '@/components/ui/dropdown'
 import Link from 'next/link'
 import { useState } from 'react'
-import { useConnection, useReadContract, useReadContracts } from 'wagmi'
+import { useAccount, useReadContract, useReadContracts } from 'wagmi'
 import { arcTestnet } from 'viem/chains'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCatalog } from '@/lib/data/catalog-hooks'
@@ -32,7 +32,7 @@ const title = (row: PublicTask) => row.title || t.story.taskLabel.replace('{id}'
 const statusTone = { active: 'caution', resolved: 'neutral', confirmed: 'positive', refuted: 'negative', expired: 'neutral', inconclusive: 'neutral' } as const
 
 function FollowControl({ task }: { task: PublicTask }) {
-  const { address } = useConnection()
+  const { address } = useAccount()
   const [open, setOpen] = useState(false)
   const [optimistic, setOptimistic] = useState<boolean>()
   const write = useReviewedWrite()
@@ -64,7 +64,7 @@ function FollowControl({ task }: { task: PublicTask }) {
 export function TaskExplorer() {
   const query = useCatalog('tasks')
   const registry = useResearchTaskRegistry()
-  const { address } = useConnection()
+  const { address } = useAccount()
   const connect = useWalletDialog()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')

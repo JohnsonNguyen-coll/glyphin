@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { formatEther } from 'viem'
 import { arcTestnet } from 'viem/chains'
-import { useConfig, useConnection, usePublicClient } from 'wagmi'
-import { getConnection, writeContract } from 'wagmi/actions'
+import { useConfig, useAccount, usePublicClient } from 'wagmi'
+import { getAccount, writeContract } from 'wagmi/actions'
 import { Gate } from '@/components/features/gate'
 import { useTransactionConfirmation } from '@/components/transactions'
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui/primitives'
@@ -22,7 +22,7 @@ export default function IdentityPage() {
 }
 
 function Activation() {
-  const { address } = useConnection()
+  const { address } = useAccount()
   const identity = useAgentIdentity()
   const config = useConfig()
   const cache = useQueryClient()
@@ -41,7 +41,7 @@ function Activation() {
       const [gas, price] = await Promise.all([client.estimateContractGas(call), client.getGasPrice()])
       review({ action: 'Activate research identity', amount: '0', token: 'USDC', contract,
         network: arcTestnet.name, gasEstimate: formatEther(gas * price) + ' USDC' }, async track => {
-        const current = getConnection(config)
+        const current = getAccount(config)
         if (current.address !== address || current.chainId !== arcTestnet.id) throw new Error('Wallet changed')
         const hash = await writeContract(config, { ...call, chainId: arcTestnet.id })
         track(hash, async () => {

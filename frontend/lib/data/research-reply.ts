@@ -2,7 +2,7 @@
 
 import { getAddress } from 'viem'
 import { useConfig } from 'wagmi'
-import { getConnection, signMessage } from 'wagmi/actions'
+import { getAccount, signMessage } from 'wagmi/actions'
 import { chatAccessDuration, chatAccessMessage, type ChatAccess, type ResearchChatContext } from './research-chat-access'
 import type { ChatMessage } from './research-chat-store'
 import type { Citation } from './types'
@@ -17,7 +17,7 @@ export function useResearchReply() {
   const config = useConfig()
 
   return async (context: ResearchChatContext, messages: ChatMessage[], signal: AbortSignal) => {
-    const { address: wallet } = getConnection(config)
+    const { address: wallet } = getAccount(config)
     if (!wallet) throw new ResearchReplyError('access')
     const address = getAddress(wallet)
     if (!access || access.address !== address || access.expires <= Date.now() + 10_000) {
@@ -26,7 +26,7 @@ export function useResearchReply() {
         signal.throwIfAborted()
         const signature = await signMessage(config, { account: address, message: chatAccessMessage(location.origin, address, expires) })
         signal.throwIfAborted()
-        if (getConnection(config).address?.toLowerCase() !== address.toLowerCase()) throw new Error('Wallet changed')
+        if (getAccount(config).address?.toLowerCase() !== address.toLowerCase()) throw new Error('Wallet changed')
         access = { address, expires, signature }
       } catch { throw new ResearchReplyError('authorization') }
     }

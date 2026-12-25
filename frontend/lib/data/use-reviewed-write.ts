@@ -2,8 +2,8 @@
 import { useRef, useState } from 'react'
 import { encodeFunctionData, formatEther, type Address, type Hex } from 'viem'
 import { arcTestnet } from 'viem/chains'
-import { useConfig, useConnection, usePublicClient } from 'wagmi'
-import { getConnection, sendTransaction } from 'wagmi/actions'
+import { useConfig, useAccount, usePublicClient } from 'wagmi'
+import { getAccount, sendTransaction } from 'wagmi/actions'
 import { useTransactionConfirmation } from '@/components/transactions'
 import { registryActions } from '@/lib/contracts/registry'
 import { useResearchTaskRegistry } from './task-hooks'
@@ -17,7 +17,7 @@ type Action =
 
 export function useReviewedWrite() {
   const registry = useResearchTaskRegistry()
-  const { address, chainId } = useConnection()
+  const { address, chainId } = useAccount()
   const client = usePublicClient({ chainId: arcTestnet.id })
   const config = useConfig()
   const review = useTransactionConfirmation()
@@ -34,7 +34,7 @@ export function useReviewedWrite() {
       const data = encodeFunctionData({ abi: registryActions, functionName: action.method, args: action.args })
       const [gas, price] = await Promise.all([client.estimateGas({ account: address, to: contract, data }), client.getGasPrice()])
       review({ action: label, amount: '0', token: 'USDC', contract, network: arcTestnet.name, gasEstimate: formatEther(gas * price) + ' USDC' }, async (track) => {
-        const current = getConnection(config)
+        const current = getAccount(config)
         if (current.address !== address || current.chainId !== arcTestnet.id) throw new Error('Connected wallet changed')
         const hash = await sendTransaction(config, { account: address, chainId: arcTestnet.id, to: contract, data, value: 0n })
         track(hash, async () => {

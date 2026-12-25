@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Address } from 'viem'
-import { useConnection } from 'wagmi'
+import { useAccount } from 'wagmi'
 import type { ResearchBrief } from './types'
 
 const key = (address: Address) => `glyphin.research.next.${address.toLowerCase()}`
@@ -13,7 +13,7 @@ function read(address: Address): ResearchBrief[] {
 }
 
 export function useSavedBriefs() {
-  const { address } = useConnection()
+  const { address } = useAccount()
   return useQuery({ queryKey: ['briefs', address], queryFn: () => address ? read(address) : [] })
 }
 

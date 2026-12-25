@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
 import { arcTestnet } from 'viem/chains'
-import { useConnection, useSwitchChain } from 'wagmi'
+import { useAccount, useSwitchChain } from 'wagmi'
 import { ResearchHistory } from './research-history'
 import { ResearchDataTools } from './research-data-tools'
 import { StoryAssign } from '@/components/story-assign'
@@ -26,7 +26,7 @@ type ResearchArticle = Pick<NewsItem, 'id' | 'title' | 'url'> & Partial<Pick<New
 type GuestDraft = { question: string; story?: ResearchArticle }
 
 export function ResearchHome() {
-  const { address } = useConnection()
+  const { address } = useAccount()
   const [guestDraft, setGuestDraft] = useState<GuestDraft>()
   return <ResearchDesk key={address?.toLowerCase() ?? 'guest'} address={address}
     guestDraft={address ? guestDraft : undefined} setGuestDraft={setGuestDraft} />
@@ -44,7 +44,7 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
   const drawerReturn = useRef<'composer' | 'tracking' | undefined>(undefined)
   const connect = useWalletDialog()
   const identity = useAgentIdentity()
-  const { chainId } = useConnection()
+  const { chainId } = useAccount()
   const network = useSwitchChain()
   const wrongNetwork = !!address && chainId !== arcTestnet.id
   const canAsk = !!address && !wrongNetwork && identity.data?.status === 'held' && !identity.isError
@@ -253,7 +253,7 @@ function ResearchDesk({ address, guestDraft, setGuestDraft }: {
                   {chat.busy ? <Button variant="secondary" onClick={chat.stop}>{copy.stop}</Button>
                     : canAsk ? <Button type="submit" disabled={!chat.ready || !question.trim()}>{copy.askAgent}</Button>
                     : !address ? <Button onClick={connectForChat}>{copy.connectToChat}</Button>
-                    : wrongNetwork ? <Button disabled={network.isPending} onClick={() => network.mutate({ chainId: arcTestnet.id })}>{t.story.switchNetwork}</Button>
+                    : wrongNetwork ? <Button disabled={network.isPending} onClick={() => network.switchChain({ chainId: arcTestnet.id })}>{t.story.switchNetwork}</Button>
                     : identity.isError ? <Button variant="secondary" onClick={() => void identity.refetch()}>{t.common.retry}</Button>
                     : identity.isPending ? <Button disabled>{t.wallet.checking}</Button>
                     : <a className={buttonStyles({ variant: 'secondary' })} href={RESEARCH_IDENTITY_PATH}>{t.wallet.getId}</a>}

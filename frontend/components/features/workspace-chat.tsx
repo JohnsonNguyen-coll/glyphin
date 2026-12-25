@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
-import { useConnection } from 'wagmi'
+import { useAccount } from 'wagmi'
 import { arcTestnet } from 'viem/chains'
 import { useResearchChat } from '@/lib/data/chat'
 import { chatStorageKey, takeTaskResearch } from '@/lib/data/research-chat-store'
@@ -31,7 +31,7 @@ const researchTones = { ready: 'neutral', researching: 'caution', completed: 'po
 export function WorkspaceChat({ id, brief, version, owner, contract, isPublic, onRecorded }: {
   id: string; brief?: TaskBrief; version: bigint; owner: Address; contract: Address; isPublic: boolean; onRecorded: () => void;
 }) {
-  const { address, chainId } = useConnection()
+  const { address, chainId } = useAccount()
   const identity = useAgentIdentity()
   const registry = useResearchTaskRegistry()
   const versions = useWorkspaceVersions(id, registry.data?.address === contract && version > 0n)

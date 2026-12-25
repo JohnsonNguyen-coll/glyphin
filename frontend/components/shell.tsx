@@ -1,16 +1,16 @@
 'use client'
 
+import { ConnectButton } from '@rainbow-me/rainbowkit'
+import { Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { useConnection } from 'wagmi'
 import { useAgentIdentity } from '@/lib/data/hooks'
 import type { AgentIdentity } from '@/lib/data/types'
 import { RESEARCH_IDENTITY_PATH } from '@/lib/data/network'
 import { t } from '@/locales'
 import { docs } from '@/locales/docs'
 import { Badge, Button, StatusDot } from '@/components/ui/primitives'
-import { useWalletDialog } from '@/components/wallet-dialog'
 
 const routes = [
   { href: '/app/feed', label: t.nav.feed },
@@ -28,13 +28,20 @@ export function AgentIdPill({ identity, loading, error }: { identity?: AgentIden
 }
 
 function WalletControl() {
-  const { address } = useConnection()
-  const showWallet = useWalletDialog()
   const identity = useAgentIdentity()
-  return <div className="wallet-control">
-    {address && identity.data?.status === 'held' && <AgentIdPill identity={identity.data} />}
-    <Button variant="secondary" aria-haspopup="dialog" onClick={showWallet}>{address ? address.slice(0, 6) + '…' + address.slice(-4) : t.wallet.connect}</Button>
-  </div>
+  return <ConnectButton.Custom>{({ account, chain, mounted, openConnectModal, openChainModal, openAccountModal }) => {
+    const connected = mounted && !!account && !!chain
+    return <div className="wallet-control">
+      {connected && !chain.unsupported && identity.data && <AgentIdPill identity={identity.data} />}
+      {!connected ? <Button onClick={openConnectModal} aria-haspopup="dialog" disabled={!mounted}>
+        <Wallet size={16} aria-hidden="true" />{t.wallet.connect}
+      </Button> : chain.unsupported ? <Button onClick={openChainModal} aria-haspopup="dialog">
+        {t.story.switchNetwork}
+      </Button> : <Button variant="secondary" onClick={openAccountModal} aria-haspopup="dialog">
+        <Wallet size={16} aria-hidden="true" />{account.displayName}
+      </Button>}
+    </div>
+  }}</ConnectButton.Custom>
 }
 
 function Navigation({ current, section }: { current: string; section: string }) {

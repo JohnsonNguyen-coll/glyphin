@@ -16,7 +16,7 @@ Glyphin defaults to its deployed Arc Testnet registry and identity contracts. To
 
 The app shell links Feed, Research, Tasks, Reports, Analysts, and Delegation. `/app/tasks` reads recent public registry tasks when an indexer is unavailable and uses `setFollow` through the shared transaction review. `/app/research/[id]` shows the chain-confirmed task, locally saved brief and conversation, and recent anchor events. Chat streams from the configured OpenRouter model using excerpts from public sources. Private cross-device brief persistence requires a separate research service.
 
-Connect an injected EVM wallet, switch to Arc Testnet, and open **Activate identity** to create the wallet’s Glyphin research identity. The confirmation uses testnet USDC for gas. Public Feed and report previews remain available to guests.
+Open the RainbowKit wallet picker, connect an EVM wallet to Arc Testnet, and choose **Activate identity** to create the wallet’s Glyphin research identity. The confirmation uses testnet USDC for gas. Public Feed and report previews remain available to guests. The picker uses installed browser wallets through EIP-1193 and EIP-6963 discovery.
 
 Analyst profiles surface published reports and public research tasks associated with the author’s wallet.
 

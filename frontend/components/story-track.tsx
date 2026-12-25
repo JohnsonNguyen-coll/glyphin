@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
-import { useConnection } from 'wagmi'
+import { useAccount } from 'wagmi'
 import { useAgentIdentity } from '@/lib/data/hooks'
 import { RESEARCH_IDENTITY_PATH } from '@/lib/data/network'
 import { t } from '@/locales'
@@ -12,7 +12,7 @@ import { buttonStyles } from '@/components/ui/primitives'
 
 export function useStoryTrack() {
   const router = useRouter()
-  const { address } = useConnection()
+  const { address } = useAccount()
   const identity = useAgentIdentity()
   const showWallet = useWalletDialog()
   const [gated, setGated] = useState(false)

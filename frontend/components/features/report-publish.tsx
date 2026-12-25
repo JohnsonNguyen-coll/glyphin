@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { encodeAbiParameters, getAddress, keccak256, parseAbiParameters, stringToHex } from 'viem'
 import { arcTestnet } from 'viem/chains'
-import { usePublicClient, useConnection, useWalletClient } from 'wagmi'
+import { usePublicClient, useAccount, useWalletClient } from 'wagmi'
 import { request } from '@/lib/data/hooks'
 import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
 import { useReviewedWrite } from '@/lib/data/use-reviewed-write'
@@ -25,7 +25,7 @@ const fields = { title: '', teaser: '', taskId: '', version: '', anchorTransacti
 type EvidenceSeed = { task: string; version: string }
 
 function Publisher({ seed }: { seed?: EvidenceSeed }) {
-  const { address } = useConnection()
+  const { address } = useAccount()
   const config = useQuery({ queryKey: ['publication-config'], queryFn: ({ signal }) => request<{ available: boolean }>('/api/report-publication', signal) })
   const registry = useResearchTaskRegistry()
   const client = usePublicClient({ chainId: arcTestnet.id })
@@ -108,7 +108,7 @@ function Publisher({ seed }: { seed?: EvidenceSeed }) {
   </Card>
 }
 export function ReportPublish({ seed }: { seed?: EvidenceSeed }) {
-  const { address } = useConnection()
+  const { address } = useAccount()
   return <><header className="page-heading report-reader-heading">
     <Link className="report-back" href="/app/reports">{t.product.backToReports}</Link>
     <h1>{t.product.publish}</h1><p>{t.product.reportCreatorDetail}</p>

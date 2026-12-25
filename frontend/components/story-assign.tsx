@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { useConnection, useSwitchChain } from 'wagmi'
+import { useAccount, useSwitchChain } from 'wagmi'
 import { arcTestnet } from 'viem/chains'
 import type { StoryDetail } from '../../backend/research/news'
 import { useAgentIdentity } from '@/lib/data/hooks'
@@ -23,7 +23,7 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
 }) {
   const identity = useAgentIdentity()
   const router = useRouter()
-  const { address } = useConnection()
+  const { address } = useAccount()
   const switchChain = useSwitchChain()
   const showWallet = useWalletDialog()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -81,7 +81,7 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
             : !eligible
               ? <a className={buttonStyles()} href={RESEARCH_IDENTITY_PATH}>{t.wallet.getId}</a>
               : task.wrongChain
-                ? <Button disabled={switchChain.isPending} onClick={() => switchChain.mutate({ chainId: arcTestnet.id })}>{t.story.switchNetwork}</Button>
+                ? <Button disabled={switchChain.isPending} onClick={() => switchChain.switchChain({ chainId: arcTestnet.id })}>{t.story.switchNetwork}</Button>
                 : task.registry.isError && !task.contract
                   ? <Button variant="secondary" onClick={() => void task.registry.refetch()}>{t.common.retry}</Button>
                   : <Button form={formId} type="submit" disabled={task.busy || !task.contract}>

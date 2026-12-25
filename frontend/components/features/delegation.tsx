@@ -2,7 +2,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getAddress } from 'viem'
-import { useConnection } from 'wagmi'
+import { useAccount } from 'wagmi'
 import { hashSchema, nonzeroWallet } from '@/lib/data/catalog-schema'
 import { request } from '@/lib/data/hooks'
 import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
@@ -30,7 +30,7 @@ function expiryLabel(expiry: string) {
 
 function SettingsForm() {
   const formId = useId()
-  const { address } = useConnection()
+  const { address } = useAccount()
   const registry = useResearchTaskRegistry()
   const history = useDelegations(address)
   const toast = useToast()

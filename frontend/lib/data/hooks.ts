@@ -2,7 +2,7 @@
 
 import type { Address } from 'viem'
 import { useQuery } from '@tanstack/react-query'
-import { useConnection } from 'wagmi'
+import { useAccount } from 'wagmi'
 import type { AgentIdentity, Analyst, FeedSnapshot, Report, ResearchBrief } from './types'
 
 export async function request<T>(url: string, signal: AbortSignal): Promise<T> {
@@ -16,7 +16,7 @@ export function useFeed() {
 }
 
 export function useAgentIdentity() {
-  const { address } = useConnection()
+  const { address } = useAccount()
   return useQuery({ queryKey: ['agent-id', address], enabled: !!address, staleTime: 60_000,
     queryFn: ({ signal }) => request<AgentIdentity & { contract: Address }>(`/api/identity?${new URLSearchParams({ address: address ?? '' })}`, signal) })
 }

@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { useConnection } from 'wagmi'
+import { useAccount } from 'wagmi'
 import { useAgentIdentity } from '@/lib/data/hooks'
 import { useSavedBriefs } from '@/lib/data/briefs'
 import { useWalletDialog } from '@/components/wallet-dialog'
@@ -13,7 +13,7 @@ import { t } from '@/locales'
 export function Onboarding() {
   const [dismissed, setDismissed] = useState(false)
   const [followed, setFollowed] = useState(false)
-  const { address } = useConnection()
+  const { address } = useAccount()
   const identity = useAgentIdentity()
   const tasks = useSavedBriefs()
   const connect = useWalletDialog()

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState, type Ref } from 'react'
-import { useConnection } from 'wagmi'
+import { useAccount } from 'wagmi'
 import { useSavedBriefs } from '@/lib/data/briefs'
 import { chatChangeEvent, chatStorageKey, readChat } from '@/lib/data/research-chat-store'
 import { workspacePath } from '@/lib/data/research-task'
@@ -17,7 +17,7 @@ const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
 export function ResearchHistory({ active, searchRef, compact = false }: {
   active?: string; searchRef?: Ref<HTMLInputElement>; compact?: boolean
 }) {
-  const { address } = useConnection()
+  const { address } = useAccount()
   const briefs = useSavedBriefs()
   const connect = useWalletDialog()
   const [search, setSearch] = useState('')

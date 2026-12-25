@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { isAddress, getAddress, zeroAddress } from 'viem'
 import { arcTestnet } from 'viem/chains'
-import { useConnection, useReadContract } from 'wagmi'
+import { useAccount, useReadContract } from 'wagmi'
 import { useSavedBriefs } from '@/lib/data/briefs'
 import { useResearchTaskRegistry } from '@/lib/data/task-hooks'
 import { taskAbi, taskCommitment } from '@/lib/data/research-task'
@@ -14,7 +14,7 @@ import { WorkspaceChat } from '@/components/features/workspace-chat'
 import { Gate } from '@/components/features/gate'
 
 export function TaskWorkspace({ id, requestedContract }: { id: string; requestedContract?: string }) {
-  const { address: viewer } = useConnection()
+  const { address: viewer } = useAccount()
   const registry = useResearchTaskRegistry()
   const briefs = useSavedBriefs()
   const selected = requestedContract && isAddress(requestedContract) ? getAddress(requestedContract) : registry.data?.address
