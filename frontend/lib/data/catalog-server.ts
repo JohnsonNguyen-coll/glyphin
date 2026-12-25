@@ -7,13 +7,25 @@ import { registryActions } from '@/lib/contracts/registry'
 import { builtInReportStoreConfigured, listReports, reportPaymentStoreConfigured } from '../../../backend/research/report-store'
 
 export const chainReader = createPublicClient({ chain: arcTestnet, transport: http(process.env.GLYPHIN_ARC_RPC || RPC, { timeout: 6500, retryCount: 0 }) })
+const arcDeployment = {
+  identity: '0xB6d435ee739AfCAc668A172990bebCA8c9474702',
+  registry: '0x519d1a3B63619E8d207aB566B5328EEffDfa57cC',
+  startBlock: 78870698n,
+} as const
+
+export function configuredStartBlock(registry: Address) {
+  const value = process.env.GLYPHIN_ARC_RESEARCH_START_BLOCK?.trim()
+  if (value && !/^\d{1,18}$/.test(value)) throw new Error('Invalid registry start block')
+  return value ? BigInt(value) : registry === arcDeployment.registry ? arcDeployment.startBlock : 0n
+}
+
 export function configuredRegistry() {
-  const result = nonzeroWallet.safeParse(process.env.GLYPHIN_ARC_RESEARCH_REGISTRY)
+  const result = nonzeroWallet.safeParse(process.env.GLYPHIN_ARC_RESEARCH_REGISTRY?.trim() || arcDeployment.registry)
   return result.success ? getAddress(result.data) : undefined
 }
 
 export function configuredIdentity() {
-  const result = nonzeroWallet.safeParse(process.env.GLYPHIN_ARC_IDENTITY)
+  const result = nonzeroWallet.safeParse(process.env.GLYPHIN_ARC_IDENTITY?.trim() || arcDeployment.identity)
   return result.success ? getAddress(result.data) : undefined
 }
 

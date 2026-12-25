@@ -1,7 +1,7 @@
 import { getAddress, parseAbiItem, type Address } from 'viem'
 import { arcTestnet } from 'viem/chains'
 import { registryActions } from '@/lib/contracts/registry'
-import { chainReader, configuredIdentity, configuredRegistry } from './catalog-server'
+import { chainReader, configuredIdentity, configuredRegistry, configuredStartBlock } from './catalog-server'
 import type { DelegationChange, DelegationPage } from './delegation-types'
 
 const delegationEvent = parseAbiItem('event ReadDelegationChanged(bytes32 indexed reportId, address indexed holder, address indexed delegate, uint64 expiresAt)')
@@ -11,9 +11,7 @@ const windowsPerPage = 4n
 export async function delegationHistory(holder: Address, beforeBlock?: bigint): Promise<DelegationPage> {
   const address = configuredRegistry()
   if (!address) return { configured: false, changes: [], nextBeforeBlock: null }
-  const rawStart = process.env.GLYPHIN_ARC_RESEARCH_START_BLOCK
-  if (rawStart && !/^\d{1,18}$/.test(rawStart)) throw new Error('Invalid registry start block')
-  const start = rawStart ? BigInt(rawStart) : 0n
+  const start = configuredStartBlock(address)
   const [network, identity, tip] = await Promise.all([
     chainReader.getChainId(),
     chainReader.readContract({ address, abi: registryActions, functionName: 'agentID' }),
