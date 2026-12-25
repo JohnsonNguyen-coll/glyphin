@@ -1,6 +1,6 @@
 import { x402ExactPermit2ProxyABI } from '@x402/evm'
 import { ARC_PAYMENT_NETWORK, ARC_USDC } from './network'
-import { HTTPFacilitatorClient } from '@x402/core/server'
+import { facilitatorClient, facilitatorSettings } from './arc-facilitator'
 import { decodePaymentSignatureHeader, encodePaymentResponseHeader, encodePaymentSignatureHeader } from '@x402/core/http'
 import type { PaymentPayload, PaymentRequirements } from '@x402/core/types'
 import { decodeFunctionData, encodeAbiParameters, getAddress, keccak256, parseAbiParameters, parseEventLogs, type Address } from 'viem'
@@ -11,7 +11,7 @@ import {
 } from '../../../backend/research/report-store'
 import { registryActions } from '../contracts/registry'
 import { chainReader, configuredIdentity } from './catalog-server'
-import { hashSchema, nonzeroWallet } from './catalog-schema'
+import { hashSchema } from './catalog-schema'
 import { matchesReportPaymentNonce, permit2Authorization, permit2Address, permit2Matches, reportPaymentMethod, reportTokenAbi } from './report-payment'
 import type { Hex } from 'viem'
 import type { z } from 'zod'
@@ -21,33 +21,19 @@ export type SettlementReport = { id: Hex; creator: Address; duration: number }
 const pending = new Map<string, Promise<Response>>()
 const cache = { 'Cache-Control': 'no-store' }
 
-function trustedEndpoint(value?: string) {
-  if (!value) return
-  const url = new URL(value)
-  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-  if ((url.protocol === 'https:' || url.protocol === 'http:' && loopback) && !url.username && !url.password && !url.hash) return url.href
-}
-
 export async function settlementConfig(registry: Address) {
-  const facilitatorUrl = trustedEndpoint(process.env.GLYPHIN_ARC_X402_FACILITATOR)
-  const spender = nonzeroWallet.safeParse(process.env.GLYPHIN_ARC_X402_PERMIT2_SPENDER)
-  if (!facilitatorUrl || !spender.success || !reportPaymentStoreConfigured()) return
+  const settings = facilitatorSettings()
+  if (!settings || !reportPaymentStoreConfigured()) return
   const [identity, network, proxyPermit2] = await Promise.all([
     chainReader.readContract({ address: registry, abi: registryActions, functionName: 'agentID' }),
     chainReader.getChainId(),
-    chainReader.readContract({ address: spender.data, abi: x402ExactPermit2ProxyABI, functionName: 'PERMIT2' }),
+    chainReader.readContract({ address: settings.spender, abi: x402ExactPermit2ProxyABI, functionName: 'PERMIT2' }),
   ])
   if (network !== arcTestnet.id || getAddress(identity) !== configuredIdentity() || getAddress(proxyPermit2) !== permit2Address) return
-  const token = process.env.GLYPHIN_ARC_X402_FACILITATOR_TOKEN
-  const facilitator = new HTTPFacilitatorClient({ url: facilitatorUrl, timeoutMs: 15_000,
-    createAuthHeaders: token ? async () => {
-      const headers = { Authorization: 'Bearer ' + token }
-      return { verify: headers, settle: headers, supported: headers }
-    } : undefined,
-  })
+  const facilitator = facilitatorClient(settings)
   const supported = await facilitator.getSupported()
   if (!supported.kinds.some(kind => kind.x402Version === 2 && kind.scheme === 'exact' && kind.network === ARC_PAYMENT_NETWORK)) return
-  return { spender: getAddress(spender.data), facilitator }
+  return { spender: settings.spender, facilitator }
 }
 
 export async function resumeReportEntitlement(registry: Address, report: SettlementReport, payer: Address, proof: string) {

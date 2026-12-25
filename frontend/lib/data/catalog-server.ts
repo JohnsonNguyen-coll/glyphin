@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { createPublicClient, getAddress, http, zeroAddress, type Address } from 'viem'
 import { arcTestnet } from 'viem/chains'
 import { arcIdentityAbi, RPC } from './network'
+import { facilitatorSettings } from './arc-facilitator'
 import { analystSchema, nonzeroWallet, reportSchema, taskSchema, type AnalystProfile, type PublicTask } from './catalog-schema'
 import { registryActions } from '@/lib/contracts/registry'
 import { builtInReportStoreConfigured, listReports, reportPaymentStoreConfigured } from '../../../backend/research/report-store'
@@ -73,8 +74,7 @@ export async function publicTasks(): Promise<PublicTask[]> {
 
 export async function reports() {
   const registry = configuredRegistry()
-  const checkoutReady = !!registry && reportPaymentStoreConfigured() && !!process.env.GLYPHIN_ARC_X402_FACILITATOR
-    && !!process.env.GLYPHIN_ARC_X402_PERMIT2_SPENDER
+  const checkoutReady = !!registry && reportPaymentStoreConfigured() && !!facilitatorSettings()
   if (registry && builtInReportStoreConfigured()) {
     return (await listReports(registry)).map(value => reportSchema.parse({
       id: value.id, title: value.title, teaser: value.teaser, creator: value.creator, category: value.category,
