@@ -1,3 +1,4 @@
+import { streamModelText } from './model-stream'
 import { z } from 'zod'
 
 export class OpenRouterResponseError extends Error {
@@ -58,38 +59,11 @@ export async function streamWithOpenRouter(config: ModelConfig, input: Completio
     throw new Error('Expected an OpenRouter event stream')
   }
 
-  let buffer = ''
-  let data: string[] = []
-  let hasText = false
-  const encoder = new TextEncoder()
-  return response.body.pipeThrough(new TextDecoderStream()).pipeThrough(new TransformStream<string, Uint8Array>({
-    transform(chunk, controller) {
-      buffer += chunk
-      let end = buffer.indexOf('\n')
-      while (end !== -1) {
-        const line = buffer.slice(0, end).replace(/\r$/, '')
-        buffer = buffer.slice(end + 1)
-        if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''))
-        if (!line && data.length) {
-          const event = data.join('\n')
-          data = []
-          if (event === '[DONE]') {
-            if (!hasText) throw new Error('OpenRouter returned no text')
-            controller.terminate()
-            return
-          }
-          const result = chunkSchema.parse(JSON.parse(event))
-          const choice = result.choices?.[0]
-          if (result.error || choice?.finish_reason === 'error') throw new Error('OpenRouter stream failed')
-          const text = choice?.delta?.content
-          if (text) {
-            hasText = true
-            controller.enqueue(encoder.encode(text))
-          }
-        }
-        end = buffer.indexOf('\n')
-      }
-    },
-    flush() { throw new Error('OpenRouter stream ended early') },
-  }))
+  return streamModelText(response.body, 'OpenRouter', event => {
+    if (event === '[DONE]') return { done: true }
+    const result = chunkSchema.parse(JSON.parse(event))
+    const choice = result.choices?.[0]
+    if (result.error || choice?.finish_reason === 'error') throw new Error('OpenRouter stream failed')
+    return { text: choice?.delta?.content ?? undefined }
+  })
 }

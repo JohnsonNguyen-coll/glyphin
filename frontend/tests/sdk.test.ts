@@ -1,3 +1,4 @@
+import { AnthropicResponseError, streamWithAnthropic } from '../../backend/research/anthropic.js'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
@@ -334,4 +335,32 @@ test('sharing evidence signs the exact text for one task, version, transaction a
   assert.notEqual(message, shareEvidenceMessage('https://another.example', contracts.Market, '42', intent))
   assert.ok(message.includes(intent.transaction))
   assert.ok(message.includes(evidenceDigest(intent.markdown)))
+})
+
+
+test('Claude research streams split text events through the direct Anthropic Messages API', async (context) => {
+  const config = { apiKey: 'test-key', model: 'claude-haiku-4-5-20251001' }
+  const input = { system: 'Research with citations.', messages: [{ role: 'user' as const, content: 'What is Arc?' }],
+    maxTokens: 850, signal: AbortSignal.timeout(5000) }
+  const stream = [
+    'event: ping\ndata: {"type":"ping"}\n\n',
+    'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Arc ',
+    'Testnet"}}\n\nevent: message_stop\ndata: {"type":"message_stop"}\n\n',
+  ]
+  const mocked = context.mock.method(globalThis, 'fetch', async (url: RequestInfo | URL, init?: RequestInit) => {
+    assert.equal(url, 'https://api.anthropic.com/v1/messages')
+    assert.equal(new Headers(init?.headers).get('x-api-key'), config.apiKey)
+    const payload = JSON.parse(String(init?.body))
+    assert.deepEqual(payload, { model: config.model, system: input.system, messages: input.messages, max_tokens: 850, stream: true })
+    return new Response(new ReadableStream({
+      start(controller) {
+        for (const chunk of stream) controller.enqueue(new TextEncoder().encode(chunk))
+        controller.close()
+      },
+    }), { headers: { 'content-type': 'text/event-stream' } })
+  })
+  assert.equal(await new Response(await streamWithAnthropic(config, input)).text(), 'Arc Testnet')
+
+  mocked.mock.mockImplementation(async () => new Response(null, { status: 401 }))
+  await assert.rejects(streamWithAnthropic(config, input), error => error instanceof AnthropicResponseError && error.status === 401)
 })
