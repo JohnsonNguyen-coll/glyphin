@@ -1,5 +1,9 @@
 import { z } from 'zod'
 
+export class OpenRouterResponseError extends Error {
+  constructor(readonly status: number) { super('OpenRouter request failed') }
+}
+
 type ModelConfig = { apiKey: string; model: string }
 type Message = { role: 'system' | 'user' | 'assistant'; content: string }
 type Completion = { messages: Message[]; maxTokens: number; signal: AbortSignal }
@@ -36,7 +40,7 @@ async function request(config: ModelConfig, input: Completion, stream: boolean, 
   })
   if (!response.ok) {
     await response.body?.cancel()
-    throw new Error('OpenRouter request failed')
+    throw new OpenRouterResponseError(response.status)
   }
   return response
 }

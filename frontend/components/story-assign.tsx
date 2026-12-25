@@ -82,7 +82,11 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
               ? <a className={buttonStyles()} href={RESEARCH_IDENTITY_PATH}>{t.wallet.getId}</a>
               : task.wrongChain
                 ? <Button disabled={switchChain.isPending} onClick={() => switchChain.mutate({ chainId: arcTestnet.id })}>{t.story.switchNetwork}</Button>
-                : <Button form={formId} type="submit" disabled={task.busy || !task.contract}>{task.busy ? t.story.preparing : task.failure ? t.story.retryCreate : t.story.create}</Button>
+                : task.registry.isError && !task.contract
+                  ? <Button variant="secondary" onClick={() => void task.registry.refetch()}>{t.common.retry}</Button>
+                  : <Button form={formId} type="submit" disabled={task.busy || !task.contract}>
+                    {task.busy ? t.story.preparing : !task.contract ? t.story.loadingRegistry : task.failure ? t.story.retryCreate : t.story.create}
+                  </Button>
 
   return <div className={layout === 'story' ? 'story-assignment' : 'research-inline-assignment'}>
     <Card className="assign-card">
@@ -124,8 +128,7 @@ export function StoryAssign({ story, focusAssignment, initialPrompt, layout = 's
               {walletInput.trim() && !publicWallets && <small className="field-error" role="status">{t.story.addressError}</small>}</label>}
           </fieldset>
           <div className="assignment-fee"><span>{t.story.fee}</span><strong>{task.fee ?? (task.quoting ? t.story.estimating : t.home.unavailable)}</strong></div>
-          {task.registry.isError && <p role="alert">{t.story.registryError} <Button variant="ghost" onClick={() => void task.registry.refetch()}>{t.common.retry}</Button></p>}
-          {task.registry.isSuccess && !task.contract && <p>{t.story.registryMissing}</p>}
+          {task.registry.isError && !task.contract && <p role="alert">{t.story.registryError}</p>}
           {task.feeError && !task.failure && <p role="status">{t.story.feeFailed}</p>}
           {task.busy && <p role="status">{t.story.preparing}</p>}
           {task.pending && <div className="assignment-feedback" role="status"><strong>{t.story.pending}</strong>

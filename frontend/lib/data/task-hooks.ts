@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { decodeEventLog, getAddress, type Address } from 'viem'
+import { decodeEventLog, getAddress, isAddress, zeroAddress, type Address } from 'viem'
 import { arcTestnet } from 'viem/chains'
 import { useConfig, useConnection, usePublicClient } from 'wagmi'
 import { getConnection, writeContract } from 'wagmi/actions'
@@ -14,7 +14,13 @@ import { t } from '@/locales'
 
 export function useResearchTaskRegistry() {
   return useQuery({ queryKey: ['research-task-registry'], staleTime: 60_000,
-    queryFn: ({ signal }) => request<{ address: Address | null }>('/api/research-task', signal) })
+    queryFn: async ({ signal }) => {
+      const { address } = await request<{ address?: unknown }>('/api/research-task', signal)
+      if (typeof address !== 'string' || !isAddress(address) || address === zeroAddress) {
+        throw new Error('Research registry unavailable')
+      }
+      return { address: getAddress(address) }
+    } })
 }
 
 export function useTaskCreation(storyId: string, brief: TaskBrief | undefined, eligible: boolean) {

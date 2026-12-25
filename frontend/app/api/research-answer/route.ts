@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { getAddress } from 'viem'
 import { arcTestnet } from 'viem/chains'
 import { getNewsDiscovery, getStory, type NewsItem } from '../../../../backend/research/news'
-import { openRouterModel, streamWithOpenRouter } from '../../../../backend/research/openrouter'
+import { OpenRouterResponseError, openRouterModel, streamWithOpenRouter } from '../../../../backend/research/openrouter'
 import { aaveProposalId, researchAave } from '../../../../backend/research/aave-governance'
 import { requestedWallets, researchWallets } from '../../../../backend/research/wallet-history'
 import { researchWorks, wantsScholarlyEvidence } from '../../../../backend/research/scholarly'
@@ -125,5 +125,12 @@ export async function POST(request: Request) {
     })
     return new Response(stream, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store',
       'x-glyphin-sources': encodeURIComponent(JSON.stringify(citations)) } })
-  } catch { return new Response(null, { status: 502 }) }
+  } catch (error) {
+    if (!request.signal.aborted) {
+      console.warn('Research answer failed', error instanceof OpenRouterResponseError
+        ? { service: 'OpenRouter', status: error.status, model: model.model }
+        : { error: error instanceof Error ? error.name : 'UnknownError' })
+    }
+    return new Response(null, { status: 502 })
+  }
 }
